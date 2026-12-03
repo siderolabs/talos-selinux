@@ -1,0 +1,23 @@
+use std::fmt::Display;
+
+use strum::EnumIter;
+
+use crate::classes::{ObjectClass, PermissionSet};
+
+/// Permissions of the `fd` object class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum FdPermissions {
+    Use,
+}
+
+impl Display for FdPermissions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FdPermissions::Use => write!(f, "use"),
+        }
+    }
+}
+
+impl PermissionSet for FdPermissions {
+    const CLASS: ObjectClass = ObjectClass::Fd;
+}

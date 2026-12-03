@@ -1,0 +1,25 @@
+use std::fmt::Display;
+
+use strum::EnumIter;
+
+use crate::classes::{ObjectClass, PermissionSet};
+
+/// Permissions of the `netif` object class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum NetifPermissions {
+    Ingress,
+    Egress,
+}
+
+impl Display for NetifPermissions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            NetifPermissions::Ingress => write!(f, "ingress"),
+            NetifPermissions::Egress => write!(f, "egress"),
+        }
+    }
+}
+
+impl PermissionSet for NetifPermissions {
+    const CLASS: ObjectClass = ObjectClass::Netif;
+}

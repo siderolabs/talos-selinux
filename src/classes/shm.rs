@@ -1,0 +1,51 @@
+use std::fmt::Display;
+
+use strum::EnumIter;
+
+use crate::classes::{ObjectClass, PermissionSet};
+
+/// Permissions of the `shm` object class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum ShmPermissions {
+    /// Create the object (`semget`, `msgget`, `shmget` with `IPC_CREAT`).
+    Create,
+    /// Remove the object (`IPC_RMID`).
+    Destroy,
+    /// Read the object's attributes (`IPC_STAT`).
+    GetAttr,
+    /// Change the object's attributes (`IPC_SET`).
+    SetAttr,
+    /// Read from the object.
+    Read,
+    /// Write to the object.
+    Write,
+    /// Look up an existing object by key (`semget`, `msgget`, `shmget`).
+    Associate,
+    /// Pass the Unix read permission check on the object.
+    UnixRead,
+    /// Pass the Unix write permission check on the object.
+    UnixWrite,
+    /// Lock the segment in memory (`SHM_LOCK`).
+    Lock,
+}
+
+impl Display for ShmPermissions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ShmPermissions::Create => write!(f, "create"),
+            ShmPermissions::Destroy => write!(f, "destroy"),
+            ShmPermissions::GetAttr => write!(f, "getattr"),
+            ShmPermissions::SetAttr => write!(f, "setattr"),
+            ShmPermissions::Read => write!(f, "read"),
+            ShmPermissions::Write => write!(f, "write"),
+            ShmPermissions::Associate => write!(f, "associate"),
+            ShmPermissions::UnixRead => write!(f, "unix_read"),
+            ShmPermissions::UnixWrite => write!(f, "unix_write"),
+            ShmPermissions::Lock => write!(f, "lock"),
+        }
+    }
+}
+
+impl PermissionSet for ShmPermissions {
+    const CLASS: ObjectClass = ObjectClass::Shm;
+}

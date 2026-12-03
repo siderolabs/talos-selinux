@@ -1,0 +1,84 @@
+use std::fmt::Display;
+
+use strum::EnumIter;
+
+use crate::classes::{ObjectClass, PermissionSet};
+
+/// Permissions of the `netrom_socket` object class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum NetromSocketPermissions {
+    /// Issue `ioctl(2)` requests.
+    Ioctl,
+    /// Receive data (`read(2)`, `recvmsg(2)`).
+    Read,
+    /// Send data (`write(2)`, `sendmsg(2)`).
+    Write,
+    /// Create a socket (`socket(2)`).
+    Create,
+    /// Read the socket's attributes, e.g. `getsockname(2)`, `getpeername(2)`.
+    GetAttr,
+    /// Change attributes: mode, ownership, timestamps (`chmod`, `chown`, `utimes`).
+    SetAttr,
+    /// Take a lock (`flock(2)`, `fcntl(2)` locks).
+    Lock,
+    /// Change the label of an object away from this type.
+    RelabelFrom,
+    /// Change the label of an object to this type.
+    RelabelTo,
+    /// Write in append-only mode (`O_APPEND`).
+    Append,
+    /// Memory-map the object (`mmap(2)`).
+    Map,
+    /// Bind the socket to an address (`bind(2)`).
+    Bind,
+    /// Connect the socket (`connect(2)`).
+    Connect,
+    /// Listen for connections (`listen(2)`).
+    Listen,
+    /// Accept a connection (`accept(2)`).
+    Accept,
+    /// Read socket options (`getsockopt(2)`).
+    GetOpt,
+    /// Set socket options (`setsockopt(2)`).
+    SetOpt,
+    /// Shut down part of a full-duplex connection (`shutdown(2)`).
+    Shutdown,
+    /// Receive packets from a peer labeled through NetLabel; the target is the peer's type.
+    RecvFrom,
+    /// Send a datagram to a Unix datagram socket; the target is the receiving socket's type.
+    SendTo,
+    /// Bind to a port; the target is the port's type.
+    NameBind,
+}
+
+impl Display for NetromSocketPermissions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            NetromSocketPermissions::Ioctl => write!(f, "ioctl"),
+            NetromSocketPermissions::Read => write!(f, "read"),
+            NetromSocketPermissions::Write => write!(f, "write"),
+            NetromSocketPermissions::Create => write!(f, "create"),
+            NetromSocketPermissions::GetAttr => write!(f, "getattr"),
+            NetromSocketPermissions::SetAttr => write!(f, "setattr"),
+            NetromSocketPermissions::Lock => write!(f, "lock"),
+            NetromSocketPermissions::RelabelFrom => write!(f, "relabelfrom"),
+            NetromSocketPermissions::RelabelTo => write!(f, "relabelto"),
+            NetromSocketPermissions::Append => write!(f, "append"),
+            NetromSocketPermissions::Map => write!(f, "map"),
+            NetromSocketPermissions::Bind => write!(f, "bind"),
+            NetromSocketPermissions::Connect => write!(f, "connect"),
+            NetromSocketPermissions::Listen => write!(f, "listen"),
+            NetromSocketPermissions::Accept => write!(f, "accept"),
+            NetromSocketPermissions::GetOpt => write!(f, "getopt"),
+            NetromSocketPermissions::SetOpt => write!(f, "setopt"),
+            NetromSocketPermissions::Shutdown => write!(f, "shutdown"),
+            NetromSocketPermissions::RecvFrom => write!(f, "recvfrom"),
+            NetromSocketPermissions::SendTo => write!(f, "sendto"),
+            NetromSocketPermissions::NameBind => write!(f, "name_bind"),
+        }
+    }
+}
+
+impl PermissionSet for NetromSocketPermissions {
+    const CLASS: ObjectClass = ObjectClass::NetromSocket;
+}

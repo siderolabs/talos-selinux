@@ -1,0 +1,25 @@
+use std::fmt::Display;
+
+use strum::EnumIter;
+
+use crate::classes::{ObjectClass, PermissionSet};
+
+/// Permissions of the `kernel_service` object class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum KernelServicePermissions {
+    UseAsOverride,
+    CreateFilesAs,
+}
+
+impl Display for KernelServicePermissions {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            KernelServicePermissions::UseAsOverride => write!(f, "use_as_override"),
+            KernelServicePermissions::CreateFilesAs => write!(f, "create_files_as"),
+        }
+    }
+}
+
+impl PermissionSet for KernelServicePermissions {
+    const CLASS: ObjectClass = ObjectClass::KernelService;
+}
