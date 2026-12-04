@@ -3,6 +3,7 @@ use crate::{cil::CompileCILRules, policy::Policy};
 mod cil;
 mod classes;
 mod domains;
+mod entities;
 mod features;
 mod policy;
 mod rbac;

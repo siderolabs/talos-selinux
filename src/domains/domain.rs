@@ -67,6 +67,136 @@ pub(crate) enum Domain {
     Taloscontainer,
     /// A `ContainerConfig` container that asked for machined access.
     TaloscontainerMachined,
+
+    // Rootfs and state directories.
+    System,
+    SystemRun,
+    SystemRunContainerd,
+    RunContainerd,
+    Etc,
+    SystemVar,
+    Ephemeral,
+    SystemState,
+    Run,
+    Opt,
+    Usr,
+
+    // Filesystems and pseudo-filesystems.
+    Devpts,
+    Tmpfs,
+    Ramfs,
+    Hugetlbfs,
+    Rootfs,
+    Sysfs,
+    SysModule,
+    Bpf,
+    Debugfs,
+    Cgroup,
+    Selinuxfs,
+    Procfs,
+    ProcCmdline,
+    ProcSysctl,
+    Securityfs,
+    Tracefs,
+    Efivarfs,
+    AnonInodefs,
+    BinfmtMisc,
+    Bdev,
+    Autofs,
+    FuseFs,
+    ForeignFs,
+    IsoFs,
+    SysvFs,
+    NetworkFs,
+    VmblockFs,
+    Configfs,
+    Futexfs,
+    Infinibandeventfs,
+    Inotifyfs,
+    Nfsd,
+    Nsfs,
+    Pstore,
+    RpcPipefs,
+    Usbfs,
+    Device,
+
+    // Initial SID objects.
+    NullDevice,
+    Unlabeled,
+    Fs,
+    Node,
+    NetlabelPeer,
+    Netif,
+    Port,
+    Security,
+
+    // machined.
+    InitExec,
+    MachineSocket,
+    DbusServiceSocket,
+    DbusClientSocket,
+    Lib,
+    BinExec,
+
+    // udevd.
+    UdevExec,
+    UdevRules,
+    UdevHwdb,
+    Module,
+    UdevSocket,
+    RtcDevice,
+    MtdDevice,
+    WdtDevice,
+    TpmDevice,
+    ModprobeExec,
+    UdevRun,
+    MdadmRun,
+
+    // System containerd.
+    ContainerdExec,
+    SysContainerdSocket,
+    SysContainerdRun,
+
+    // System containers.
+    ApidSocket,
+    ApidRuntimeSocket,
+    TrustdRuntimeSocket,
+
+    // CRI containerd, etcd and Kubernetes.
+    PodContainerdSocket,
+    PodContainerdRun,
+    EtcdPki,
+    EtcdData,
+    CniConf,
+    CniPlugin,
+    ContainerdPlugin,
+    ContainerdState,
+    KubeApiserverConfig,
+    KubeSchedulerConfig,
+    KubeApiserverSecret,
+    KubeControllerManagerSecret,
+    KubeSchedulerSecret,
+    VarLog,
+    AuditLog,
+    ContainersLog,
+    PodsLog,
+    VarLock,
+    SeccompProfile,
+    KubeLog,
+    CniState,
+
+    // kubelet.
+    K8sConf,
+    K8sCredentialproviders,
+    KubeletState,
+
+    // Pods.
+    PodFile,
+
+    // Virtual machines.
+    SvirtImage,
+    VirtContent,
+    TapDevice,
 }
 
 impl Display for Domain {
@@ -95,6 +225,114 @@ impl Display for Domain {
             Domain::PodPrivileged => write!(f, "pod_privileged_t"),
             Domain::Taloscontainer => write!(f, "taloscontainer_t"),
             Domain::TaloscontainerMachined => write!(f, "taloscontainer_machined_t"),
+            Domain::System => write!(f, "system_t"),
+            Domain::SystemRun => write!(f, "system_run_t"),
+            Domain::SystemRunContainerd => write!(f, "system_run_containerd_t"),
+            Domain::RunContainerd => write!(f, "run_containerd_t"),
+            Domain::Etc => write!(f, "etc_t"),
+            Domain::SystemVar => write!(f, "system_var_t"),
+            Domain::Ephemeral => write!(f, "ephemeral_t"),
+            Domain::SystemState => write!(f, "system_state_t"),
+            Domain::Run => write!(f, "run_t"),
+            Domain::Opt => write!(f, "opt_t"),
+            Domain::Usr => write!(f, "usr_t"),
+            Domain::Devpts => write!(f, "devpts_t"),
+            Domain::Tmpfs => write!(f, "tmpfs_t"),
+            Domain::Ramfs => write!(f, "ramfs_t"),
+            Domain::Hugetlbfs => write!(f, "hugetlbfs_t"),
+            Domain::Rootfs => write!(f, "rootfs_t"),
+            Domain::Sysfs => write!(f, "sysfs_t"),
+            Domain::SysModule => write!(f, "sys_module_t"),
+            Domain::Bpf => write!(f, "bpf_t"),
+            Domain::Debugfs => write!(f, "debugfs_t"),
+            Domain::Cgroup => write!(f, "cgroup_t"),
+            Domain::Selinuxfs => write!(f, "selinuxfs_t"),
+            Domain::Procfs => write!(f, "procfs_t"),
+            Domain::ProcCmdline => write!(f, "proc_cmdline_t"),
+            Domain::ProcSysctl => write!(f, "proc_sysctl_t"),
+            Domain::Securityfs => write!(f, "securityfs_t"),
+            Domain::Tracefs => write!(f, "tracefs_t"),
+            Domain::Efivarfs => write!(f, "efivarfs_t"),
+            Domain::AnonInodefs => write!(f, "anon_inodefs_t"),
+            Domain::BinfmtMisc => write!(f, "binfmt_misc_t"),
+            Domain::Bdev => write!(f, "bdev_t"),
+            Domain::Autofs => write!(f, "autofs_t"),
+            Domain::FuseFs => write!(f, "fuse_fs_t"),
+            Domain::ForeignFs => write!(f, "foreign_fs_t"),
+            Domain::IsoFs => write!(f, "iso_fs_t"),
+            Domain::SysvFs => write!(f, "sysv_fs_t"),
+            Domain::NetworkFs => write!(f, "network_fs_t"),
+            Domain::VmblockFs => write!(f, "vmblock_fs_t"),
+            Domain::Configfs => write!(f, "configfs_t"),
+            Domain::Futexfs => write!(f, "futexfs_t"),
+            Domain::Infinibandeventfs => write!(f, "infinibandeventfs_t"),
+            Domain::Inotifyfs => write!(f, "inotifyfs_t"),
+            Domain::Nfsd => write!(f, "nfsd_t"),
+            Domain::Nsfs => write!(f, "nsfs_t"),
+            Domain::Pstore => write!(f, "pstore_t"),
+            Domain::RpcPipefs => write!(f, "rpc_pipefs_t"),
+            Domain::Usbfs => write!(f, "usbfs_t"),
+            Domain::Device => write!(f, "device_t"),
+            Domain::NullDevice => write!(f, "null_device_t"),
+            Domain::Unlabeled => write!(f, "unlabeled_t"),
+            Domain::Fs => write!(f, "fs_t"),
+            Domain::Node => write!(f, "node_t"),
+            Domain::NetlabelPeer => write!(f, "netlabel_peer_t"),
+            Domain::Netif => write!(f, "netif_t"),
+            Domain::Port => write!(f, "port_t"),
+            Domain::Security => write!(f, "security_t"),
+            Domain::InitExec => write!(f, "init_exec_t"),
+            Domain::MachineSocket => write!(f, "machine_socket_t"),
+            Domain::DbusServiceSocket => write!(f, "dbus_service_socket_t"),
+            Domain::DbusClientSocket => write!(f, "dbus_client_socket_t"),
+            Domain::Lib => write!(f, "lib_t"),
+            Domain::BinExec => write!(f, "bin_exec_t"),
+            Domain::UdevExec => write!(f, "udev_exec_t"),
+            Domain::UdevRules => write!(f, "udev_rules_t"),
+            Domain::UdevHwdb => write!(f, "udev_hwdb_t"),
+            Domain::Module => write!(f, "module_t"),
+            Domain::UdevSocket => write!(f, "udev_socket_t"),
+            Domain::RtcDevice => write!(f, "rtc_device_t"),
+            Domain::MtdDevice => write!(f, "mtd_device_t"),
+            Domain::WdtDevice => write!(f, "wdt_device_t"),
+            Domain::TpmDevice => write!(f, "tpm_device_t"),
+            Domain::ModprobeExec => write!(f, "modprobe_exec_t"),
+            Domain::UdevRun => write!(f, "udev_run_t"),
+            Domain::MdadmRun => write!(f, "mdadm_run_t"),
+            Domain::ContainerdExec => write!(f, "containerd_exec_t"),
+            Domain::SysContainerdSocket => write!(f, "sys_containerd_socket_t"),
+            Domain::SysContainerdRun => write!(f, "sys_containerd_run_t"),
+            Domain::ApidSocket => write!(f, "apid_socket_t"),
+            Domain::ApidRuntimeSocket => write!(f, "apid_runtime_socket_t"),
+            Domain::TrustdRuntimeSocket => write!(f, "trustd_runtime_socket_t"),
+            Domain::PodContainerdSocket => write!(f, "pod_containerd_socket_t"),
+            Domain::PodContainerdRun => write!(f, "pod_containerd_run_t"),
+            Domain::EtcdPki => write!(f, "etcd_pki_t"),
+            Domain::EtcdData => write!(f, "etcd_data_t"),
+            Domain::CniConf => write!(f, "cni_conf_t"),
+            Domain::CniPlugin => write!(f, "cni_plugin_t"),
+            Domain::ContainerdPlugin => write!(f, "containerd_plugin_t"),
+            Domain::ContainerdState => write!(f, "containerd_state_t"),
+            Domain::KubeApiserverConfig => write!(f, "kube_apiserver_config_t"),
+            Domain::KubeSchedulerConfig => write!(f, "kube_scheduler_config_t"),
+            Domain::KubeApiserverSecret => write!(f, "kube_apiserver_secret_t"),
+            Domain::KubeControllerManagerSecret => write!(f, "kube_controller_manager_secret_t"),
+            Domain::KubeSchedulerSecret => write!(f, "kube_scheduler_secret_t"),
+            Domain::VarLog => write!(f, "var_log_t"),
+            Domain::AuditLog => write!(f, "audit_log_t"),
+            Domain::ContainersLog => write!(f, "containers_log_t"),
+            Domain::PodsLog => write!(f, "pods_log_t"),
+            Domain::VarLock => write!(f, "var_lock_t"),
+            Domain::SeccompProfile => write!(f, "seccomp_profile_t"),
+            Domain::KubeLog => write!(f, "kube_log_t"),
+            Domain::CniState => write!(f, "cni_state_t"),
+            Domain::K8sConf => write!(f, "k8s_conf_t"),
+            Domain::K8sCredentialproviders => write!(f, "k8s_credentialproviders_t"),
+            Domain::KubeletState => write!(f, "kubelet_state_t"),
+            Domain::PodFile => write!(f, "pod_file_t"),
+            Domain::SvirtImage => write!(f, "svirt_image_t"),
+            Domain::VirtContent => write!(f, "virt_content_t"),
+            Domain::TapDevice => write!(f, "tap_device_t"),
         }
     }
 }
@@ -207,6 +445,147 @@ impl Domain {
             Domain::TaloscontainerMachined => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+            },
+
+            // Object types: no features of their own.
+            Domain::System
+            | Domain::SystemRun
+            | Domain::SystemRunContainerd
+            | Domain::RunContainerd
+            | Domain::Etc
+            | Domain::SystemVar
+            | Domain::Ephemeral
+            | Domain::SystemState
+            | Domain::Run
+            | Domain::Opt
+            | Domain::Usr => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+            },
+            Domain::Devpts
+            | Domain::Tmpfs
+            | Domain::Ramfs
+            | Domain::Hugetlbfs
+            | Domain::Rootfs
+            | Domain::Sysfs
+            | Domain::SysModule
+            | Domain::Bpf
+            | Domain::Debugfs
+            | Domain::Cgroup
+            | Domain::Selinuxfs
+            | Domain::Procfs
+            | Domain::ProcCmdline
+            | Domain::ProcSysctl
+            | Domain::Securityfs
+            | Domain::Tracefs
+            | Domain::Efivarfs
+            | Domain::AnonInodefs
+            | Domain::BinfmtMisc
+            | Domain::Bdev
+            | Domain::Autofs
+            | Domain::FuseFs
+            | Domain::ForeignFs
+            | Domain::IsoFs
+            | Domain::SysvFs
+            | Domain::NetworkFs
+            | Domain::VmblockFs
+            | Domain::Configfs
+            | Domain::Futexfs
+            | Domain::Infinibandeventfs
+            | Domain::Inotifyfs
+            | Domain::Nfsd
+            | Domain::Nsfs
+            | Domain::Pstore
+            | Domain::RpcPipefs
+            | Domain::Usbfs
+            | Domain::Device => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+            },
+            Domain::NullDevice
+            | Domain::Unlabeled
+            | Domain::Fs
+            | Domain::Node
+            | Domain::NetlabelPeer
+            | Domain::Netif
+            | Domain::Port
+            | Domain::Security => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+            },
+            Domain::InitExec
+            | Domain::MachineSocket
+            | Domain::DbusServiceSocket
+            | Domain::DbusClientSocket
+            | Domain::Lib
+            | Domain::BinExec => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+            },
+            Domain::UdevExec
+            | Domain::UdevRules
+            | Domain::UdevHwdb
+            | Domain::Module
+            | Domain::UdevSocket
+            | Domain::RtcDevice
+            | Domain::MtdDevice
+            | Domain::WdtDevice
+            | Domain::TpmDevice
+            | Domain::ModprobeExec
+            | Domain::UdevRun
+            | Domain::MdadmRun => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+            },
+            Domain::ContainerdExec | Domain::SysContainerdSocket | Domain::SysContainerdRun => {
+                DomainDefinition {
+                    domain: self,
+                    capabilities: Capabilities::default(),
+                }
+            }
+            Domain::ApidSocket | Domain::ApidRuntimeSocket | Domain::TrustdRuntimeSocket => {
+                DomainDefinition {
+                    domain: self,
+                    capabilities: Capabilities::default(),
+                }
+            }
+            Domain::PodContainerdSocket
+            | Domain::PodContainerdRun
+            | Domain::EtcdPki
+            | Domain::EtcdData
+            | Domain::CniConf
+            | Domain::CniPlugin
+            | Domain::ContainerdPlugin
+            | Domain::ContainerdState
+            | Domain::KubeApiserverConfig
+            | Domain::KubeSchedulerConfig
+            | Domain::KubeApiserverSecret
+            | Domain::KubeControllerManagerSecret
+            | Domain::KubeSchedulerSecret
+            | Domain::VarLog
+            | Domain::AuditLog
+            | Domain::ContainersLog
+            | Domain::PodsLog
+            | Domain::VarLock
+            | Domain::SeccompProfile
+            | Domain::KubeLog
+            | Domain::CniState => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+            },
+            Domain::K8sConf | Domain::K8sCredentialproviders | Domain::KubeletState => {
+                DomainDefinition {
+                    domain: self,
+                    capabilities: Capabilities::default(),
+                }
+            }
+            Domain::PodFile => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+            },
+            Domain::SvirtImage | Domain::VirtContent | Domain::TapDevice => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
             },
         }
     }

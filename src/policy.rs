@@ -8,6 +8,7 @@ use crate::{
         composites::{CompositeDefinition, CompositeDomain},
         domain::{Domain, DomainDefinition},
     },
+    entities::Entity,
     rbac::{
         roles::{Role, RoleDefinition},
         users::{User, UserDefinition},
