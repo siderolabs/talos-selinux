@@ -1,16 +1,14 @@
-use strum::IntoEnumIterator;
+use crate::{cil::CompileCILRules, policy::Policy};
 
-use crate::domains::Domain;
-
+mod cil;
 mod classes;
 mod domains;
 mod features;
-mod rules;
+mod policy;
+mod rbac;
 
 fn main() {
-    for domain in Domain::iter() {
-        for rule in domain.definition().rules() {
-            println!("{rule}");
-        }
+    for rule in Policy::new().rules() {
+        println!("{rule}");
     }
 }
