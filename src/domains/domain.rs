@@ -1,4 +1,7 @@
-use std::{collections::HashSet, fmt::Display};
+use std::{
+    collections::{BTreeSet, HashSet},
+    fmt::Display,
+};
 
 use strum::EnumIter;
 
@@ -7,7 +10,11 @@ use crate::{
     classes::{
         PermissionSet, capability::CapabilityPermissions, capability2::Capability2Permissions,
     },
-    features::capabilities::Capabilities,
+    features::{
+        capabilities::Capabilities,
+        files::{FileContext, FileKind},
+    },
+    rbac::{roles::Role, users::User},
 };
 
 /// Enumeration of the domains in Talos SELinux policy.
@@ -344,10 +351,12 @@ impl Domain {
             Domain::Kernel => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Initramfs => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Init => DomainDefinition {
                 domain: self,
@@ -365,115 +374,160 @@ impl Domain {
                     ]),
                     userns: true,
                 },
+                files: BTreeSet::new(),
             },
             Domain::Udev => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::SysContainerd => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::PodContainerd => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Dashboard => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Sandboxd => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::UsermodeHelper => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::UnconfinedService => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Apid => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Trustd => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Installer => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Debug => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::UnconfinedContainer => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Svirt => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::SvirtTcg => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Etcd => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Kubelet => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Pod => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::PodPrivileged => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::Taloscontainer => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
             Domain::TaloscontainerMachined => DomainDefinition {
                 domain: self,
                 capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
 
-            // Object types: no features of their own.
+            // Object types: no capabilities of their own.
+            Domain::Etc => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([
+                    FileContext::new("/etc(/.*)?", FileKind::Any),
+                    FileContext::new("/usr/share/zoneinfo(/.*)?", FileKind::Any),
+                ]),
+            },
+            Domain::Opt => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/opt(/.*)?", FileKind::Any)]),
+            },
+            Domain::Usr => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/usr(/.*)?", FileKind::Any)]),
+            },
             Domain::System
             | Domain::SystemRun
             | Domain::SystemRunContainerd
             | Domain::RunContainerd
-            | Domain::Etc
             | Domain::SystemVar
             | Domain::Ephemeral
             | Domain::SystemState
-            | Domain::Run
-            | Domain::Opt
-            | Domain::Usr => DomainDefinition {
+            | Domain::Run => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
+            },
+            Domain::Rootfs => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/", FileKind::Any)]),
+            },
+            Domain::Procfs => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/proc", FileKind::Dir)]),
             },
             Domain::Devpts
             | Domain::Tmpfs
             | Domain::Ramfs
             | Domain::Hugetlbfs
-            | Domain::Rootfs
             | Domain::Sysfs
             | Domain::SysModule
             | Domain::Bpf
             | Domain::Debugfs
             | Domain::Cgroup
             | Domain::Selinuxfs
-            | Domain::Procfs
             | Domain::ProcCmdline
             | Domain::ProcSysctl
             | Domain::Securityfs
@@ -501,6 +555,7 @@ impl Domain {
             | Domain::Device => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
             },
             Domain::NullDevice
             | Domain::Unlabeled
@@ -512,50 +567,129 @@ impl Domain {
             | Domain::Security => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
             },
-            Domain::InitExec
-            | Domain::MachineSocket
-            | Domain::DbusServiceSocket
-            | Domain::DbusClientSocket
-            | Domain::Lib
-            | Domain::BinExec => DomainDefinition {
+            Domain::InitExec => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/usr/bin/init", FileKind::File)]),
             },
-            Domain::UdevExec
-            | Domain::UdevRules
-            | Domain::UdevHwdb
-            | Domain::Module
-            | Domain::UdevSocket
+            Domain::Lib => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([
+                    FileContext::new("/usr/lib(/.*)?", FileKind::Any),
+                    FileContext::new("/usr/lib64", FileKind::Any),
+                    FileContext::new("/lib", FileKind::Any),
+                    FileContext::new("/lib64", FileKind::Any),
+                ]),
+            },
+            Domain::BinExec => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([
+                    FileContext::new("/usr/bin(/.*)?", FileKind::Any),
+                    FileContext::new("/usr/sbin", FileKind::Any),
+                    FileContext::new("/bin", FileKind::Any),
+                    FileContext::new("/sbin", FileKind::Any),
+                ]),
+            },
+            Domain::MachineSocket | Domain::DbusServiceSocket | Domain::DbusClientSocket => {
+                DomainDefinition {
+                    domain: self,
+                    capabilities: Capabilities::default(),
+                    files: BTreeSet::new(),
+                }
+            }
+            Domain::UdevExec => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([
+                    FileContext::new("/usr/bin/systemd-udevd", FileKind::File),
+                    FileContext::new("/usr/bin/udevadm", FileKind::File),
+                    FileContext::new("/usr/lib/udev/[^/.]+", FileKind::File),
+                ]),
+            },
+            Domain::UdevRules => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new(
+                    "/usr/lib/udev/rules.d(/.*)?",
+                    FileKind::Any,
+                )]),
+            },
+            Domain::UdevHwdb => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new(
+                    "/usr/lib/udev/hwdb[.]bin",
+                    FileKind::File,
+                )]),
+            },
+            Domain::Module => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([
+                    FileContext::new("/usr/lib/modules(/.*)?", FileKind::Any),
+                    FileContext::new("/lib/modules", FileKind::Any),
+                ]),
+            },
+            Domain::ModprobeExec => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/usr/bin/modprobe", FileKind::File)]),
+            },
+            Domain::UdevSocket
             | Domain::RtcDevice
             | Domain::MtdDevice
             | Domain::WdtDevice
             | Domain::TpmDevice
-            | Domain::ModprobeExec
             | Domain::UdevRun
             | Domain::MdadmRun => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
             },
-            Domain::ContainerdExec | Domain::SysContainerdSocket | Domain::SysContainerdRun => {
-                DomainDefinition {
-                    domain: self,
-                    capabilities: Capabilities::default(),
-                }
-            }
+            Domain::ContainerdExec => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([
+                    FileContext::new("/usr/bin/containerd", FileKind::Any),
+                    FileContext::new("/usr/bin/containerd-shim-runc-v2", FileKind::Any),
+                    FileContext::new("/usr/bin/runc", FileKind::Any),
+                ]),
+            },
+            Domain::SysContainerdSocket | Domain::SysContainerdRun => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
+            },
             Domain::ApidSocket | Domain::ApidRuntimeSocket | Domain::TrustdRuntimeSocket => {
                 DomainDefinition {
                     domain: self,
                     capabilities: Capabilities::default(),
+                    files: BTreeSet::new(),
                 }
             }
+            Domain::CniConf => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/etc/cni(/.*)?", FileKind::Any)]),
+            },
+            Domain::CniPlugin => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/opt/cni(/.*)?", FileKind::Any)]),
+            },
+            Domain::ContainerdPlugin => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/opt/containerd(/.*)?", FileKind::Any)]),
+            },
             Domain::PodContainerdSocket
             | Domain::PodContainerdRun
             | Domain::EtcdPki
             | Domain::EtcdData
-            | Domain::CniConf
-            | Domain::CniPlugin
-            | Domain::ContainerdPlugin
             | Domain::ContainerdState
             | Domain::KubeApiserverConfig
             | Domain::KubeSchedulerConfig
@@ -572,20 +706,40 @@ impl Domain {
             | Domain::CniState => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
             },
-            Domain::K8sConf | Domain::K8sCredentialproviders | Domain::KubeletState => {
-                DomainDefinition {
-                    domain: self,
-                    capabilities: Capabilities::default(),
-                }
-            }
+            Domain::K8sConf => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/etc/kubernetes(/.*)?", FileKind::Any)]),
+            },
+            Domain::K8sCredentialproviders => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new(
+                    "/usr/local/lib/kubelet/credentialproviders(/.*)?",
+                    FileKind::Any,
+                )]),
+            },
+            Domain::KubeletState => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
+            },
             Domain::PodFile => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
             },
-            Domain::SvirtImage | Domain::VirtContent | Domain::TapDevice => DomainDefinition {
+            Domain::SvirtImage | Domain::VirtContent => DomainDefinition {
                 domain: self,
                 capabilities: Capabilities::default(),
+                files: BTreeSet::new(),
+            },
+            Domain::TapDevice => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/dev/tap[0-9]+", FileKind::Char)]),
             },
         }
     }
@@ -645,6 +799,8 @@ fn default_capabilities() -> Capabilities {
 pub(crate) struct DomainDefinition {
     pub(super) domain: Domain,
     pub(super) capabilities: Capabilities,
+    /// The paths labelled with this domain's type.
+    pub(super) files: BTreeSet<FileContext>,
 }
 
 impl CompileCILRules for DomainDefinition {
@@ -653,6 +809,15 @@ impl CompileCILRules for DomainDefinition {
         let mut rules = vec![CILStatement::Type {
             domain: self.domain,
         }];
+
+        // Files, labelled with this domain's type.
+        rules.extend(self.files.iter().map(|file| CILStatement::FileCon {
+            path: file.path,
+            kind: file.kind,
+            user: User::System,
+            role: Role::Object,
+            domain: self.domain,
+        }));
 
         // Capabilities, as self rules.
         let capabilities = &self.capabilities;

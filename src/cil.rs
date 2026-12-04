@@ -3,6 +3,7 @@ use std::{collections::HashSet, fmt::Display};
 use crate::{
     classes::{ObjectClass, PermissionSet},
     domains::{composites::CompositeDomain, domain::Domain},
+    features::files::FileKind,
     rbac::{roles::Role, users::User},
 };
 
@@ -79,6 +80,16 @@ pub(crate) enum CILStatement {
     User { user: User },
     /// Lets `user` take on `role`.
     UserRole { user: User, role: Role },
+    /// Labels files of `kind` whose path matches `path` with the context
+    /// `user:role:domain`, at `systemLow`.
+    FileCon {
+        /// The path, as a regular expression matched against the whole path.
+        path: &'static str,
+        kind: FileKind,
+        user: User,
+        role: Role,
+        domain: Domain,
+    },
 }
 
 impl CILStatement {
@@ -135,6 +146,16 @@ impl Display for CILStatement {
             CILStatement::RoleType { role, domain } => write!(f, "(roletype {role} {domain})"),
             CILStatement::User { user } => write!(f, "(user {user})"),
             CILStatement::UserRole { user, role } => write!(f, "(userrole {user} {role})"),
+            CILStatement::FileCon {
+                path,
+                kind,
+                user,
+                role,
+                domain,
+            } => write!(
+                f,
+                "(filecon \"{path}\" {kind} ({user} {role} {domain} (systemLow systemLow)))"
+            ),
         }
     }
 }

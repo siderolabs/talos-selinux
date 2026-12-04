@@ -5,8 +5,6 @@ use strum::EnumIter;
 use crate::cil::{CILStatement, CompileCILRules};
 
 /// A service shipped by a system extension.
-///
-/// The statements each one contributes are declared in [`ExtensionEntity::definition`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum ExtensionEntity {
     /// tailscaled, from the `tailscale` extension.
