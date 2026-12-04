@@ -5,6 +5,8 @@ use strum::EnumIter;
 use crate::cil::{CILStatement, CompileCILRules};
 
 /// A service that ships with Talos.
+///
+/// The statements each one contributes are declared in [`SystemEntity::definition`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SystemEntity {
     /// machined, PID 1.
@@ -35,22 +37,83 @@ pub(crate) enum SystemEntity {
     Selinux,
 }
 
-impl CompileCILRules for SystemEntity {
+/// The statements a system service contributes to the policy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SystemEntityDefinition {
+    entity: SystemEntity,
+    statements: Vec<CILStatement>,
+}
+
+impl SystemEntityDefinition {
+    /// The service this definition belongs to.
+    pub(crate) fn entity(&self) -> SystemEntity {
+        self.entity
+    }
+}
+
+impl CompileCILRules for SystemEntityDefinition {
+    /// The statements this service contributes.
     fn rules(&self) -> Vec<CILStatement> {
+        self.statements.clone()
+    }
+}
+
+impl SystemEntity {
+    /// The statements this service contributes.
+    pub(crate) fn definition(self) -> SystemEntityDefinition {
         match self {
-            SystemEntity::Machined => vec![],
-            SystemEntity::Udev => vec![],
-            SystemEntity::SystemContainerd => vec![],
-            SystemEntity::SystemContainers => vec![],
-            SystemEntity::Cri => vec![],
-            SystemEntity::Kubelet => vec![],
-            SystemEntity::Pods => vec![],
-            SystemEntity::TalosContainers => vec![],
-            SystemEntity::Dashboard => vec![],
-            SystemEntity::Sandboxd => vec![],
-            SystemEntity::UsermodeHelper => vec![],
-            SystemEntity::Virt => vec![],
-            SystemEntity::Selinux => vec![],
+            SystemEntity::Machined => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Udev => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::SystemContainerd => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::SystemContainers => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Cri => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Kubelet => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Pods => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::TalosContainers => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Dashboard => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Sandboxd => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::UsermodeHelper => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Virt => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
+            SystemEntity::Selinux => SystemEntityDefinition {
+                entity: self,
+                statements: vec![],
+            },
         }
     }
 }

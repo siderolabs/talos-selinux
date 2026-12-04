@@ -50,19 +50,19 @@ impl Display for CompositeDomain {
 
 /// The domains a composite domain contains.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CompositeDefinition {
+pub(crate) struct CompositeDomainDefinition {
     composite: CompositeDomain,
     domains: HashSet<Domain>,
 }
 
-impl CompositeDefinition {
+impl CompositeDomainDefinition {
     /// The domains this composite contains.
     pub(crate) fn domains(&self) -> &HashSet<Domain> {
         &self.domains
     }
 }
 
-impl CompileCILRules for CompositeDefinition {
+impl CompileCILRules for CompositeDomainDefinition {
     /// The statements that declare this composite's type attribute and its members.
     fn rules(&self) -> Vec<CILStatement> {
         let mut rules = vec![CILStatement::TypeAttribute {
@@ -84,9 +84,9 @@ impl CompileCILRules for CompositeDefinition {
 
 impl CompositeDomain {
     /// The domains this composite contains.
-    pub(crate) fn definition(self) -> CompositeDefinition {
+    pub(crate) fn definition(self) -> CompositeDomainDefinition {
         match self {
-            CompositeDomain::Any => CompositeDefinition {
+            CompositeDomain::Any => CompositeDomainDefinition {
                 composite: self,
                 domains: CompositeDomain::System
                     .definition()
@@ -96,14 +96,14 @@ impl CompositeDomain {
                     .chain(CompositeDomain::Pod.definition().domains)
                     .collect(),
             },
-            CompositeDomain::System => CompositeDefinition {
+            CompositeDomain::System => CompositeDomainDefinition {
                 composite: self,
                 domains: [Domain::Kernel, Domain::Initramfs, Domain::Init]
                     .into_iter()
                     .chain(CompositeDomain::Service.definition().domains)
                     .collect(),
             },
-            CompositeDomain::Service => CompositeDefinition {
+            CompositeDomain::Service => CompositeDomainDefinition {
                 composite: self,
                 domains: HashSet::from([
                     Domain::Udev,
@@ -115,7 +115,7 @@ impl CompositeDomain {
                     Domain::UnconfinedService,
                 ]),
             },
-            CompositeDomain::SystemContainer => CompositeDefinition {
+            CompositeDomain::SystemContainer => CompositeDomainDefinition {
                 composite: self,
                 domains: HashSet::from([
                     Domain::Apid,
@@ -127,7 +127,7 @@ impl CompositeDomain {
                     Domain::SvirtTcg,
                 ]),
             },
-            CompositeDomain::Pod => CompositeDefinition {
+            CompositeDomain::Pod => CompositeDomainDefinition {
                 composite: self,
                 domains: HashSet::from([
                     Domain::Etcd,
@@ -138,15 +138,15 @@ impl CompositeDomain {
                     Domain::TaloscontainerMachined,
                 ]),
             },
-            CompositeDomain::Containerd => CompositeDefinition {
+            CompositeDomain::Containerd => CompositeDomainDefinition {
                 composite: self,
                 domains: HashSet::from([Domain::SysContainerd, Domain::PodContainerd]),
             },
-            CompositeDomain::OverlayMounter => CompositeDefinition {
+            CompositeDomain::OverlayMounter => CompositeDomainDefinition {
                 composite: self,
                 domains: HashSet::from([Domain::Initramfs, Domain::Init]),
             },
-            CompositeDomain::McsExempt => CompositeDefinition {
+            CompositeDomain::McsExempt => CompositeDomainDefinition {
                 composite: self,
                 domains: HashSet::from([
                     Domain::Init,

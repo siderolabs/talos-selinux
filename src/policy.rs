@@ -5,28 +5,29 @@ use strum::IntoEnumIterator;
 use crate::{
     cil::{CILStatement, CompileCILRules},
     domains::{
-        composites::{CompositeDefinition, CompositeDomain},
+        composites::{CompositeDomain, CompositeDomainDefinition},
         domain::{Domain, DomainDefinition},
     },
-    entities::Entity,
+    entities::system::{SystemEntity, SystemEntityDefinition},
     rbac::{
         roles::{Role, RoleDefinition},
         users::{User, UserDefinition},
     },
 };
 
-/// The full policy document: the definition of every user, role, composite
-/// domain and domain.
+/// The full policy document
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Policy {
     users: Vec<UserDefinition>,
     roles: Vec<RoleDefinition>,
-    composites: Vec<CompositeDefinition>,
+    composites: Vec<CompositeDomainDefinition>,
     domains: Vec<DomainDefinition>,
+    system_entities: Vec<SystemEntityDefinition>,
 }
 
 impl Policy {
-    /// The policy made of every defined user, role, composite domain and domain.
+    /// The policy made of every defined user, role, composite domain, domain and
+    /// system service.
     pub(crate) fn new() -> Self {
         Policy {
             users: User::iter().map(User::definition).collect(),
@@ -35,6 +36,7 @@ impl Policy {
                 .map(CompositeDomain::definition)
                 .collect(),
             domains: Domain::iter().map(Domain::definition).collect(),
+            system_entities: SystemEntity::iter().map(SystemEntity::definition).collect(),
         }
     }
 }
@@ -54,6 +56,7 @@ impl CompileCILRules for Policy {
         rules.extend(self.users.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.composites.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.domains.iter().flat_map(CompileCILRules::rules));
+        rules.extend(self.system_entities.iter().flat_map(CompileCILRules::rules));
 
         rules
     }
