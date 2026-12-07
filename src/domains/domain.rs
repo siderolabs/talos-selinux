@@ -204,6 +204,12 @@ pub(crate) enum Domain {
     SvirtImage,
     VirtContent,
     TapDevice,
+
+    // Services shipped by system extensions.
+    /// tailscaled, from the `tailscale` extension.
+    Tailscaled,
+    /// cloudflared, from the `cloudflared` extension.
+    Cloudflared,
 }
 
 impl Display for Domain {
@@ -340,6 +346,8 @@ impl Display for Domain {
             Domain::SvirtImage => write!(f, "svirt_image_t"),
             Domain::VirtContent => write!(f, "virt_content_t"),
             Domain::TapDevice => write!(f, "tap_device_t"),
+            Domain::Tailscaled => write!(f, "tailscaled_t"),
+            Domain::Cloudflared => write!(f, "cloudflared_t"),
         }
     }
 }
@@ -740,6 +748,18 @@ impl Domain {
                 domain: self,
                 capabilities: Capabilities::default(),
                 files: BTreeSet::from([FileContext::new("/dev/tap[0-9]+", FileKind::Char)]),
+            },
+
+            // Services shipped by system extensions.
+            Domain::Tailscaled => DomainDefinition {
+                domain: self,
+                capabilities: default_capabilities(),
+                files: BTreeSet::new(),
+            },
+            Domain::Cloudflared => DomainDefinition {
+                domain: self,
+                capabilities: default_capabilities(),
+                files: BTreeSet::new(),
             },
         }
     }
