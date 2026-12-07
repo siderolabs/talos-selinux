@@ -2,7 +2,10 @@
 
 use strum::EnumIter;
 
-use crate::cil::{CILStatement, CompileCILRules};
+use crate::{
+    cil::{CILStatement, CompileCILRules},
+    entities::statement::EntityStatement,
+};
 
 /// A service that ships with Talos.
 ///
@@ -41,7 +44,7 @@ pub(crate) enum SystemEntity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SystemEntityDefinition {
     entity: SystemEntity,
-    statements: Vec<CILStatement>,
+    statements: Vec<EntityStatement>,
 }
 
 impl SystemEntityDefinition {
@@ -54,7 +57,10 @@ impl SystemEntityDefinition {
 impl CompileCILRules for SystemEntityDefinition {
     /// The statements this service contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.statements.clone()
+        self.statements
+            .iter()
+            .flat_map(CompileCILRules::rules)
+            .collect()
     }
 }
 

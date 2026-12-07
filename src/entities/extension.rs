@@ -2,7 +2,10 @@
 
 use strum::EnumIter;
 
-use crate::cil::{CILStatement, CompileCILRules};
+use crate::{
+    cil::{CILStatement, CompileCILRules},
+    entities::statement::EntityStatement,
+};
 
 /// A service shipped by a system extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
@@ -17,7 +20,7 @@ pub(crate) enum ExtensionEntity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExtensionEntityDefinition {
     entity: ExtensionEntity,
-    statements: Vec<CILStatement>,
+    statements: Vec<EntityStatement>,
 }
 
 impl ExtensionEntityDefinition {
@@ -30,7 +33,10 @@ impl ExtensionEntityDefinition {
 impl CompileCILRules for ExtensionEntityDefinition {
     /// The statements this extension service contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.statements.clone()
+        self.statements
+            .iter()
+            .flat_map(CompileCILRules::rules)
+            .collect()
     }
 }
 
