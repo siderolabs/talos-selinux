@@ -5,6 +5,7 @@ use crate::{
     domains::{composites::CompositeDomain, domain::Domain},
     features::files::FileKind,
     rbac::{roles::Role, users::User},
+    sids::Sid,
 };
 
 /// Something that compiles down to CIL statements.
@@ -90,6 +91,17 @@ pub(crate) enum CILStatement {
         role: Role,
         domain: Domain,
     },
+    /// Declares `sid`.
+    Sid { sid: Sid },
+    /// Labels `sid` with the context `user:role:domain`, at `systemLow`.
+    SidContext {
+        sid: Sid,
+        user: User,
+        role: Role,
+        domain: Domain,
+    },
+    /// Numbers `sids` by position, as the kernel expects them.
+    SidOrder { sids: Vec<Sid> },
 }
 
 impl CILStatement {
@@ -155,6 +167,24 @@ impl Display for CILStatement {
             } => write!(
                 f,
                 "(filecon \"{path}\" {kind} ({user} {role} {domain} (systemLow systemLow)))"
+            ),
+            CILStatement::Sid { sid } => write!(f, "(sid {sid})"),
+            CILStatement::SidContext {
+                sid,
+                user,
+                role,
+                domain,
+            } => write!(
+                f,
+                "(sidcontext {sid} ({user} {role} {domain} (systemLow systemLow)))"
+            ),
+            CILStatement::SidOrder { sids } => write!(
+                f,
+                "(sidorder ({}))",
+                sids.iter()
+                    .map(|sid| sid.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
             ),
         }
     }

@@ -7,6 +7,7 @@ mod entities;
 mod features;
 mod policy;
 mod rbac;
+mod sids;
 
 fn main() {
     for rule in Policy::new().rules() {

@@ -1,5 +1,7 @@
 //! The full policy document.
 
+use std::collections::BTreeSet;
+
 use strum::IntoEnumIterator;
 
 use crate::{
@@ -13,6 +15,7 @@ use crate::{
         roles::{Role, RoleDefinition},
         users::{User, UserDefinition},
     },
+    sids::{Sid, SidDefinition},
 };
 
 /// The full policy document
@@ -22,12 +25,13 @@ pub(crate) struct Policy {
     roles: Vec<RoleDefinition>,
     composites: Vec<CompositeDomainDefinition>,
     domains: Vec<DomainDefinition>,
+    sids: Vec<SidDefinition>,
     system_entities: Vec<SystemEntityDefinition>,
 }
 
 impl Policy {
-    /// The policy made of every defined user, role, composite domain, domain and
-    /// system service.
+    /// The policy made of every defined user, role, composite domain, domain,
+    /// initial SID and system service.
     pub(crate) fn new() -> Self {
         Policy {
             users: User::iter().map(User::definition).collect(),
@@ -36,6 +40,7 @@ impl Policy {
                 .map(CompositeDomain::definition)
                 .collect(),
             domains: Domain::iter().map(Domain::definition).collect(),
+            sids: Sid::iter().map(Sid::definition).collect(),
             system_entities: SystemEntity::iter().map(SystemEntity::definition).collect(),
         }
     }
@@ -56,6 +61,12 @@ impl CompileCILRules for Policy {
         rules.extend(self.users.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.composites.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.domains.iter().flat_map(CompileCILRules::rules));
+        rules.extend(self.sids.iter().flat_map(CompileCILRules::rules));
+        // The order comes from `Sid`'s declaration order, not from the order
+        // the definitions were collected in.
+        rules.push(CILStatement::SidOrder {
+            sids: self.sids.iter().map(SidDefinition::sid).collect(),
+        });
         rules.extend(self.system_entities.iter().flat_map(CompileCILRules::rules));
 
         rules
