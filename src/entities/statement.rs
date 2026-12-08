@@ -9,9 +9,6 @@ use crate::{
 };
 
 /// A statement an entity contributes to the policy.
-///
-/// Entities may only contribute the statements listed here, not any
-/// [`CILStatement`]. Each one compiles to its CIL counterpart.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum EntityStatement {
     /// Grants `source` the `permissions` of `class` on objects of `target`.
@@ -23,12 +20,13 @@ pub(crate) enum EntityStatement {
         /// defines them.
         permissions: Vec<String>,
     },
-    /// Runs the processes `source` starts from executables of `executable` in
-    /// `domain`.
-    ProcessTransition {
+    /// Labels objects of `class` that `source` creates from objects of `target`
+    /// with the type of `result`.
+    TypeTransition {
         source: Domain,
-        executable: Domain,
-        domain: Domain,
+        target: Domain,
+        class: ObjectClass,
+        result: Domain,
     },
 }
 
@@ -64,8 +62,30 @@ impl EntityStatement {
         }
     }
 
-    /// A rule that runs the processes `source` starts from executables of
-    /// `executable` in `domain`.
+    /// A rule that labels objects of `class` that `source` creates from objects
+    /// of `target` with the type of `result`.
+    ///
+    /// For the `process` class, `target` is the executable and `result` the
+    /// domain the new process runs in. For the file classes, `target` is the
+    /// parent directory.
+    ///
+    /// This only picks the label: the access itself still has to be allowed.
+    pub(crate) fn type_transition(
+        source: Domain,
+        target: Domain,
+        class: ObjectClass,
+        result: Domain,
+    ) -> EntityStatement {
+        EntityStatement::TypeTransition {
+            source,
+            target,
+            class,
+            result,
+        }
+    }
+
+    /// A [type transition](EntityStatement::type_transition) that runs the
+    /// processes `source` starts from executables of `executable` in `domain`.
     ///
     /// This only picks the domain: the transition still has to be allowed.
     pub(crate) fn process_transition(
@@ -73,11 +93,7 @@ impl EntityStatement {
         executable: Domain,
         domain: Domain,
     ) -> EntityStatement {
-        EntityStatement::ProcessTransition {
-            source,
-            executable,
-            domain,
-        }
+        EntityStatement::type_transition(source, executable, ObjectClass::Process, domain)
     }
 }
 
@@ -96,15 +112,16 @@ impl CompileCILRules for EntityStatement {
                 class: *class,
                 permissions: permissions.clone(),
             }],
-            EntityStatement::ProcessTransition {
+            EntityStatement::TypeTransition {
                 source,
-                executable,
-                domain,
+                target,
+                class,
+                result,
             } => vec![CILStatement::TypeTransition {
                 source: *source,
-                target: *executable,
-                class: ObjectClass::Process,
-                result: *domain,
+                target: *target,
+                class: *class,
+                result: *result,
             }],
         }
     }

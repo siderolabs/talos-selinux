@@ -5,12 +5,12 @@ use strum::{EnumIter, IntoEnumIterator};
 use crate::{
     cil::{CILStatement, CompileCILRules, Target},
     classes::{
-        blk_file::BlkFilePermissions, cap_userns::CapUsernsPermissions,
+        ObjectClass, blk_file::BlkFilePermissions, cap_userns::CapUsernsPermissions,
         capability::CapabilityPermissions, capability2::Capability2Permissions,
-        chr_file::ChrFilePermissions, dir::DirPermissions,
-        fd::FdPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-        key::KeyPermissions, lnk_file::LnkFilePermissions, process::ProcessPermissions,
-        process2::Process2Permissions, security::SecurityPermissions, sem::SemPermissions, sock_file::SockFilePermissions,
+        chr_file::ChrFilePermissions, dir::DirPermissions, fd::FdPermissions,
+        file::FilePermissions, filesystem::FilesystemPermissions, key::KeyPermissions,
+        lnk_file::LnkFilePermissions, process::ProcessPermissions, process2::Process2Permissions,
+        security::SecurityPermissions, sem::SemPermissions, sock_file::SockFilePermissions,
         system::SystemPermissions, unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::{composites::CompositeDomain, domain::Domain},
@@ -60,7 +60,7 @@ pub(crate) struct SystemEntityDefinition {
 }
 
 impl SystemEntityDefinition {
-    /// The service this definition belongs to.
+    /// The system entity this definition belongs to.
     pub(crate) fn entity(&self) -> SystemEntity {
         self.entity
     }
@@ -90,6 +90,12 @@ impl SystemEntity {
                         Domain::Kernel,
                         Target::Domain(Domain::ModprobeExec),
                         [FilePermissions::Execute],
+                    ),
+                    // That modprobe runs in udev_t.
+                    EntityStatement::process_transition(
+                        Domain::Kernel,
+                        Domain::ModprobeExec,
+                        Domain::Udev,
                     ),
                     // Full control of that modprobe, including the transition
                     // into udev_t, which has the module permissions.
@@ -143,6 +149,12 @@ impl SystemEntity {
                         Target::Domain(Domain::ModprobeExec),
                         [FilePermissions::Execute],
                     ),
+                    // That modprobe runs in udev_t.
+                    EntityStatement::process_transition(
+                        Domain::Init,
+                        Domain::ModprobeExec,
+                        Domain::Udev,
+                    ),
                     // Full control of that modprobe, including the transition
                     // into udev_t, which has the module permissions.
                     EntityStatement::allow(
@@ -150,6 +162,10 @@ impl SystemEntity {
                         Target::Domain(Domain::Udev),
                         ProcessPermissions::iter(),
                     ),
+                    // TODO: `(typetransition init_t run_t dir "mdadm"
+                    // mdadm_run_t)`, which labels the /run/mdadm that mdmonitor
+                    // creates, needs named transitions.
+                    //
                     // mdmonitor manages /run/mdadm, and the map, lock and
                     // temporary files in it.
                     EntityStatement::allow(
@@ -403,6 +419,48 @@ impl SystemEntity {
                     // which lets udev relabel device nodes to their specific
                     // types, needs the device_f file attribute.
                     //
+                    // What udev creates in /run is udev_run_t.
+                    EntityStatement::type_transition(
+                        Domain::Udev,
+                        Domain::Run,
+                        ObjectClass::File,
+                        Domain::UdevRun,
+                    ),
+                    EntityStatement::type_transition(
+                        Domain::Udev,
+                        Domain::Run,
+                        ObjectClass::Dir,
+                        Domain::UdevRun,
+                    ),
+                    EntityStatement::type_transition(
+                        Domain::Udev,
+                        Domain::Run,
+                        ObjectClass::LnkFile,
+                        Domain::UdevRun,
+                    ),
+                    EntityStatement::type_transition(
+                        Domain::Udev,
+                        Domain::Run,
+                        ObjectClass::ChrFile,
+                        Domain::UdevRun,
+                    ),
+                    EntityStatement::type_transition(
+                        Domain::Udev,
+                        Domain::Run,
+                        ObjectClass::BlkFile,
+                        Domain::UdevRun,
+                    ),
+                    EntityStatement::type_transition(
+                        Domain::Udev,
+                        Domain::Run,
+                        ObjectClass::FifoFile,
+                        Domain::UdevRun,
+                    ),
+                    // TODO: `(typetransition udev_t not_udev_socket_t sock_file
+                    // udev_socket_t)`, which labels the control socket wherever
+                    // udev creates it, needs an attribute for every type but
+                    // udev_socket_t.
+                    //
                     // Add entries to /run, before they transition to udev_run_t.
                     EntityStatement::allow(
                         Domain::Udev,
@@ -460,6 +518,11 @@ impl SystemEntity {
                             SockFilePermissions::Write,
                         ],
                     ),
+                    // TODO: `(typetransition udev_t run_t dir "mdadm"
+                    // mdadm_run_t)`, which labels the /run/mdadm that mdadm
+                    // creates, needs named transitions. Until then it is
+                    // udev_run_t.
+                    //
                     // mdadm manages /run/mdadm, and the map, lock and temporary
                     // files in it.
                     EntityStatement::allow(
