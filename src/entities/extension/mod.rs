@@ -1,13 +1,20 @@
 //! Services shipped by Talos system extensions.
+//!
+//! Each one's statements are in a module of their own.
 
 use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::statement::EntityStatement,
+    entities::{Entity, statement::EntityStatement},
 };
 
+mod cloudflared;
+mod tailscaled;
+
 /// A service shipped by a system extension.
+///
+/// The statements each one contributes are declared in its own module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum ExtensionEntity {
     /// tailscaled, from the `tailscale` extension.
@@ -43,15 +50,14 @@ impl CompileCILRules for ExtensionEntityDefinition {
 impl ExtensionEntity {
     /// The statements this extension service contributes.
     pub(crate) fn definition(self) -> ExtensionEntityDefinition {
-        match self {
-            ExtensionEntity::Tailscaled => ExtensionEntityDefinition {
-                entity: self,
-                statements: vec![],
-            },
-            ExtensionEntity::Cloudflared => ExtensionEntityDefinition {
-                entity: self,
-                statements: vec![],
-            },
+        let statements = match self {
+            ExtensionEntity::Tailscaled => tailscaled::Tailscaled.statements(),
+            ExtensionEntity::Cloudflared => cloudflared::Cloudflared.statements(),
+        };
+
+        ExtensionEntityDefinition {
+            entity: self,
+            statements,
         }
     }
 }

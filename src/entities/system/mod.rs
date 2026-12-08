@@ -1,0 +1,143 @@
+//! The services that ship with Talos.
+//!
+//! Each one's statements are in a module of their own. Where Talos grants a
+//! classmap (`fs_classes`), these grant a subset of its permissions, on the
+//! classes noted, until classmaps are modelled.
+
+use strum::EnumIter;
+
+use crate::{
+    cil::{CILStatement, CompileCILRules},
+    classes::file::FilePermissions,
+    domains::domain::Domain,
+    entities::{Entity, statement::EntityStatement},
+};
+
+mod cri;
+mod dashboard;
+mod kernel;
+mod kubelet;
+mod machined;
+mod pods;
+mod sandboxd;
+mod selinux;
+mod system_containerd;
+mod system_containers;
+mod talos_containers;
+mod udev;
+mod usermode_helper;
+mod virt;
+
+/// A service that ships with Talos.
+///
+/// The statements each one contributes are declared in its own module.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum SystemEntity {
+    /// The kernel.
+    Kernel,
+    /// machined, PID 1.
+    Machined,
+    /// udevd.
+    Udev,
+    /// The system containerd.
+    SystemContainerd,
+    /// apid, trustd, the installer and the debug container.
+    SystemContainers,
+    /// The CRI containerd, etcd and the Kubernetes control plane files.
+    Cri,
+    /// The kubelet.
+    Kubelet,
+    /// Kubernetes pods.
+    Pods,
+    /// `ContainerConfig` containers.
+    TalosContainers,
+    /// The console dashboard.
+    Dashboard,
+    /// The sandbox namespace launcher.
+    Sandboxd,
+    /// Kernel usermode helpers.
+    UsermodeHelper,
+    /// libvirt/qemu virtual machines.
+    Virt,
+    /// Access to the SELinux policy itself.
+    Selinux,
+}
+
+/// The statements a system service contributes to the policy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SystemEntityDefinition {
+    entity: SystemEntity,
+    statements: Vec<EntityStatement>,
+}
+
+impl SystemEntityDefinition {
+    /// The system entity this definition belongs to.
+    pub(crate) fn entity(&self) -> SystemEntity {
+        self.entity
+    }
+}
+
+impl CompileCILRules for SystemEntityDefinition {
+    /// The statements this service contributes.
+    fn rules(&self) -> Vec<CILStatement> {
+        self.statements
+            .iter()
+            .flat_map(CompileCILRules::rules)
+            .collect()
+    }
+}
+
+impl SystemEntity {
+    /// The statements this service contributes.
+    pub(crate) fn definition(self) -> SystemEntityDefinition {
+        let statements = match self {
+            SystemEntity::Kernel => kernel::Kernel.statements(),
+            SystemEntity::Machined => machined::Machined.statements(),
+            SystemEntity::Udev => udev::Udev.statements(),
+            SystemEntity::SystemContainerd => system_containerd::SystemContainerd.statements(),
+            SystemEntity::SystemContainers => system_containers::SystemContainers.statements(),
+            SystemEntity::Cri => cri::Cri.statements(),
+            SystemEntity::Kubelet => kubelet::Kubelet.statements(),
+            SystemEntity::Pods => pods::Pods.statements(),
+            SystemEntity::TalosContainers => talos_containers::TalosContainers.statements(),
+            SystemEntity::Dashboard => dashboard::Dashboard.statements(),
+            SystemEntity::Sandboxd => sandboxd::Sandboxd.statements(),
+            SystemEntity::UsermodeHelper => usermode_helper::UsermodeHelper.statements(),
+            SystemEntity::Virt => virt::Virt.statements(),
+            SystemEntity::Selinux => selinux::Selinux.statements(),
+        };
+
+        SystemEntityDefinition {
+            entity: self,
+            statements,
+        }
+    }
+}
+
+/// The rules that let `domain` be entered through `executable`: the port of
+/// Talos's `service_p` macro, less its attribute memberships.
+fn service_entry(domain: Domain, executable: Domain) -> Vec<EntityStatement> {
+    vec![
+        // Read the executable (subset: file).
+        EntityStatement::allow(
+            domain,
+            executable,
+            [
+                FilePermissions::GetAttr,
+                FilePermissions::Map,
+                FilePermissions::Open,
+                FilePermissions::Read,
+            ],
+        ),
+        // Enter the domain through it, or run it without a transition.
+        EntityStatement::allow(
+            domain,
+            executable,
+            [
+                FilePermissions::Entrypoint,
+                FilePermissions::Execute,
+                FilePermissions::ExecuteNoTrans,
+            ],
+        ),
+    ]
+}
