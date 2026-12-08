@@ -7,6 +7,7 @@ mod entities;
 mod features;
 mod mls;
 mod policy;
+mod policycaps;
 mod rbac;
 mod sids;
 

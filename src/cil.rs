@@ -5,6 +5,7 @@ use crate::{
     domains::{composites::CompositeDomain, domain::Domain},
     features::files::FileKind,
     mls::{Level, LevelRange, Sensitivity},
+    policycaps::PolicyCapability,
     rbac::{roles::Role, users::User},
     sids::Sid,
 };
@@ -154,6 +155,8 @@ pub(crate) enum CILStatement {
     /// Sets what the kernel does about the classes and permissions it has that
     /// the policy does not define.
     HandleUnknown { action: HandleUnknown },
+    /// Enables `capability`.
+    PolicyCap { capability: PolicyCapability },
     /// Declares `sensitivity`.
     Sensitivity { sensitivity: Sensitivity },
     /// Orders `sensitivities` by position, from lowest to highest.
@@ -264,6 +267,7 @@ impl Display for CILStatement {
             CILStatement::UserRange { user, range } => write!(f, "(userrange {user} {range})"),
             CILStatement::Mls { enabled } => write!(f, "(mls {enabled})"),
             CILStatement::HandleUnknown { action } => write!(f, "(handleunknown {action})"),
+            CILStatement::PolicyCap { capability } => write!(f, "(policycap {capability})"),
             CILStatement::Sensitivity { sensitivity } => write!(f, "(sensitivity {sensitivity})"),
             CILStatement::SensitivityOrder { sensitivities } => write!(
                 f,

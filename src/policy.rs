@@ -11,6 +11,7 @@ use crate::{
     },
     entities::system::{SystemEntity, SystemEntityDefinition},
     mls::{Level, LevelDefinition, Sensitivity},
+    policycaps::PolicyCapability,
     rbac::{
         roles::{Role, RoleDefinition},
         users::{User, UserDefinition},
@@ -24,6 +25,8 @@ pub(crate) struct Policy {
     /// What the kernel does about the classes and permissions it has that the
     /// policy does not define.
     handle_unknown: HandleUnknown,
+    /// The policy capabilities this policy enables. The rest stay off.
+    policy_capabilities: Vec<PolicyCapability>,
     sensitivities: Vec<Sensitivity>,
     levels: Vec<LevelDefinition>,
     users: Vec<UserDefinition>,
@@ -40,6 +43,17 @@ impl Policy {
     pub(crate) fn new() -> Self {
         Policy {
             handle_unknown: HandleUnknown::Deny,
+            policy_capabilities: vec![
+                PolicyCapability::OpenPerms,
+                PolicyCapability::ExtendedSocketClass,
+                PolicyCapability::CgroupSeclabel,
+                PolicyCapability::NnpNosuidTransition,
+                PolicyCapability::GenfsSeclabelSymlinks,
+                PolicyCapability::IoctlSkipCloexec,
+                PolicyCapability::UserspaceInitialContext,
+                PolicyCapability::MemfdClass,
+                PolicyCapability::BpfTokenPerms,
+            ],
             sensitivities: Sensitivity::iter().collect(),
             levels: Level::iter().map(Level::definition).collect(),
             users: User::iter().map(User::definition).collect(),
@@ -78,6 +92,11 @@ impl CompileCILRules for Policy {
         rules.push(CILStatement::HandleUnknown {
             action: self.handle_unknown,
         });
+        rules.extend(
+            self.policy_capabilities
+                .iter()
+                .map(|&capability| CILStatement::PolicyCap { capability }),
+        );
         rules.push(CILStatement::Mls { enabled: true });
         rules.extend(
             self.sensitivities
