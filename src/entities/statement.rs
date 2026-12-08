@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use crate::{
-    cil::{CILStatement, CompileCILRules, Target},
+    cil::{CILStatement, CompileCILRules, Source, Target},
     classes::{ObjectClass, PermissionSet},
     domains::domain::Domain,
 };
@@ -16,12 +16,19 @@ use crate::{
 pub(crate) enum EntityStatement {
     /// Grants `source` the `permissions` of `class` on objects of `target`.
     Allow {
-        source: Domain,
+        source: Source,
         target: Target,
         class: ObjectClass,
         /// Permission names, as they appear in CIL, in the order the class
         /// defines them.
         permissions: Vec<String>,
+    },
+    /// Runs the processes `source` starts from executables of `executable` in
+    /// `domain`.
+    ProcessTransition {
+        source: Domain,
+        executable: Domain,
+        domain: Domain,
     },
 }
 
@@ -33,10 +40,12 @@ impl EntityStatement {
     ///
     /// When `permissions` is empty: an allow rule has to grant something.
     pub(crate) fn allow<P: PermissionSet>(
-        source: Domain,
-        target: Target,
+        source: impl Into<Source>,
+        target: impl Into<Target>,
         permissions: impl IntoIterator<Item = P>,
     ) -> EntityStatement {
+        let source = source.into();
+        let target = target.into();
         let permissions: HashSet<P> = permissions.into_iter().collect();
         assert!(
             !permissions.is_empty(),
@@ -52,6 +61,22 @@ impl EntityStatement {
                 .filter(|p| permissions.contains(p))
                 .map(|p| p.to_string())
                 .collect(),
+        }
+    }
+
+    /// A rule that runs the processes `source` starts from executables of
+    /// `executable` in `domain`.
+    ///
+    /// This only picks the domain: the transition still has to be allowed.
+    pub(crate) fn process_transition(
+        source: Domain,
+        executable: Domain,
+        domain: Domain,
+    ) -> EntityStatement {
+        EntityStatement::ProcessTransition {
+            source,
+            executable,
+            domain,
         }
     }
 }
@@ -70,6 +95,16 @@ impl CompileCILRules for EntityStatement {
                 target: *target,
                 class: *class,
                 permissions: permissions.clone(),
+            }],
+            EntityStatement::ProcessTransition {
+                source,
+                executable,
+                domain,
+            } => vec![CILStatement::TypeTransition {
+                source: *source,
+                target: *executable,
+                class: ObjectClass::Process,
+                result: *domain,
             }],
         }
     }

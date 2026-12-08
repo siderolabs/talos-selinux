@@ -24,6 +24,18 @@ pub(crate) enum Source {
     CompositeDomain(CompositeDomain),
 }
 
+impl From<Domain> for Source {
+    fn from(value: Domain) -> Self {
+        Source::Domain(value)
+    }
+}
+
+impl From<CompositeDomain> for Source {
+    fn from(value: CompositeDomain) -> Self {
+        Source::CompositeDomain(value)
+    }
+}
+
 impl Display for Source {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -40,8 +52,20 @@ pub(crate) enum Target {
     SelfDomain,
     /// Another domain.
     Domain(Domain),
-    /// A composite domain (a type attribute in Selinux terminology)
+    /// A composite domain (a type attribute in Selinux terminology).
     CompositeDomain(CompositeDomain),
+}
+
+impl From<Domain> for Target {
+    fn from(value: Domain) -> Self {
+        Target::Domain(value)
+    }
+}
+
+impl From<CompositeDomain> for Target {
+    fn from(value: CompositeDomain) -> Self {
+        Target::CompositeDomain(value)
+    }
 }
 
 impl Display for Target {
@@ -67,11 +91,20 @@ pub(crate) enum CILStatement {
     ClassOrder { classes: Vec<ObjectClass> },
     /// Grants `source` the `permissions` of `class` on objects of `target`.
     Allow {
-        source: Domain,
+        source: Source,
         target: Target,
         class: ObjectClass,
         /// Permission names, as they appear in CIL.
         permissions: Vec<String>,
+    },
+    /// Labels objects of `class` that `source` creates from objects of `target`
+    /// with the type of `result`. For the `process` class, `target` is the
+    /// executable and `result` the domain the new process runs in.
+    TypeTransition {
+        source: Domain,
+        target: Domain,
+        class: ObjectClass,
+        result: Domain,
     },
     /// Declares the type of `domain`.
     Type { domain: Domain },
@@ -145,7 +178,7 @@ impl CILStatement {
         }
 
         Some(CILStatement::Allow {
-            source,
+            source: source.into(),
             target,
             class: P::CLASS,
             permissions: P::iter()
@@ -181,6 +214,12 @@ impl Display for CILStatement {
                 "(allow {source} {target} ({class} ({})))",
                 permissions.join(" ")
             ),
+            CILStatement::TypeTransition {
+                source,
+                target,
+                class,
+                result,
+            } => write!(f, "(typetransition {source} {target} {class} {result})"),
             CILStatement::Type { domain } => write!(f, "(type {domain})"),
             CILStatement::TypeAttribute { attribute } => write!(f, "(typeattribute {attribute})"),
             CILStatement::TypeAttributeSet { attribute, domains } => write!(

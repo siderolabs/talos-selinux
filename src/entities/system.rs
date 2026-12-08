@@ -6,10 +6,11 @@ use crate::{
     cil::{CILStatement, CompileCILRules, Target},
     classes::{
         blk_file::BlkFilePermissions, cap_userns::CapUsernsPermissions,
-        capability::CapabilityPermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
+        capability::CapabilityPermissions, capability2::Capability2Permissions,
+        chr_file::ChrFilePermissions, dir::DirPermissions,
         fd::FdPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
         key::KeyPermissions, lnk_file::LnkFilePermissions, process::ProcessPermissions,
-        process2::Process2Permissions, sem::SemPermissions, sock_file::SockFilePermissions,
+        process2::Process2Permissions, security::SecurityPermissions, sem::SemPermissions, sock_file::SockFilePermissions,
         system::SystemPermissions, unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::{composites::CompositeDomain, domain::Domain},
@@ -625,19 +626,347 @@ impl SystemEntity {
             },
             SystemEntity::TalosContainers => SystemEntityDefinition {
                 entity: self,
-                statements: vec![],
+                statements: vec![
+                    // Containers that asked for machined access reach the
+                    // socket under /system/run (subset: dir).
+                    EntityStatement::allow(
+                        Domain::TaloscontainerMachined,
+                        Domain::SystemRun,
+                        [
+                            DirPermissions::GetAttr,
+                            DirPermissions::Open,
+                            DirPermissions::Read,
+                            DirPermissions::Search,
+                        ],
+                    ),
+                    // Talk to machined: write the socket file (subset:
+                    // sock_file)...
+                    EntityStatement::allow(
+                        Domain::TaloscontainerMachined,
+                        Domain::MachineSocket,
+                        [SockFilePermissions::GetAttr, SockFilePermissions::Write],
+                    ),
+                    // ...and connect to the domain listening on it.
+                    EntityStatement::allow(
+                        Domain::TaloscontainerMachined,
+                        Domain::Init,
+                        [UnixStreamSocketPermissions::ConnectTo],
+                    ),
+                ],
             },
             SystemEntity::Dashboard => SystemEntityDefinition {
                 entity: self,
-                statements: vec![],
+                statements: [
+                    service_entry(Domain::Dashboard, Domain::InitExec),
+                    vec![
+                        // The TTY (subset: chr_file, dir).
+                        EntityStatement::allow(
+                            Domain::Dashboard,
+                            Domain::Device,
+                            [
+                                ChrFilePermissions::GetAttr,
+                                ChrFilePermissions::Ioctl,
+                                ChrFilePermissions::Open,
+                                ChrFilePermissions::Read,
+                                ChrFilePermissions::Write,
+                            ],
+                        ),
+                        EntityStatement::allow(
+                            Domain::Dashboard,
+                            Domain::Device,
+                            [
+                                DirPermissions::GetAttr,
+                                DirPermissions::Open,
+                                DirPermissions::Read,
+                                DirPermissions::Search,
+                            ],
+                        ),
+                        // The machine ID and similar (subset: file, dir,
+                        // lnk_file).
+                        EntityStatement::allow(
+                            Domain::Dashboard,
+                            Domain::Etc,
+                            [
+                                FilePermissions::GetAttr,
+                                FilePermissions::Open,
+                                FilePermissions::Read,
+                            ],
+                        ),
+                        EntityStatement::allow(
+                            Domain::Dashboard,
+                            Domain::Etc,
+                            [
+                                DirPermissions::GetAttr,
+                                DirPermissions::Open,
+                                DirPermissions::Read,
+                                DirPermissions::Search,
+                            ],
+                        ),
+                        EntityStatement::allow(
+                            Domain::Dashboard,
+                            Domain::Etc,
+                            [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
+                        ),
+                        // Talk to machined: write the socket file (subset:
+                        // sock_file)...
+                        EntityStatement::allow(
+                            Domain::Dashboard,
+                            Domain::MachineSocket,
+                            [SockFilePermissions::GetAttr, SockFilePermissions::Write],
+                        ),
+                        // ...and connect to the domain listening on it.
+                        EntityStatement::allow(
+                            Domain::Dashboard,
+                            Domain::Init,
+                            [UnixStreamSocketPermissions::ConnectTo],
+                        ),
+                    ],
+                ]
+                .concat(),
             },
+            // sandboxd is PID 1 of the sandbox PID and mount namespace. It
+            // launches the CRI, the kubelet and the pods into it, so it gets
+            // machined's rights over the service domains, and none of
+            // machined's wider machine management.
             SystemEntity::Sandboxd => SystemEntityDefinition {
                 entity: self,
-                statements: vec![],
+                statements: [
+                    service_entry(Domain::Sandboxd, Domain::InitExec),
+                    vec![
+                        // Start services in their own domains, and stop them.
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            [
+                                ProcessPermissions::Transition,
+                                ProcessPermissions::Signal,
+                                ProcessPermissions::SigKill,
+                            ],
+                        ),
+                        // The service binaries are on the NOSUID rootfs squashfs.
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            [Process2Permissions::NoSuidTransition],
+                        ),
+                        // Everything else on a service's process but ptrace
+                        // (`process_classes (full)`).
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            ProcessPermissions::iter()
+                                .filter(|permission| *permission != ProcessPermissions::Ptrace),
+                        ),
+                        // The services' /proc entries, e.g. to set their OOM
+                        // score (subset: file, dir, lnk_file).
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            [
+                                FilePermissions::GetAttr,
+                                FilePermissions::Open,
+                                FilePermissions::Read,
+                                FilePermissions::Write,
+                            ],
+                        ),
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            [
+                                DirPermissions::GetAttr,
+                                DirPermissions::Open,
+                                DirPermissions::Read,
+                                DirPermissions::Search,
+                            ],
+                        ),
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
+                        ),
+                        // Use the file descriptors services hand back.
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            [FdPermissions::Use],
+                        ),
+                        // Manage the services' keyrings.
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            CompositeDomain::Service,
+                            [
+                                KeyPermissions::View,
+                                KeyPermissions::Read,
+                                KeyPermissions::Write,
+                                KeyPermissions::Search,
+                                KeyPermissions::Link,
+                                KeyPermissions::SetAttr,
+                                KeyPermissions::Create,
+                            ],
+                        ),
+                        // TODO: `(allow sandboxd_t service_exec_f (file (execute)))`
+                        // and `(allow sandboxd_t service_exec_f (fs_classes (ro)))`,
+                        // which let sandboxd execute the service binaries, need
+                        // the service_exec_f file attribute.
+                        //
+                        // Anchor the namespace: replace the host procfs with one
+                        // scoped to the new PID namespace.
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            Domain::Procfs,
+                            [
+                                FilesystemPermissions::Mount,
+                                FilesystemPermissions::Remount,
+                                FilesystemPermissions::Unmount,
+                            ],
+                        ),
+                        // Once the host procfs is detached, the mountpoint is the
+                        // rootfs's /proc directory, also procfs_t.
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            Domain::Procfs,
+                            [DirPermissions::MountOn],
+                        ),
+                        // The control and per-service sockets, which machined
+                        // creates.
+                        EntityStatement::allow(
+                            Domain::Sandboxd,
+                            Domain::Init,
+                            [
+                                UnixStreamSocketPermissions::Read,
+                                UnixStreamSocketPermissions::Write,
+                                UnixStreamSocketPermissions::GetAttr,
+                                UnixStreamSocketPermissions::GetOpt,
+                                UnixStreamSocketPermissions::SetOpt,
+                                UnixStreamSocketPermissions::Shutdown,
+                            ],
+                        ),
+                        // A launched service inherits sandboxd's file
+                        // descriptors across execve.
+                        EntityStatement::allow(
+                            CompositeDomain::Service,
+                            Domain::Sandboxd,
+                            [FdPermissions::Use],
+                        ),
+                        // machined signals services through the pidfds sandboxd
+                        // opens and passes back over the control socket.
+                        EntityStatement::allow(
+                            Domain::Init,
+                            Domain::Sandboxd,
+                            [FdPermissions::Use],
+                        ),
+                    ],
+                ]
+                .concat(),
             },
+            // The kernel spawns every usermode helper (request_module() as
+            // /sbin/modprobe, orderly_poweroff() as /sbin/poweroff) by executing
+            // machined, which dispatches on argv[0].
             SystemEntity::UsermodeHelper => SystemEntityDefinition {
                 entity: self,
-                statements: vec![],
+                statements: [
+                    service_entry(Domain::UsermodeHelper, Domain::InitExec),
+                    vec![
+                        // The policy is loaded after the kernel has started
+                        // init, so the only init_exec_t the kernel executes is
+                        // the usermode helper.
+                        EntityStatement::allow(
+                            Domain::Kernel,
+                            Domain::InitExec,
+                            [FilePermissions::Execute],
+                        ),
+                        EntityStatement::process_transition(
+                            Domain::Kernel,
+                            Domain::InitExec,
+                            Domain::UsermodeHelper,
+                        ),
+                        // Full control of the helper, including the transition.
+                        EntityStatement::allow(
+                            Domain::Kernel,
+                            Domain::UsermodeHelper,
+                            ProcessPermissions::iter(),
+                        ),
+                        // init is on the NOSUID rootfs squashfs, and kernel_t
+                        // isn't a service, so it doesn't get this from the
+                        // service rules.
+                        EntityStatement::allow(
+                            Domain::Kernel,
+                            Domain::UsermodeHelper,
+                            [Process2Permissions::NoSuidTransition],
+                        ),
+                        // Use the file descriptors the kernel hands the helper.
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::Kernel,
+                            [FdPermissions::Use],
+                        ),
+                        // The modprobe helper checks that a kernel thread
+                        // spawned it, through /proc/<ppid>/stat (subset: file,
+                        // dir).
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::Kernel,
+                            [
+                                FilePermissions::GetAttr,
+                                FilePermissions::Open,
+                                FilePermissions::Read,
+                            ],
+                        ),
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::Kernel,
+                            [
+                                DirPermissions::GetAttr,
+                                DirPermissions::Open,
+                                DirPermissions::Read,
+                                DirPermissions::Search,
+                            ],
+                        ),
+                        // Talk to machined, for module parameters and shutdown:
+                        // write the socket file (subset: sock_file)...
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::MachineSocket,
+                            [SockFilePermissions::GetAttr, SockFilePermissions::Write],
+                        ),
+                        // ...and connect to the domain listening on it.
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::Init,
+                            [UnixStreamSocketPermissions::ConnectTo],
+                        ),
+                        // The modprobe helper loads the module itself.
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::Module,
+                            [SystemPermissions::ModuleLoad],
+                        ),
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Target::SelfDomain,
+                            [CapabilityPermissions::SysModule],
+                        ),
+                        // Module signature verification searches the kernel's
+                        // keyrings.
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::Kernel,
+                            [KeyPermissions::Search],
+                        ),
+                        // Log to /dev/kmsg, which is opened read-write.
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Target::SelfDomain,
+                            [Capability2Permissions::Syslog],
+                        ),
+                        EntityStatement::allow(
+                            Domain::UsermodeHelper,
+                            Domain::Kernel,
+                            [SystemPermissions::SyslogRead],
+                        ),
+                    ],
+                ]
+                .concat(),
             },
             SystemEntity::Virt => SystemEntityDefinition {
                 entity: self,
@@ -645,8 +974,95 @@ impl SystemEntity {
             },
             SystemEntity::Selinux => SystemEntityDefinition {
                 entity: self,
-                statements: vec![],
+                statements: vec![
+                    // The initramfs init and machined set booleans and policy
+                    // parameters.
+                    EntityStatement::allow(
+                        Domain::Initramfs,
+                        Domain::Security,
+                        [
+                            SecurityPermissions::SetBool,
+                            SecurityPermissions::SetSecParam,
+                        ],
+                    ),
+                    EntityStatement::allow(
+                        Domain::Init,
+                        Domain::Security,
+                        [
+                            SecurityPermissions::SetBool,
+                            SecurityPermissions::SetSecParam,
+                        ],
+                    ),
+                    // TODO: `(neverallow any_p security_t (security (load_policy
+                    // setenforce)))` is not ported: the policy is loaded by the
+                    // initramfs init and mustn't be modified.
+                    //
+                    // Every process may query the policy.
+                    EntityStatement::allow(
+                        CompositeDomain::Any,
+                        Domain::Security,
+                        [
+                            SecurityPermissions::CheckContext,
+                            SecurityPermissions::ComputeAv,
+                            SecurityPermissions::ComputeCreate,
+                            SecurityPermissions::ComputeMember,
+                            SecurityPermissions::ComputeRelabel,
+                            SecurityPermissions::ComputeUser,
+                            SecurityPermissions::ReadPolicy,
+                            SecurityPermissions::SetCheckReqProt,
+                            SecurityPermissions::ValidateTrans,
+                        ],
+                    ),
+                    // Every process may read selinuxfs (subset: file, dir).
+                    EntityStatement::allow(
+                        CompositeDomain::Any,
+                        Domain::Selinuxfs,
+                        [
+                            FilePermissions::GetAttr,
+                            FilePermissions::Open,
+                            FilePermissions::Read,
+                        ],
+                    ),
+                    EntityStatement::allow(
+                        CompositeDomain::Any,
+                        Domain::Selinuxfs,
+                        [
+                            DirPermissions::GetAttr,
+                            DirPermissions::Open,
+                            DirPermissions::Read,
+                            DirPermissions::Search,
+                        ],
+                    ),
+                ],
             },
         }
     }
+}
+
+/// The rules that let `domain` be entered through `executable`: the port of
+/// Talos's `service_p` macro, less its attribute memberships.
+fn service_entry(domain: Domain, executable: Domain) -> Vec<EntityStatement> {
+    vec![
+        // Read the executable (subset: file).
+        EntityStatement::allow(
+            domain,
+            executable,
+            [
+                FilePermissions::GetAttr,
+                FilePermissions::Map,
+                FilePermissions::Open,
+                FilePermissions::Read,
+            ],
+        ),
+        // Enter the domain through it, or run it without a transition.
+        EntityStatement::allow(
+            domain,
+            executable,
+            [
+                FilePermissions::Entrypoint,
+                FilePermissions::Execute,
+                FilePermissions::ExecuteNoTrans,
+            ],
+        ),
+    ]
 }
