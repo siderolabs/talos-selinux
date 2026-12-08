@@ -3,7 +3,7 @@
 use strum::IntoEnumIterator;
 
 use crate::{
-    cil::{CILStatement, CompileCILRules},
+    cil::{CILStatement, CompileCILRules, HandleUnknown},
     classes::ObjectClass,
     domains::{
         composites::{CompositeDomain, CompositeDomainDefinition},
@@ -21,6 +21,9 @@ use crate::{
 /// The full policy document
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Policy {
+    /// What the kernel does about the classes and permissions it has that the
+    /// policy does not define.
+    handle_unknown: HandleUnknown,
     sensitivities: Vec<Sensitivity>,
     levels: Vec<LevelDefinition>,
     users: Vec<UserDefinition>,
@@ -36,6 +39,7 @@ impl Policy {
     /// initial SID and system service.
     pub(crate) fn new() -> Self {
         Policy {
+            handle_unknown: HandleUnknown::Deny,
             sensitivities: Sensitivity::iter().collect(),
             levels: Level::iter().map(Level::definition).collect(),
             users: User::iter().map(User::definition).collect(),
@@ -70,6 +74,9 @@ impl CompileCILRules for Policy {
         }));
         rules.push(CILStatement::ClassOrder {
             classes: ObjectClass::iter().collect(),
+        });
+        rules.push(CILStatement::HandleUnknown {
+            action: self.handle_unknown,
         });
         rules.push(CILStatement::Mls { enabled: true });
         rules.extend(

@@ -78,6 +78,28 @@ impl Display for Target {
     }
 }
 
+/// What the kernel does about the classes and permissions it has that the
+/// policy does not define.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum HandleUnknown {
+    /// Grant them.
+    Allow,
+    /// Deny them.
+    Deny,
+    /// Refuse to load the policy.
+    Reject,
+}
+
+impl Display for HandleUnknown {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            HandleUnknown::Allow => write!(f, "allow"),
+            HandleUnknown::Deny => write!(f, "deny"),
+            HandleUnknown::Reject => write!(f, "reject"),
+        }
+    }
+}
+
 /// A policy statement.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CILStatement {
@@ -129,6 +151,9 @@ pub(crate) enum CILStatement {
     UserRange { user: User, range: LevelRange },
     /// Turns multi-level security on or off.
     Mls { enabled: bool },
+    /// Sets what the kernel does about the classes and permissions it has that
+    /// the policy does not define.
+    HandleUnknown { action: HandleUnknown },
     /// Declares `sensitivity`.
     Sensitivity { sensitivity: Sensitivity },
     /// Orders `sensitivities` by position, from lowest to highest.
@@ -238,6 +263,7 @@ impl Display for CILStatement {
             CILStatement::UserLevel { user, level } => write!(f, "(userlevel {user} {level})"),
             CILStatement::UserRange { user, range } => write!(f, "(userrange {user} {range})"),
             CILStatement::Mls { enabled } => write!(f, "(mls {enabled})"),
+            CILStatement::HandleUnknown { action } => write!(f, "(handleunknown {action})"),
             CILStatement::Sensitivity { sensitivity } => write!(f, "(sensitivity {sensitivity})"),
             CILStatement::SensitivityOrder { sensitivities } => write!(
                 f,
