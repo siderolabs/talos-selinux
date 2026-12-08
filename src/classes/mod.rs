@@ -20,6 +20,7 @@ pub(crate) mod cap_userns;
 pub(crate) mod capability;
 pub(crate) mod capability2;
 pub(crate) mod chr_file;
+pub(crate) mod composites;
 pub(crate) mod decnet_socket;
 pub(crate) mod dir;
 pub(crate) mod fd;
@@ -215,6 +216,169 @@ pub(crate) enum ObjectClass {
     IoUring,
     UserNamespace,
     MemfdFile,
+}
+
+/// The names of every permission of `P`, in the order the class defines them.
+///
+/// # Panics
+///
+/// When `P` is not the permission set of `class`.
+fn names<P: PermissionSet>(class: ObjectClass) -> Vec<String> {
+    assert_eq!(P::CLASS, class, "wrong permission set for {class}");
+
+    P::iter().map(|permission| permission.to_string()).collect()
+}
+
+impl ObjectClass {
+    /// The names of every permission defined for this class, as they appear in
+    /// CIL, in the order the class defines them.
+    pub(crate) fn permissions(self) -> Vec<String> {
+        match self {
+            ObjectClass::Security => names::<security::SecurityPermissions>(self),
+            ObjectClass::Process => names::<process::ProcessPermissions>(self),
+            ObjectClass::Process2 => names::<process2::Process2Permissions>(self),
+            ObjectClass::System => names::<system::SystemPermissions>(self),
+            ObjectClass::Capability => names::<capability::CapabilityPermissions>(self),
+            ObjectClass::Filesystem => names::<filesystem::FilesystemPermissions>(self),
+            ObjectClass::File => names::<file::FilePermissions>(self),
+            ObjectClass::Dir => names::<dir::DirPermissions>(self),
+            ObjectClass::Fd => names::<fd::FdPermissions>(self),
+            ObjectClass::LnkFile => names::<lnk_file::LnkFilePermissions>(self),
+            ObjectClass::ChrFile => names::<chr_file::ChrFilePermissions>(self),
+            ObjectClass::BlkFile => names::<blk_file::BlkFilePermissions>(self),
+            ObjectClass::SockFile => names::<sock_file::SockFilePermissions>(self),
+            ObjectClass::FifoFile => names::<fifo_file::FifoFilePermissions>(self),
+            ObjectClass::Socket => names::<socket::SocketPermissions>(self),
+            ObjectClass::TcpSocket => names::<tcp_socket::TcpSocketPermissions>(self),
+            ObjectClass::UdpSocket => names::<udp_socket::UdpSocketPermissions>(self),
+            ObjectClass::RawipSocket => names::<rawip_socket::RawipSocketPermissions>(self),
+            ObjectClass::Node => names::<node::NodePermissions>(self),
+            ObjectClass::Netif => names::<netif::NetifPermissions>(self),
+            ObjectClass::NetlinkSocket => names::<netlink_socket::NetlinkSocketPermissions>(self),
+            ObjectClass::PacketSocket => names::<packet_socket::PacketSocketPermissions>(self),
+            ObjectClass::KeySocket => names::<key_socket::KeySocketPermissions>(self),
+            ObjectClass::UnixStreamSocket => {
+                names::<unix_stream_socket::UnixStreamSocketPermissions>(self)
+            }
+            ObjectClass::UnixDgramSocket => {
+                names::<unix_dgram_socket::UnixDgramSocketPermissions>(self)
+            }
+            ObjectClass::Sem => names::<sem::SemPermissions>(self),
+            ObjectClass::Msg => names::<msg::MsgPermissions>(self),
+            ObjectClass::Msgq => names::<msgq::MsgqPermissions>(self),
+            ObjectClass::Shm => names::<shm::ShmPermissions>(self),
+            ObjectClass::Ipc => names::<ipc::IpcPermissions>(self),
+            ObjectClass::NetlinkRouteSocket => {
+                names::<netlink_route_socket::NetlinkRouteSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkTcpdiagSocket => {
+                names::<netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkNflogSocket => {
+                names::<netlink_nflog_socket::NetlinkNflogSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkXfrmSocket => {
+                names::<netlink_xfrm_socket::NetlinkXfrmSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkSelinuxSocket => {
+                names::<netlink_selinux_socket::NetlinkSelinuxSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkIscsiSocket => {
+                names::<netlink_iscsi_socket::NetlinkIscsiSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkAuditSocket => {
+                names::<netlink_audit_socket::NetlinkAuditSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkFibLookupSocket => {
+                names::<netlink_fib_lookup_socket::NetlinkFibLookupSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkConnectorSocket => {
+                names::<netlink_connector_socket::NetlinkConnectorSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkNetfilterSocket => {
+                names::<netlink_netfilter_socket::NetlinkNetfilterSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkDnrtSocket => {
+                names::<netlink_dnrt_socket::NetlinkDnrtSocketPermissions>(self)
+            }
+            ObjectClass::Association => names::<association::AssociationPermissions>(self),
+            ObjectClass::NetlinkKobjectUeventSocket => {
+                names::<netlink_kobject_uevent_socket::NetlinkKobjectUeventSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkGenericSocket => {
+                names::<netlink_generic_socket::NetlinkGenericSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkScsitransportSocket => {
+                names::<netlink_scsitransport_socket::NetlinkScsitransportSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkRdmaSocket => {
+                names::<netlink_rdma_socket::NetlinkRdmaSocketPermissions>(self)
+            }
+            ObjectClass::NetlinkCryptoSocket => {
+                names::<netlink_crypto_socket::NetlinkCryptoSocketPermissions>(self)
+            }
+            ObjectClass::AppletalkSocket => {
+                names::<appletalk_socket::AppletalkSocketPermissions>(self)
+            }
+            ObjectClass::Packet => names::<packet::PacketPermissions>(self),
+            ObjectClass::Key => names::<key::KeyPermissions>(self),
+            ObjectClass::Memprotect => names::<memprotect::MemprotectPermissions>(self),
+            ObjectClass::Peer => names::<peer::PeerPermissions>(self),
+            ObjectClass::Capability2 => names::<capability2::Capability2Permissions>(self),
+            ObjectClass::KernelService => names::<kernel_service::KernelServicePermissions>(self),
+            ObjectClass::TunSocket => names::<tun_socket::TunSocketPermissions>(self),
+            ObjectClass::Binder => names::<binder::BinderPermissions>(self),
+            ObjectClass::CapUserns => names::<cap_userns::CapUsernsPermissions>(self),
+            ObjectClass::Cap2Userns => names::<cap2_userns::Cap2UsernsPermissions>(self),
+            ObjectClass::SctpSocket => names::<sctp_socket::SctpSocketPermissions>(self),
+            ObjectClass::IcmpSocket => names::<icmp_socket::IcmpSocketPermissions>(self),
+            ObjectClass::Ax25Socket => names::<ax25_socket::Ax25SocketPermissions>(self),
+            ObjectClass::IpxSocket => names::<ipx_socket::IpxSocketPermissions>(self),
+            ObjectClass::NetromSocket => names::<netrom_socket::NetromSocketPermissions>(self),
+            ObjectClass::AtmpvcSocket => names::<atmpvc_socket::AtmpvcSocketPermissions>(self),
+            ObjectClass::X25Socket => names::<x25_socket::X25SocketPermissions>(self),
+            ObjectClass::RoseSocket => names::<rose_socket::RoseSocketPermissions>(self),
+            ObjectClass::DecnetSocket => names::<decnet_socket::DecnetSocketPermissions>(self),
+            ObjectClass::AtmsvcSocket => names::<atmsvc_socket::AtmsvcSocketPermissions>(self),
+            ObjectClass::RdsSocket => names::<rds_socket::RdsSocketPermissions>(self),
+            ObjectClass::IrdaSocket => names::<irda_socket::IrdaSocketPermissions>(self),
+            ObjectClass::PppoxSocket => names::<pppox_socket::PppoxSocketPermissions>(self),
+            ObjectClass::LlcSocket => names::<llc_socket::LlcSocketPermissions>(self),
+            ObjectClass::CanSocket => names::<can_socket::CanSocketPermissions>(self),
+            ObjectClass::TipcSocket => names::<tipc_socket::TipcSocketPermissions>(self),
+            ObjectClass::BluetoothSocket => {
+                names::<bluetooth_socket::BluetoothSocketPermissions>(self)
+            }
+            ObjectClass::IucvSocket => names::<iucv_socket::IucvSocketPermissions>(self),
+            ObjectClass::RxrpcSocket => names::<rxrpc_socket::RxrpcSocketPermissions>(self),
+            ObjectClass::IsdnSocket => names::<isdn_socket::IsdnSocketPermissions>(self),
+            ObjectClass::PhonetSocket => names::<phonet_socket::PhonetSocketPermissions>(self),
+            ObjectClass::Ieee802154Socket => {
+                names::<ieee802154_socket::Ieee802154SocketPermissions>(self)
+            }
+            ObjectClass::CaifSocket => names::<caif_socket::CaifSocketPermissions>(self),
+            ObjectClass::AlgSocket => names::<alg_socket::AlgSocketPermissions>(self),
+            ObjectClass::NfcSocket => names::<nfc_socket::NfcSocketPermissions>(self),
+            ObjectClass::VsockSocket => names::<vsock_socket::VsockSocketPermissions>(self),
+            ObjectClass::KcmSocket => names::<kcm_socket::KcmSocketPermissions>(self),
+            ObjectClass::QipcrtrSocket => names::<qipcrtr_socket::QipcrtrSocketPermissions>(self),
+            ObjectClass::SmcSocket => names::<smc_socket::SmcSocketPermissions>(self),
+            ObjectClass::InfinibandPkey => {
+                names::<infiniband_pkey::InfinibandPkeyPermissions>(self)
+            }
+            ObjectClass::InfinibandEndport => {
+                names::<infiniband_endport::InfinibandEndportPermissions>(self)
+            }
+            ObjectClass::Bpf => names::<bpf::BpfPermissions>(self),
+            ObjectClass::XdpSocket => names::<xdp_socket::XdpSocketPermissions>(self),
+            ObjectClass::MctpSocket => names::<mctp_socket::MctpSocketPermissions>(self),
+            ObjectClass::PerfEvent => names::<perf_event::PerfEventPermissions>(self),
+            ObjectClass::AnonInode => names::<anon_inode::AnonInodePermissions>(self),
+            ObjectClass::IoUring => names::<io_uring::IoUringPermissions>(self),
+            ObjectClass::UserNamespace => names::<user_namespace::UserNamespacePermissions>(self),
+            ObjectClass::MemfdFile => names::<memfd_file::MemfdFilePermissions>(self),
+        }
+    }
 }
 
 impl Display for ObjectClass {

@@ -5,6 +5,7 @@ mod classes;
 mod domains;
 mod entities;
 mod features;
+mod mls;
 mod policy;
 mod rbac;
 mod sids;

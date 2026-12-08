@@ -6,6 +6,7 @@ use strum::{EnumIter, IntoEnumIterator};
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
+    mls::{Level, LevelRange},
     rbac::roles::Role,
 };
 
@@ -32,6 +33,10 @@ impl Display for User {
 pub(crate) struct UserDefinition {
     user: User,
     roles: HashSet<Role>,
+    /// The level this user gets by default.
+    level: Level,
+    /// The levels this user may be used at.
+    range: LevelRange,
 }
 
 impl UserDefinition {
@@ -54,6 +59,14 @@ impl CompileCILRules for UserDefinition {
                     role,
                 }),
         );
+        rules.push(CILStatement::UserLevel {
+            user: self.user,
+            level: self.level,
+        });
+        rules.push(CILStatement::UserRange {
+            user: self.user,
+            range: self.range,
+        });
 
         rules
     }
@@ -66,6 +79,8 @@ impl User {
             User::System => UserDefinition {
                 user: self,
                 roles: HashSet::from([Role::Object, Role::System]),
+                level: Level::SystemLow,
+                range: LevelRange::single(Level::SystemLow),
             },
         }
     }

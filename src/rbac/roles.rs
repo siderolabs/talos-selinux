@@ -70,8 +70,10 @@ impl Role {
         match self {
             Role::Object => RoleDefinition {
                 role: self,
-                // Object types are not modeled yet.
-                domains: HashSet::new(),
+                // Any type can label an object. CIL, unlike the kernel policy
+                // language, does not associate `object_r` with every type on
+                // its own.
+                domains: Domain::iter().map(Source::Domain).collect(),
             },
             Role::System => RoleDefinition {
                 role: self,

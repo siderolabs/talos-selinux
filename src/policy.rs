@@ -1,16 +1,16 @@
 //! The full policy document.
 
-use std::collections::BTreeSet;
-
 use strum::IntoEnumIterator;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
+    classes::ObjectClass,
     domains::{
         composites::{CompositeDomain, CompositeDomainDefinition},
         domain::{Domain, DomainDefinition},
     },
     entities::system::{SystemEntity, SystemEntityDefinition},
+    mls::{Level, LevelDefinition, Sensitivity},
     rbac::{
         roles::{Role, RoleDefinition},
         users::{User, UserDefinition},
@@ -21,6 +21,8 @@ use crate::{
 /// The full policy document
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Policy {
+    sensitivities: Vec<Sensitivity>,
+    levels: Vec<LevelDefinition>,
     users: Vec<UserDefinition>,
     roles: Vec<RoleDefinition>,
     composites: Vec<CompositeDomainDefinition>,
@@ -34,6 +36,8 @@ impl Policy {
     /// initial SID and system service.
     pub(crate) fn new() -> Self {
         Policy {
+            sensitivities: Sensitivity::iter().collect(),
+            levels: Level::iter().map(Level::definition).collect(),
             users: User::iter().map(User::definition).collect(),
             roles: Role::iter().map(Role::definition).collect(),
             composites: CompositeDomain::iter()
@@ -57,6 +61,27 @@ impl CompileCILRules for Policy {
     fn rules(&self) -> Vec<CILStatement> {
         let mut rules = Vec::new();
 
+        // Every class is declared, used or not. CIL only needs the ones rules
+        // refer to; declaring them all keeps the policy in step with the
+        // kernel's classmap. The order is `ObjectClass`'s declaration order.
+        rules.extend(ObjectClass::iter().map(|class| CILStatement::Class {
+            class,
+            permissions: class.permissions(),
+        }));
+        rules.push(CILStatement::ClassOrder {
+            classes: ObjectClass::iter().collect(),
+        });
+        rules.push(CILStatement::Mls { enabled: true });
+        rules.extend(
+            self.sensitivities
+                .iter()
+                .map(|&sensitivity| CILStatement::Sensitivity { sensitivity }),
+        );
+        // The order comes from `Sensitivity`'s declaration order.
+        rules.push(CILStatement::SensitivityOrder {
+            sensitivities: self.sensitivities.clone(),
+        });
+        rules.extend(self.levels.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.roles.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.users.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.composites.iter().flat_map(CompileCILRules::rules));

@@ -7,6 +7,7 @@ use strum::EnumIter;
 use crate::{
     cil::{CILStatement, CompileCILRules},
     domains::domain::Domain,
+    mls::{Level, LevelRange},
     rbac::{roles::Role, users::User},
 };
 
@@ -139,6 +140,7 @@ impl CompileCILRules for SidDefinition {
                 user: self.user,
                 role: self.role,
                 domain: self.domain,
+                range: LevelRange::single(Level::SystemLow),
             },
         ]
     }

@@ -4,6 +4,7 @@ use crate::{
     classes::{ObjectClass, PermissionSet},
     domains::{composites::CompositeDomain, domain::Domain},
     features::files::FileKind,
+    mls::{Level, LevelRange, Sensitivity},
     rbac::{roles::Role, users::User},
     sids::Sid,
 };
@@ -56,6 +57,14 @@ impl Display for Target {
 /// A policy statement.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CILStatement {
+    /// Declares `class` with its `permissions`.
+    Class {
+        class: ObjectClass,
+        /// Permission names, as they appear in CIL.
+        permissions: Vec<String>,
+    },
+    /// Numbers `classes` by position.
+    ClassOrder { classes: Vec<ObjectClass> },
     /// Grants `source` the `permissions` of `class` on objects of `target`.
     Allow {
         source: Domain,
@@ -81,8 +90,23 @@ pub(crate) enum CILStatement {
     User { user: User },
     /// Lets `user` take on `role`.
     UserRole { user: User, role: Role },
+    /// Sets the level `user` gets by default.
+    UserLevel { user: User, level: Level },
+    /// Sets the levels `user` may be used at.
+    UserRange { user: User, range: LevelRange },
+    /// Turns multi-level security on or off.
+    Mls { enabled: bool },
+    /// Declares `sensitivity`.
+    Sensitivity { sensitivity: Sensitivity },
+    /// Orders `sensitivities` by position, from lowest to highest.
+    SensitivityOrder { sensitivities: Vec<Sensitivity> },
+    /// Declares `level` as `sensitivity`, with no categories.
+    Level {
+        level: Level,
+        sensitivity: Sensitivity,
+    },
     /// Labels files of `kind` whose path matches `path` with the context
-    /// `user:role:domain`, at `systemLow`.
+    /// `user:role:domain:range`.
     FileCon {
         /// The path, as a regular expression matched against the whole path.
         path: &'static str,
@@ -90,15 +114,17 @@ pub(crate) enum CILStatement {
         user: User,
         role: Role,
         domain: Domain,
+        range: LevelRange,
     },
     /// Declares `sid`.
     Sid { sid: Sid },
-    /// Labels `sid` with the context `user:role:domain`, at `systemLow`.
+    /// Labels `sid` with the context `user:role:domain:range`.
     SidContext {
         sid: Sid,
         user: User,
         role: Role,
         domain: Domain,
+        range: LevelRange,
     },
     /// Numbers `sids` by position, as the kernel expects them.
     SidOrder { sids: Vec<Sid> },
@@ -133,6 +159,18 @@ impl CILStatement {
 impl Display for CILStatement {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            CILStatement::Class { class, permissions } => {
+                write!(f, "(class {class} ({}))", permissions.join(" "))
+            }
+            CILStatement::ClassOrder { classes } => write!(
+                f,
+                "(classorder ({}))",
+                classes
+                    .iter()
+                    .map(|class| class.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
             CILStatement::Allow {
                 source,
                 target,
@@ -158,15 +196,32 @@ impl Display for CILStatement {
             CILStatement::RoleType { role, domain } => write!(f, "(roletype {role} {domain})"),
             CILStatement::User { user } => write!(f, "(user {user})"),
             CILStatement::UserRole { user, role } => write!(f, "(userrole {user} {role})"),
+            CILStatement::UserLevel { user, level } => write!(f, "(userlevel {user} {level})"),
+            CILStatement::UserRange { user, range } => write!(f, "(userrange {user} {range})"),
+            CILStatement::Mls { enabled } => write!(f, "(mls {enabled})"),
+            CILStatement::Sensitivity { sensitivity } => write!(f, "(sensitivity {sensitivity})"),
+            CILStatement::SensitivityOrder { sensitivities } => write!(
+                f,
+                "(sensitivityorder ({}))",
+                sensitivities
+                    .iter()
+                    .map(|sensitivity| sensitivity.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
+            CILStatement::Level { level, sensitivity } => {
+                write!(f, "(level {level} ({sensitivity}))")
+            }
             CILStatement::FileCon {
                 path,
                 kind,
                 user,
                 role,
                 domain,
+                range,
             } => write!(
                 f,
-                "(filecon \"{path}\" {kind} ({user} {role} {domain} (systemLow systemLow)))"
+                "(filecon \"{path}\" {kind} ({user} {role} {domain} {range}))"
             ),
             CILStatement::Sid { sid } => write!(f, "(sid {sid})"),
             CILStatement::SidContext {
@@ -174,10 +229,8 @@ impl Display for CILStatement {
                 user,
                 role,
                 domain,
-            } => write!(
-                f,
-                "(sidcontext {sid} ({user} {role} {domain} (systemLow systemLow)))"
-            ),
+                range,
+            } => write!(f, "(sidcontext {sid} ({user} {role} {domain} {range}))"),
             CILStatement::SidOrder { sids } => write!(
                 f,
                 "(sidorder ({}))",

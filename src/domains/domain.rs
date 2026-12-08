@@ -14,6 +14,7 @@ use crate::{
         capabilities::Capabilities,
         files::{FileContext, FileKind},
     },
+    mls::{Level, LevelRange},
     rbac::{roles::Role, users::User},
 };
 
@@ -837,6 +838,7 @@ impl CompileCILRules for DomainDefinition {
             user: User::System,
             role: Role::Object,
             domain: self.domain,
+            range: LevelRange::single(Level::SystemLow),
         }));
 
         // Capabilities, as self rules.

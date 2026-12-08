@@ -1,0 +1,100 @@
+//! Multi-level security: sensitivities, and the named levels and level ranges
+//! that contexts are labelled with.
+
+use std::fmt::Display;
+
+use strum::EnumIter;
+
+use crate::cil::{CILStatement, CompileCILRules};
+
+/// A sensitivity in the Talos SELinux policy.
+///
+/// Sensitivities are ordered from lowest to highest by declaration order. The
+/// `Display` impl yields the sensitivity name exactly as it appears in CIL.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum Sensitivity {
+    /// The only sensitivity: Talos does not separate by sensitivity.
+    S0,
+}
+
+impl Display for Sensitivity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Sensitivity::S0 => write!(f, "s0"),
+        }
+    }
+}
+
+/// A named level in the Talos SELinux policy.
+///
+/// What each one is made of is declared in [`Level::definition`]. The
+/// `Display` impl yields the level name exactly as it appears in CIL.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+pub(crate) enum Level {
+    /// The lowest level: the lowest sensitivity, with no categories.
+    SystemLow,
+}
+
+impl Display for Level {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Level::SystemLow => write!(f, "systemLow"),
+        }
+    }
+}
+
+/// What a named level is made of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct LevelDefinition {
+    level: Level,
+    sensitivity: Sensitivity,
+}
+
+impl CompileCILRules for LevelDefinition {
+    /// The statement that declares this level.
+    fn rules(&self) -> Vec<CILStatement> {
+        vec![CILStatement::Level {
+            level: self.level,
+            sensitivity: self.sensitivity,
+        }]
+    }
+}
+
+impl Level {
+    /// What this level is made of.
+    pub(crate) fn definition(self) -> LevelDefinition {
+        match self {
+            Level::SystemLow => LevelDefinition {
+                level: self,
+                sensitivity: Sensitivity::S0,
+            },
+        }
+    }
+}
+
+/// The levels a context spans, from `low` to `high`.
+///
+/// The `Display` impl yields the range exactly as it appears in CIL.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct LevelRange {
+    low: Level,
+    high: Level,
+}
+
+impl LevelRange {
+    /// The range from `low` to `high`.
+    pub(crate) const fn new(low: Level, high: Level) -> LevelRange {
+        LevelRange { low, high }
+    }
+
+    /// The range made of `level` alone.
+    pub(crate) const fn single(level: Level) -> LevelRange {
+        LevelRange::new(level, level)
+    }
+}
+
+impl Display for LevelRange {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "({} {})", self.low, self.high)
+    }
+}
