@@ -9,8 +9,36 @@ use crate::{
     entities::{Entity, statement::EntityStatement},
 };
 
+mod bird;
+mod cachefilesd;
 mod cloudflared;
+mod hyperv_kvp;
+mod hyperv_vss;
+mod iscsid;
+mod lldpd;
+mod metal_agent;
+mod multipathd;
+mod nebula;
+mod netbird;
+mod newt;
+mod nfs_server;
+mod nvidia_fabricmanager;
+mod nvidia_persistenced;
+mod qemu_guest_agent;
+mod rpc_statd;
+mod rpcbind;
+mod soci_snapshotter;
+mod stargz_snapshotter;
 mod tailscaled;
+mod upsmon;
+mod virtlockd;
+mod virtlogd;
+mod virtqemud;
+mod virtstoraged;
+mod vmtoolsd;
+mod xen_guest_agent;
+mod zerotier;
+mod zfs_service;
 
 /// A service shipped by a system extension.
 ///
@@ -21,6 +49,62 @@ pub(crate) enum ExtensionEntity {
     Tailscaled,
     /// cloudflared, from the `cloudflared` extension.
     Cloudflared,
+    /// nebula, from the `nebula` extension.
+    Nebula,
+    /// zerotier-one, from the `zerotier` extension.
+    Zerotier,
+    /// netbird, from the `netbird` extension.
+    Netbird,
+    /// newt, from the `newt` extension.
+    Newt,
+    /// bird, from the `bird2` extension.
+    Bird,
+    /// lldpd, from the `lldpd` extension.
+    Lldpd,
+    /// qemu-ga, from the `qemu-guest-agent` extension.
+    QemuGuestAgent,
+    /// talos-vmtoolsd, from the `vmtoolsd-guest-agent` extension.
+    Vmtoolsd,
+    /// talos-metal-agent, from the `metal-agent` extension.
+    MetalAgent,
+    /// xen-guest-agent, from the `xen-guest-agent` extension.
+    XenGuestAgent,
+    /// hv_kvp_daemon, from the `hyperv-guest-agent` extension.
+    HypervKvp,
+    /// hv_vss_daemon, from the `hyperv-guest-agent` extension.
+    HypervVss,
+    /// upsmon, from the `nut-client` extension.
+    Upsmon,
+    /// iscsid, from the `iscsi-tools` extension.
+    Iscsid,
+    /// multipathd, from the `multipath-tools` extension.
+    Multipathd,
+    /// rpcbind, from the `nfs-utils` extension.
+    Rpcbind,
+    /// rpc.statd, from the `nfs-utils` extension.
+    RpcStatd,
+    /// cachefilesd, from the `cachefilesd` extension.
+    Cachefilesd,
+    /// zfs-service, from the `zfs` extension.
+    ZfsService,
+    /// nvidia-persistenced, from the `nvidia-container-toolkit` extension.
+    NvidiaPersistenced,
+    /// nvidia-fabricmanager, from the `nvidia-fabricmanager` extension.
+    NvidiaFabricmanager,
+    /// soci-snapshotter-grpc, from the `soci-snapshotter` extension.
+    SociSnapshotter,
+    /// containerd-stargz-grpc, from the `stargz-snapshotter` extension.
+    StargzSnapshotter,
+    /// virtlogd, from the `libvirtd` extension.
+    Virtlogd,
+    /// virtlockd, from the `libvirtd` extension.
+    Virtlockd,
+    /// virtqemud, from the `libvirtd` extension.
+    Virtqemud,
+    /// virtstoraged, from the `libvirtd` extension.
+    Virtstoraged,
+    /// nfs-server, from the `nfs-server` extension.
+    NfsServer,
 }
 
 /// The statements an extension service contributes to the policy.
@@ -53,6 +137,40 @@ impl ExtensionEntity {
         let statements = match self {
             ExtensionEntity::Tailscaled => tailscaled::Tailscaled.statements(),
             ExtensionEntity::Cloudflared => cloudflared::Cloudflared.statements(),
+            ExtensionEntity::Nebula => nebula::Nebula.statements(),
+            ExtensionEntity::Zerotier => zerotier::Zerotier.statements(),
+            ExtensionEntity::Netbird => netbird::Netbird.statements(),
+            ExtensionEntity::Newt => newt::Newt.statements(),
+            ExtensionEntity::Bird => bird::Bird.statements(),
+            ExtensionEntity::Lldpd => lldpd::Lldpd.statements(),
+            ExtensionEntity::QemuGuestAgent => qemu_guest_agent::QemuGuestAgent.statements(),
+            ExtensionEntity::Vmtoolsd => vmtoolsd::Vmtoolsd.statements(),
+            ExtensionEntity::MetalAgent => metal_agent::MetalAgent.statements(),
+            ExtensionEntity::XenGuestAgent => xen_guest_agent::XenGuestAgent.statements(),
+            ExtensionEntity::HypervKvp => hyperv_kvp::HypervKvp.statements(),
+            ExtensionEntity::HypervVss => hyperv_vss::HypervVss.statements(),
+            ExtensionEntity::Upsmon => upsmon::Upsmon.statements(),
+            ExtensionEntity::Iscsid => iscsid::Iscsid.statements(),
+            ExtensionEntity::Multipathd => multipathd::Multipathd.statements(),
+            ExtensionEntity::Rpcbind => rpcbind::Rpcbind.statements(),
+            ExtensionEntity::RpcStatd => rpc_statd::RpcStatd.statements(),
+            ExtensionEntity::Cachefilesd => cachefilesd::Cachefilesd.statements(),
+            ExtensionEntity::ZfsService => zfs_service::ZfsService.statements(),
+            ExtensionEntity::NvidiaPersistenced => {
+                nvidia_persistenced::NvidiaPersistenced.statements()
+            }
+            ExtensionEntity::NvidiaFabricmanager => {
+                nvidia_fabricmanager::NvidiaFabricmanager.statements()
+            }
+            ExtensionEntity::SociSnapshotter => soci_snapshotter::SociSnapshotter.statements(),
+            ExtensionEntity::StargzSnapshotter => {
+                stargz_snapshotter::StargzSnapshotter.statements()
+            }
+            ExtensionEntity::Virtlogd => virtlogd::Virtlogd.statements(),
+            ExtensionEntity::Virtlockd => virtlockd::Virtlockd.statements(),
+            ExtensionEntity::Virtqemud => virtqemud::Virtqemud.statements(),
+            ExtensionEntity::Virtstoraged => virtstoraged::Virtstoraged.statements(),
+            ExtensionEntity::NfsServer => nfs_server::NfsServer.statements(),
         };
 
         ExtensionEntityDefinition {
