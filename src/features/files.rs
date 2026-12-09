@@ -17,8 +17,6 @@ impl FileContext {
 }
 
 /// The kinds of file a `filecon` can apply to.
-///
-/// The `Display` impl yields the keyword exactly as it appears in CIL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum FileKind {
     /// Regular files.

@@ -10,9 +10,6 @@ use crate::{
 };
 
 /// A role in the Talos SELinux policy.
-///
-/// The domains each one may be used with are declared in [`Role::definition`].
-/// The `Display` impl yields the role name exactly as it appears in CIL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Role {
     /// The role of objects: files, sockets and the like.

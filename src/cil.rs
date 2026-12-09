@@ -85,10 +85,12 @@ impl Display for Target {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum HandleUnknown {
     /// Grant them.
+    #[allow(unused)]
     Allow,
     /// Deny them.
     Deny,
     /// Refuse to load the policy.
+    #[allow(unused)]
     Reject,
 }
 

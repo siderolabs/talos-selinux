@@ -201,6 +201,12 @@ pub(crate) enum Domain {
     // Pods.
     PodFile,
 
+    // Devices pod features grant pods access to.
+    /// The NVIDIA GPU device nodes: `/dev/nvidia*` and `/dev/nvidia-caps/*`.
+    NvidiaDevice,
+    /// The AWS Neuron device nodes: `/dev/neuron*`.
+    NeuronDevice,
+
     // Virtual machines.
     SvirtImage,
     VirtContent,
@@ -344,6 +350,8 @@ impl Display for Domain {
             Domain::K8sCredentialproviders => write!(f, "k8s_credentialproviders_t"),
             Domain::KubeletState => write!(f, "kubelet_state_t"),
             Domain::PodFile => write!(f, "pod_file_t"),
+            Domain::NvidiaDevice => write!(f, "nvidia_device_t"),
+            Domain::NeuronDevice => write!(f, "neuron_device_t"),
             Domain::SvirtImage => write!(f, "svirt_image_t"),
             Domain::VirtContent => write!(f, "virt_content_t"),
             Domain::TapDevice => write!(f, "tap_device_t"),
@@ -739,6 +747,18 @@ impl Domain {
                 domain: self,
                 capabilities: Capabilities::default(),
                 files: BTreeSet::new(),
+            },
+            Domain::NvidiaDevice => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                // nvidia[0-9]+, nvidiactl, nvidia-uvm, nvidia-uvm-tools,
+                // nvidia-modeset and nvidia-caps/nvidia-cap[0-9]+.
+                files: BTreeSet::from([FileContext::new("/dev/nvidia.*", FileKind::Char)]),
+            },
+            Domain::NeuronDevice => DomainDefinition {
+                domain: self,
+                capabilities: Capabilities::default(),
+                files: BTreeSet::from([FileContext::new("/dev/neuron[0-9]+", FileKind::Char)]),
             },
             Domain::SvirtImage | Domain::VirtContent => DomainDefinition {
                 domain: self,

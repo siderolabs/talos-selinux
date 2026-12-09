@@ -9,7 +9,7 @@ use crate::{
     domains::domain::Domain,
 };
 
-/// A statement an entity contributes to the policy.
+/// A statement an entity contributes to the policy. Intentionally a subset of CIL.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum EntityStatement {
     /// Grants `source` the `permissions` of `class` on objects of `target`.
@@ -29,7 +29,6 @@ pub(crate) enum EntityStatement {
         class: ObjectClass,
         result: Domain,
     },
-    /// Puts `statements` in force only while `boolean` is on.
     BooleanIf {
         boolean: Boolean,
         statements: Vec<EntityStatement>,

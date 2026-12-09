@@ -11,9 +11,6 @@ use crate::{
 };
 
 /// A user in the Talos SELinux policy.
-///
-/// The roles each one may take on are declared in [`User::definition`].
-/// The `Display` impl yields the user name exactly as it appears in CIL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum User {
     /// The only user: every process and object in Talos belongs to it.
