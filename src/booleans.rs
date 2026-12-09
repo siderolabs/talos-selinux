@@ -5,7 +5,10 @@ use std::fmt::Display;
 
 use strum::EnumIter;
 
-use crate::cil::{CILStatement, CompileCILRules};
+use crate::{
+    cil::{CILStatement, CompileCILRules},
+    object::PolicyObject,
+};
 
 /// A boolean in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
@@ -34,9 +37,11 @@ impl CompileCILRules for BooleanDefinition {
     }
 }
 
-impl Boolean {
+impl PolicyObject for Boolean {
+    type Definition = BooleanDefinition;
+
     /// The state this boolean starts in.
-    pub(crate) fn definition(self) -> BooleanDefinition {
+    fn definition(self) -> BooleanDefinition {
         match self {}
     }
 }

@@ -7,6 +7,7 @@ mod domains;
 mod entities;
 mod features;
 mod mls;
+mod object;
 mod policy;
 mod policycaps;
 mod rbac;

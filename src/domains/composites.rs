@@ -7,6 +7,7 @@ use strum::{EnumIter, IntoEnumIterator};
 use crate::{
     cil::{CILStatement, CompileCILRules},
     domains::domain::Domain,
+    object::PolicyObject,
 };
 
 /// A named set of domains, emitted as a type attribute in CIL.
@@ -82,9 +83,11 @@ impl CompileCILRules for CompositeDomainDefinition {
     }
 }
 
-impl CompositeDomain {
+impl PolicyObject for CompositeDomain {
+    type Definition = CompositeDomainDefinition;
+
     /// The domains this composite contains.
-    pub(crate) fn definition(self) -> CompositeDomainDefinition {
+    fn definition(self) -> CompositeDomainDefinition {
         match self {
             CompositeDomain::Any => CompositeDomainDefinition {
                 composite: self,

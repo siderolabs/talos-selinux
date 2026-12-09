@@ -7,6 +7,7 @@ use strum::{EnumIter, IntoEnumIterator};
 use crate::{
     cil::{CILStatement, CompileCILRules, Source},
     domains::{composites::CompositeDomain, domain::Domain},
+    object::PolicyObject,
 };
 
 /// A role in the Talos SELinux policy.
@@ -61,9 +62,11 @@ impl CompileCILRules for RoleDefinition {
     }
 }
 
-impl Role {
+impl PolicyObject for Role {
+    type Definition = RoleDefinition;
+
     /// The domains this role may be used with.
-    pub(crate) fn definition(self) -> RoleDefinition {
+    fn definition(self) -> RoleDefinition {
         match self {
             Role::Object => RoleDefinition {
                 role: self,

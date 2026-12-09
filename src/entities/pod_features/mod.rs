@@ -10,6 +10,7 @@ use crate::{
     classes::chr_file::ChrFilePermissions,
     domains::domain::Domain,
     entities::{Entity, statement::EntityStatement},
+    object::PolicyObject,
 };
 
 mod neuron;
@@ -50,9 +51,11 @@ impl CompileCILRules for PodFeatureEntityDefinition {
     }
 }
 
-impl PodFeatureEntity {
+impl PolicyObject for PodFeatureEntity {
+    type Definition = PodFeatureEntityDefinition;
+
     /// The statements this pod feature contributes.
-    pub(crate) fn definition(self) -> PodFeatureEntityDefinition {
+    fn definition(self) -> PodFeatureEntityDefinition {
         let statements = match self {
             PodFeatureEntity::NvidiaGpu => nvidia_gpu::NvidiaGpu.statements(),
             PodFeatureEntity::Neuron => neuron::Neuron.statements(),

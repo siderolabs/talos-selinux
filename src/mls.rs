@@ -5,7 +5,10 @@ use std::fmt::Display;
 
 use strum::EnumIter;
 
-use crate::cil::{CILStatement, CompileCILRules};
+use crate::{
+    cil::{CILStatement, CompileCILRules},
+    object::PolicyObject,
+};
 
 /// A sensitivity in the Talos SELinux policy.
 ///
@@ -60,9 +63,11 @@ impl CompileCILRules for LevelDefinition {
     }
 }
 
-impl Level {
+impl PolicyObject for Level {
+    type Definition = LevelDefinition;
+
     /// What this level is made of.
-    pub(crate) fn definition(self) -> LevelDefinition {
+    fn definition(self) -> LevelDefinition {
         match self {
             Level::SystemLow => LevelDefinition {
                 level: self,

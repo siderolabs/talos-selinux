@@ -15,6 +15,7 @@ use crate::{
         files::{FileContext, FileKind},
     },
     mls::{Level, LevelRange},
+    object::PolicyObject,
     rbac::{roles::Role, users::User},
 };
 
@@ -361,9 +362,11 @@ impl Display for Domain {
     }
 }
 
-impl Domain {
+impl PolicyObject for Domain {
+    type Definition = DomainDefinition;
+
     /// The features granted to this domain.
-    pub(crate) fn definition(self) -> DomainDefinition {
+    fn definition(self) -> DomainDefinition {
         match self {
             Domain::Kernel => DomainDefinition {
                 domain: self,

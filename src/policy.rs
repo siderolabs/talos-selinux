@@ -14,6 +14,7 @@ use crate::{
     },
     entities::system::{SystemEntity, SystemEntityDefinition},
     mls::{Level, LevelDefinition, Sensitivity},
+    object::PolicyObject,
     policycaps::PolicyCapability,
     rbac::{
         roles::{Role, RoleDefinition},

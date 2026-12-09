@@ -11,6 +11,7 @@ use crate::{
     classes::file::FilePermissions,
     domains::domain::Domain,
     entities::{Entity, statement::EntityStatement},
+    object::PolicyObject,
 };
 
 mod cri;
@@ -87,9 +88,11 @@ impl CompileCILRules for SystemEntityDefinition {
     }
 }
 
-impl SystemEntity {
+impl PolicyObject for SystemEntity {
+    type Definition = SystemEntityDefinition;
+
     /// The statements this service contributes.
-    pub(crate) fn definition(self) -> SystemEntityDefinition {
+    fn definition(self) -> SystemEntityDefinition {
         let statements = match self {
             SystemEntity::Kernel => kernel::Kernel.statements(),
             SystemEntity::Machined => machined::Machined.statements(),

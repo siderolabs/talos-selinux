@@ -5,11 +5,14 @@ use std::collections::{HashMap, HashSet};
 
 use strum::{EnumIter, IntoEnumIterator};
 
-use crate::classes::{
-    ObjectClass, PermissionSet, blk_file::BlkFilePermissions, chr_file::ChrFilePermissions,
-    dir::DirPermissions, fifo_file::FifoFilePermissions, file::FilePermissions,
-    filesystem::FilesystemPermissions, lnk_file::LnkFilePermissions, process::ProcessPermissions,
-    sock_file::SockFilePermissions,
+use crate::{
+    classes::{
+        ObjectClass, PermissionSet, blk_file::BlkFilePermissions, chr_file::ChrFilePermissions,
+        dir::DirPermissions, fifo_file::FifoFilePermissions, file::FilePermissions,
+        filesystem::FilesystemPermissions, lnk_file::LnkFilePermissions,
+        process::ProcessPermissions, sock_file::SockFilePermissions,
+    },
+    object::PolicyObject,
 };
 
 /// A named set of permissions spanning several classes, like a CIL classmap.
@@ -92,9 +95,11 @@ impl CompositePermissionDefinition {
     }
 }
 
-impl CompositePermission {
+impl PolicyObject for CompositePermission {
+    type Definition = CompositePermissionDefinition;
+
     /// The permissions this composite grants, by class.
-    pub(crate) fn definition(self) -> CompositePermissionDefinition {
+    fn definition(self) -> CompositePermissionDefinition {
         match self {
             CompositePermission::FsGetAttr => CompositePermissionDefinition::new(self)
                 .grant([FilePermissions::GetAttr])

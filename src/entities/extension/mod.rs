@@ -7,6 +7,7 @@ use strum::EnumIter;
 use crate::{
     cil::{CILStatement, CompileCILRules},
     entities::{Entity, statement::EntityStatement},
+    object::PolicyObject,
 };
 
 mod bird;
@@ -131,9 +132,11 @@ impl CompileCILRules for ExtensionEntityDefinition {
     }
 }
 
-impl ExtensionEntity {
+impl PolicyObject for ExtensionEntity {
+    type Definition = ExtensionEntityDefinition;
+
     /// The statements this extension service contributes.
-    pub(crate) fn definition(self) -> ExtensionEntityDefinition {
+    fn definition(self) -> ExtensionEntityDefinition {
         let statements = match self {
             ExtensionEntity::Tailscaled => tailscaled::Tailscaled.statements(),
             ExtensionEntity::Cloudflared => cloudflared::Cloudflared.statements(),

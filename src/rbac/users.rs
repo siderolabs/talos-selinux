@@ -7,6 +7,7 @@ use strum::{EnumIter, IntoEnumIterator};
 use crate::{
     cil::{CILStatement, CompileCILRules},
     mls::{Level, LevelRange},
+    object::PolicyObject,
     rbac::roles::Role,
 };
 
@@ -69,9 +70,11 @@ impl CompileCILRules for UserDefinition {
     }
 }
 
-impl User {
+impl PolicyObject for User {
+    type Definition = UserDefinition;
+
     /// The roles this user may take on.
-    pub(crate) fn definition(self) -> UserDefinition {
+    fn definition(self) -> UserDefinition {
         match self {
             User::System => UserDefinition {
                 user: self,

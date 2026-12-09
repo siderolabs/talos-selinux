@@ -8,6 +8,7 @@ use crate::{
     cil::{CILStatement, CompileCILRules},
     domains::domain::Domain,
     mls::{Level, LevelRange},
+    object::PolicyObject,
     rbac::{roles::Role, users::User},
 };
 
@@ -146,9 +147,11 @@ impl CompileCILRules for SidDefinition {
     }
 }
 
-impl Sid {
+impl PolicyObject for Sid {
+    type Definition = SidDefinition;
+
     /// The context this SID is labelled with.
-    pub(crate) fn definition(self) -> SidDefinition {
+    fn definition(self) -> SidDefinition {
         match self {
             Sid::Kernel => SidDefinition {
                 sid: self,
