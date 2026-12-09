@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use strum::IntoEnumIterator;
 
 use crate::{
+    booleans::{Boolean, BooleanDefinition},
     cil::{CILStatement, CompileCILRules, HandleUnknown},
     classes::ObjectClass,
     domains::{
@@ -36,6 +37,7 @@ pub(crate) struct Policy {
     composites: Vec<CompositeDomainDefinition>,
     domains: Vec<DomainDefinition>,
     sids: Vec<SidDefinition>,
+    booleans: Vec<BooleanDefinition>,
     system_entities: Vec<SystemEntityDefinition>,
 }
 
@@ -65,6 +67,7 @@ impl Policy {
                 .collect(),
             domains: Domain::iter().map(Domain::definition).collect(),
             sids: Sid::iter().map(Sid::definition).collect(),
+            booleans: Boolean::iter().map(Boolean::definition).collect(),
             system_entities: SystemEntity::iter().map(SystemEntity::definition).collect(),
         }
     }
@@ -115,11 +118,11 @@ impl CompileCILRules for Policy {
         rules.extend(self.composites.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.domains.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.sids.iter().flat_map(CompileCILRules::rules));
-        // The order comes from `Sid`'s declaration order, not from the order
-        // the definitions were collected in.
+        // The order comes from `Sid`'s declaration order.
         rules.push(CILStatement::SidOrder {
             sids: self.sids.iter().map(SidDefinition::sid).collect(),
         });
+        rules.extend(self.booleans.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.system_entities.iter().flat_map(CompileCILRules::rules));
 
         rules

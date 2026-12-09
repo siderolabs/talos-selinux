@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use crate::{
+    booleans::Boolean,
     cil::{CILStatement, CompileCILRules, Source, Target},
     classes::{ObjectClass, PermissionSet},
     domains::domain::Domain,
@@ -27,6 +28,11 @@ pub(crate) enum EntityStatement {
         target: Domain,
         class: ObjectClass,
         result: Domain,
+    },
+    /// Puts `statements` in force only while `boolean` is on.
+    BooleanIf {
+        boolean: Boolean,
+        statements: Vec<EntityStatement>,
     },
 }
 
@@ -95,6 +101,34 @@ impl EntityStatement {
     ) -> EntityStatement {
         EntityStatement::type_transition(source, executable, ObjectClass::Process, domain)
     }
+
+    /// `statements`, in force only while `boolean` is on.
+    ///
+    /// # Panics
+    ///
+    /// When `statements` is empty, or holds another boolean conditional: CIL
+    /// does not let them nest.
+    pub(crate) fn boolean_if(
+        boolean: Boolean,
+        statements: impl IntoIterator<Item = EntityStatement>,
+    ) -> EntityStatement {
+        let statements: Vec<EntityStatement> = statements.into_iter().collect();
+        assert!(
+            !statements.is_empty(),
+            "booleanif {boolean} conditions no statements"
+        );
+        assert!(
+            !statements
+                .iter()
+                .any(|statement| matches!(statement, EntityStatement::BooleanIf { .. })),
+            "booleanif {boolean} nests another booleanif"
+        );
+
+        EntityStatement::BooleanIf {
+            boolean,
+            statements,
+        }
+    }
 }
 
 impl CompileCILRules for EntityStatement {
@@ -122,6 +156,13 @@ impl CompileCILRules for EntityStatement {
                 target: *target,
                 class: *class,
                 result: *result,
+            }],
+            EntityStatement::BooleanIf {
+                boolean,
+                statements,
+            } => vec![CILStatement::BooleanIf {
+                boolean: *boolean,
+                statements: statements.iter().flat_map(CompileCILRules::rules).collect(),
             }],
         }
     }

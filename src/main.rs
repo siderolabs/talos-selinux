@@ -1,5 +1,6 @@
 use crate::{cil::CompileCILRules, policy::Policy};
 
+mod booleans;
 mod cil;
 mod classes;
 mod domains;

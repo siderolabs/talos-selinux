@@ -1,6 +1,7 @@
 use std::{collections::HashSet, fmt::Display};
 
 use crate::{
+    booleans::Boolean,
     classes::{ObjectClass, PermissionSet},
     domains::{composites::CompositeDomain, domain::Domain},
     features::files::FileKind,
@@ -189,6 +190,16 @@ pub(crate) enum CILStatement {
     },
     /// Numbers `sids` by position, as the kernel expects them.
     SidOrder { sids: Vec<Sid> },
+    /// Declares `boolean`, starting in the `default` state.
+    Boolean { boolean: Boolean, default: bool },
+    /// Puts `statements` in force only while `boolean` is on.
+    ///
+    /// CIL limits what these may be (allow and type transition rules among
+    /// them) and does not let them nest.
+    BooleanIf {
+        boolean: Boolean,
+        statements: Vec<CILStatement>,
+    },
 }
 
 impl CILStatement {
@@ -305,6 +316,21 @@ impl Display for CILStatement {
                 "(sidorder ({}))",
                 sids.iter()
                     .map(|sid| sid.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
+            CILStatement::Boolean { boolean, default } => {
+                write!(f, "(boolean {boolean} {default})")
+            }
+            CILStatement::BooleanIf {
+                boolean,
+                statements,
+            } => write!(
+                f,
+                "(booleanif {boolean} (true {}))",
+                statements
+                    .iter()
+                    .map(|statement| statement.to_string())
                     .collect::<Vec<_>>()
                     .join(" ")
             ),
