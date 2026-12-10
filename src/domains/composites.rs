@@ -31,6 +31,13 @@ pub(crate) enum CompositeDomain {
     McsExempt,
 }
 
+impl CompositeDomain {
+    /// The domains this composite contains.
+    pub(crate) fn domains(&self) -> HashSet<Domain> {
+        self.definition().domains().clone()
+    }
+}
+
 impl Display for CompositeDomain {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

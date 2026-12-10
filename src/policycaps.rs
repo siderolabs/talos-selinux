@@ -11,7 +11,7 @@ use strum::EnumIter;
 /// They mirror the kernel's `security/selinux/include/policycap_names.h`, in
 /// the same order. The `Display` impl yields the name exactly as it appears in
 /// CIL.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
 pub(crate) enum PolicyCapability {
     /// Check network traffic against the peer's label (`peer` class, and
     /// `netif`/`node` `ingress`/`egress`) instead of the older per-packet

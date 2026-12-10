@@ -1,6 +1,6 @@
 //! The full policy document.
 
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 use strum::IntoEnumIterator;
 
@@ -31,7 +31,7 @@ pub(crate) struct Policy {
     /// policy does not define.
     handle_unknown: HandleUnknown,
     /// The policy capabilities this policy enables. The rest stay off.
-    policy_capabilities: HashSet<PolicyCapability>,
+    policy_capabilities: BTreeSet<PolicyCapability>,
     sensitivities: Vec<Sensitivity>,
     levels: Vec<LevelDefinition>,
     users: Vec<UserDefinition>,
@@ -50,7 +50,7 @@ impl Policy {
     pub(crate) fn new() -> Self {
         Policy {
             handle_unknown: HandleUnknown::Deny,
-            policy_capabilities: HashSet::from([
+            policy_capabilities: BTreeSet::from([
                 PolicyCapability::OpenPerms,
                 PolicyCapability::ExtendedSocketClass,
                 PolicyCapability::CgroupSeclabel,
