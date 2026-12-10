@@ -17,7 +17,7 @@ pub(super) struct Machined;
 
 impl Entity for Machined {
     fn statements(&self) -> Vec<EntityStatement> {
-        vec![
+        let mut statements = vec![
             // Run udevadm in machined's own domain.
             EntityStatement::allow(
                 Domain::Init,
@@ -30,16 +30,16 @@ impl Entity for Machined {
                 Target::Domain(Domain::Udev),
                 [UnixStreamSocketPermissions::ConnectTo],
             ),
-            // Run modprobe to load modules.
-            EntityStatement::allow(
-                Domain::Init,
-                Target::Domain(Domain::ModprobeExec),
-                [FilePermissions::Execute],
-            ),
-            // That modprobe runs in udev_t.
-            EntityStatement::process_transition(Domain::Init, Domain::ModprobeExec, Domain::Udev),
-            // Full control of that modprobe, including the transition
-            // into udev_t, which has the module permissions.
+        ];
+        // Run modprobe to load modules. That modprobe runs in udev_t, which
+        // has the module permissions.
+        statements.extend(EntityStatement::exec_transition(
+            Domain::Init,
+            Domain::ModprobeExec,
+            Domain::Udev,
+        ));
+        statements.extend([
+            // Full control of that modprobe.
             EntityStatement::allow(
                 Domain::Init,
                 Target::Domain(Domain::Udev),
@@ -127,6 +127,8 @@ impl Entity for Machined {
                     FilePermissions::Write,
                 ],
             ),
-        ]
+        ]);
+
+        statements
     }
 }

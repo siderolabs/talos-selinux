@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use crate::{
     booleans::Boolean,
     cil::{CILStatement, CompileCILRules, Source, Target},
-    classes::{ObjectClass, PermissionSet},
+    classes::{ObjectClass, PermissionSet, file::FilePermissions, process::ProcessPermissions},
     domains::domain::Domain,
 };
 
@@ -99,6 +99,89 @@ impl EntityStatement {
         domain: Domain,
     ) -> EntityStatement {
         EntityStatement::type_transition(source, executable, ObjectClass::Process, domain)
+    }
+
+    /// The rules that let `source` execute files of `executable` and run the
+    /// resulting process in `domain`.
+    ///
+    /// Unlike [`process_transition`](EntityStatement::process_transition),
+    /// which only picks the domain, this covers what the kernel checks on the
+    /// executable and the change of domain on `execve`:
+    ///
+    /// * `source` may open and execute `executable`: the kernel opens it
+    ///   read-only as `source`, before the domain changes (`file execute`,
+    ///   `read`, `open`, and `getattr` to look it up first);
+    /// * `source` may move into `domain` (`process transition`);
+    /// * `domain` may be entered through `executable` (`file entrypoint`);
+    /// * `domain` may map `executable` into memory: the kernel maps it after
+    ///   the domain has changed (`file map`, with `read` and `execute` for a
+    ///   readable, executable mapping);
+    /// * the type transition that picks `domain`.
+    ///
+    /// # Panics
+    ///
+    /// When `domain` is `source`: that is no transition, and is granted with
+    /// [`exec_self_transition`](EntityStatement::exec_self_transition)
+    /// instead.
+    pub(crate) fn exec_transition(
+        source: Domain,
+        executable: Domain,
+        domain: Domain,
+    ) -> Vec<EntityStatement> {
+        assert!(
+            source != domain,
+            "exec transition of {source} through {executable} stays in {source}"
+        );
+
+        vec![
+            EntityStatement::allow(
+                source,
+                executable,
+                [
+                    FilePermissions::Execute,
+                    FilePermissions::GetAttr,
+                    FilePermissions::Open,
+                    FilePermissions::Read,
+                ],
+            ),
+            EntityStatement::allow(source, domain, [ProcessPermissions::Transition]),
+            EntityStatement::allow(
+                domain,
+                executable,
+                [
+                    FilePermissions::Entrypoint,
+                    FilePermissions::Execute,
+                    FilePermissions::Map,
+                    FilePermissions::Read,
+                ],
+            ),
+            EntityStatement::process_transition(source, executable, domain),
+        ]
+    }
+
+    /// The rule that lets `source` execute files of `executable` and keep
+    /// running in its own domain.
+    ///
+    /// This covers what the kernel checks on the executable on an `execve`
+    /// that does not change domain: opening it (`file execute`, `read`,
+    /// `open`, and `getattr` to look it up first), mapping it into memory
+    /// (`file map`), and `file execute_no_trans` in place of the `process
+    /// transition` and `file entrypoint` an
+    /// [`exec_transition`](EntityStatement::exec_transition) needs. There is
+    /// no type transition, since the domain stays the same.
+    pub(crate) fn exec_self_transition(source: Domain, executable: Domain) -> EntityStatement {
+        EntityStatement::allow(
+            source,
+            executable,
+            [
+                FilePermissions::Execute,
+                FilePermissions::ExecuteNoTrans,
+                FilePermissions::GetAttr,
+                FilePermissions::Map,
+                FilePermissions::Open,
+                FilePermissions::Read,
+            ],
+        )
     }
 
     /// `statements`, in force only while `boolean` is on.

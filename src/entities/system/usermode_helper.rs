@@ -25,21 +25,15 @@ impl Entity for UsermodeHelper {
     fn statements(&self) -> Vec<EntityStatement> {
         [
             service_entry(Domain::UsermodeHelper, Domain::InitExec),
+            // The policy is loaded after the kernel has started init, so the
+            // only init_exec_t the kernel executes is the usermode helper.
+            EntityStatement::exec_transition(
+                Domain::Kernel,
+                Domain::InitExec,
+                Domain::UsermodeHelper,
+            ),
             vec![
-                // The policy is loaded after the kernel has started
-                // init, so the only init_exec_t the kernel executes is
-                // the usermode helper.
-                EntityStatement::allow(
-                    Domain::Kernel,
-                    Domain::InitExec,
-                    [FilePermissions::Execute],
-                ),
-                EntityStatement::process_transition(
-                    Domain::Kernel,
-                    Domain::InitExec,
-                    Domain::UsermodeHelper,
-                ),
-                // Full control of the helper, including the transition.
+                // Full control of the helper.
                 EntityStatement::allow(
                     Domain::Kernel,
                     Domain::UsermodeHelper,
