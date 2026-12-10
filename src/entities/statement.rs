@@ -128,6 +128,39 @@ impl EntityStatement {
         executable: Domain,
         domain: Domain,
     ) -> Vec<EntityStatement> {
+        let mut statements = EntityStatement::exec_labeled_transition(source, executable, domain);
+        statements.push(EntityStatement::process_transition(
+            source, executable, domain,
+        ));
+
+        statements
+    }
+
+    /// The rules that let `source` execute files of `executable` and run the
+    /// resulting process in `domain`, when `source` asks for `domain` itself
+    /// (`setexeccon`) instead of having a type transition pick it.
+    ///
+    /// These are the rules of an
+    /// [`exec_transition`](EntityStatement::exec_transition) without its type
+    /// transition. A type transition gives one domain per source and
+    /// executable, so this is the one to use when several domains are entered
+    /// through the same executable, or when `source` also runs it without
+    /// changing domain.
+    ///
+    /// `source` also needs `process setexec` on itself to ask for a domain.
+    /// That is not part of this: it is granted once, however many domains
+    /// `source` launches.
+    ///
+    /// # Panics
+    ///
+    /// When `domain` is `source`: that is no transition, and is granted with
+    /// [`exec_self_transition`](EntityStatement::exec_self_transition)
+    /// instead.
+    pub(crate) fn exec_labeled_transition(
+        source: Domain,
+        executable: Domain,
+        domain: Domain,
+    ) -> Vec<EntityStatement> {
         assert!(
             source != domain,
             "exec transition of {source} through {executable} stays in {source}"
@@ -155,7 +188,6 @@ impl EntityStatement {
                     FilePermissions::Read,
                 ],
             ),
-            EntityStatement::process_transition(source, executable, domain),
         ]
     }
 

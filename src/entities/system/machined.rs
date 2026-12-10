@@ -31,6 +31,27 @@ impl Entity for Machined {
                 [UnixStreamSocketPermissions::ConnectTo],
             ),
         ];
+        // Start the services, each in the domain machined asks for. Several
+        // of them share an executable, and machined runs udevadm in its own
+        // domain, so no type transition can pick the domain.
+        statements.push(EntityStatement::allow(
+            Domain::Init,
+            Target::SelfDomain,
+            [ProcessPermissions::SetExec],
+        ));
+        for (executable, domain) in [
+            (Domain::UdevExec, Domain::Udev),
+            (Domain::InitExec, Domain::Dashboard),
+            (Domain::InitExec, Domain::Sandboxd),
+            (Domain::ContainerdExec, Domain::SysContainerd),
+            (Domain::ContainerdExec, Domain::PodContainerd),
+        ] {
+            statements.extend(EntityStatement::exec_labeled_transition(
+                Domain::Init,
+                executable,
+                domain,
+            ));
+        }
         // Run modprobe to load modules. That modprobe runs in udev_t, which
         // has the module permissions.
         statements.extend(EntityStatement::exec_transition(
