@@ -25,11 +25,7 @@ impl Entity for Kernel {
                 [FilePermissions::Execute],
             ),
             // That modprobe runs in udev_t.
-            EntityStatement::process_transition(
-                Domain::Kernel,
-                Domain::ModprobeExec,
-                Domain::Udev,
-            ),
+            EntityStatement::process_transition(Domain::Kernel, Domain::ModprobeExec, Domain::Udev),
             // Full control of that modprobe, including the transition
             // into udev_t, which has the module permissions.
             EntityStatement::allow(

@@ -7,9 +7,8 @@ use crate::{
     classes::{
         capability::CapabilityPermissions, capability2::Capability2Permissions,
         dir::DirPermissions, fd::FdPermissions, file::FilePermissions, key::KeyPermissions,
-        process::ProcessPermissions, process2::Process2Permissions,
-        sock_file::SockFilePermissions, system::SystemPermissions,
-        unix_stream_socket::UnixStreamSocketPermissions,
+        process::ProcessPermissions, process2::Process2Permissions, sock_file::SockFilePermissions,
+        system::SystemPermissions, unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::domain::Domain,
     entities::{Entity, statement::EntityStatement, system::service_entry},

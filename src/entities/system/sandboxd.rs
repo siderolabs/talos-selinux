@@ -114,11 +114,7 @@ impl Entity for Sandboxd {
                 ),
                 // Once the host procfs is detached, the mountpoint is the
                 // rootfs's /proc directory, also procfs_t.
-                EntityStatement::allow(
-                    Domain::Sandboxd,
-                    Domain::Procfs,
-                    [DirPermissions::MountOn],
-                ),
+                EntityStatement::allow(Domain::Sandboxd, Domain::Procfs, [DirPermissions::MountOn]),
                 // The control and per-service sockets, which machined
                 // creates.
                 EntityStatement::allow(

@@ -13,6 +13,7 @@ use crate::{
         domain::{Domain, DomainDefinition},
     },
     entities::system::{SystemEntity, SystemEntityDefinition},
+    filesystems::{Filesystem, FilesystemDefinition},
     mls::{Level, LevelDefinition, Sensitivity},
     object::PolicyObject,
     policycaps::PolicyCapability,
@@ -37,6 +38,7 @@ pub(crate) struct Policy {
     roles: Vec<RoleDefinition>,
     composites: Vec<CompositeDomainDefinition>,
     domains: Vec<DomainDefinition>,
+    filesystems: Vec<FilesystemDefinition>,
     sids: Vec<SidDefinition>,
     booleans: Vec<BooleanDefinition>,
     system_entities: Vec<SystemEntityDefinition>,
@@ -67,6 +69,7 @@ impl Policy {
                 .map(CompositeDomain::definition)
                 .collect(),
             domains: Domain::iter().map(Domain::definition).collect(),
+            filesystems: Filesystem::iter().map(Filesystem::definition).collect(),
             sids: Sid::iter().map(Sid::definition).collect(),
             booleans: Boolean::iter().map(Boolean::definition).collect(),
             system_entities: SystemEntity::iter().map(SystemEntity::definition).collect(),
@@ -118,6 +121,7 @@ impl CompileCILRules for Policy {
         rules.extend(self.users.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.composites.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.domains.iter().flat_map(CompileCILRules::rules));
+        rules.extend(self.filesystems.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.sids.iter().flat_map(CompileCILRules::rules));
         // The order comes from `Sid`'s declaration order.
         rules.push(CILStatement::SidOrder {

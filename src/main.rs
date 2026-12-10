@@ -6,6 +6,7 @@ mod classes;
 mod domains;
 mod entities;
 mod features;
+mod filesystems;
 mod mls;
 mod object;
 mod policy;

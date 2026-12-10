@@ -5,6 +5,7 @@ use crate::{
     classes::{ObjectClass, PermissionSet},
     domains::{composites::CompositeDomain, domain::Domain},
     features::files::FileKind,
+    filesystems::{Filesystem, FsUse},
     mls::{Level, LevelRange, Sensitivity},
     policycaps::PolicyCapability,
     rbac::{roles::Role, users::User},
@@ -180,6 +181,28 @@ pub(crate) enum CILStatement {
         domain: Domain,
         range: LevelRange,
     },
+    /// Labels `filesystem` with the context `user:role:domain:range`, and has
+    /// the files on it labelled by `behaviour`.
+    FsUse {
+        behaviour: FsUse,
+        filesystem: Filesystem,
+        user: User,
+        role: Role,
+        domain: Domain,
+        range: LevelRange,
+    },
+    /// Labels the files of `filesystem` under `path` with the context
+    /// `user:role:domain:range`, for filesystems with no labelling behaviour
+    /// of their own.
+    GenFsCon {
+        filesystem: Filesystem,
+        /// The path prefix, relative to the filesystem's root.
+        path: &'static str,
+        user: User,
+        role: Role,
+        domain: Domain,
+        range: LevelRange,
+    },
     /// Declares `sid`.
     Sid { sid: Sid },
     /// Labels `sid` with the context `user:role:domain:range`.
@@ -304,6 +327,28 @@ impl Display for CILStatement {
             } => write!(
                 f,
                 "(filecon \"{path}\" {kind} ({user} {role} {domain} {range}))"
+            ),
+            CILStatement::FsUse {
+                behaviour,
+                filesystem,
+                user,
+                role,
+                domain,
+                range,
+            } => write!(
+                f,
+                "(fsuse {behaviour} {filesystem} ({user} {role} {domain} {range}))"
+            ),
+            CILStatement::GenFsCon {
+                filesystem,
+                path,
+                user,
+                role,
+                domain,
+                range,
+            } => write!(
+                f,
+                "(genfscon {filesystem} \"{path}\" ({user} {role} {domain} {range}))"
             ),
             CILStatement::Sid { sid } => write!(f, "(sid {sid})"),
             CILStatement::SidContext {

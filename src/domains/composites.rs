@@ -11,9 +11,6 @@ use crate::{
 };
 
 /// A named set of domains, emitted as a type attribute in CIL.
-///
-/// The domains each one contains are declared in [`CompositeDomain::definition`].
-/// The `Display` impl yields the attribute name exactly as it appears in CIL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum CompositeDomain {
     /// Every process domain.
