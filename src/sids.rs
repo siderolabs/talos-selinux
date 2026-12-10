@@ -15,70 +15,74 @@ use crate::{
 /// An initial SID: a label the kernel uses before, or apart from, the policy's
 /// own labelling rules.
 ///
-/// The context each one is labelled with is declared in [`Sid::definition`].
-/// The kernel numbers initial SIDs by position, so the variants are declared in
-/// the kernel's order: `Ord` follows declaration order, and the `sidorder` is
-/// generated from it. Several are no longer used by the kernel, but every one
-/// must still be declared for the numbering to line up.
-///
-/// The `Display` impl yields the SID name exactly as it appears in CIL.
+/// Some SID numbers are hardcoded by the kernel, and so must be consistent regardless
+/// of enum ordering. This explicit ordering ensures that the sidorder statement in
+/// CIL is instantiated correctly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
+#[repr(u32)]
 pub(crate) enum Sid {
     /// Kernel threads.
-    Kernel,
+    Kernel = 1,
     /// The SELinux security server.
-    Security,
+    Security = 2,
     /// Objects without a valid label.
-    Unlabeled,
+    Unlabeled = 3,
     /// Filesystems.
-    Fs,
+    Fs = 4,
     /// Files without a label of their own.
-    File,
+    File = 5,
     /// Unused.
-    FileLabels,
+    FileLabels = 6,
     /// Userspace processes started before the policy was loaded.
-    Init,
+    Init = 7,
     /// Sockets.
-    AnySocket,
+    AnySocket = 8,
     /// Ports no `portcon` covers.
-    Port,
+    Port = 9,
     /// Network interfaces no `netifcon` covers.
-    Netif,
+    Netif = 10,
     /// The peer of unlabelled network traffic.
-    Netmsg,
+    Netmsg = 11,
     /// Network nodes no `nodecon` covers.
-    Node,
+    Node = 12,
     /// Unused.
-    IgmpPacket,
+    IgmpPacket = 13,
     /// Unused.
-    IcmpSocket,
+    IcmpSocket = 14,
     /// Unused.
-    TcpSocket,
+    TcpSocket = 15,
     /// Unused.
-    SysctlModprobe,
+    SysctlModprobe = 16,
     /// Unused.
-    Sysctl,
+    Sysctl = 17,
     /// Unused.
-    SysctlFs,
+    SysctlFs = 18,
     /// Unused.
-    SysctlKernel,
+    SysctlKernel = 19,
     /// Unused.
-    SysctlNet,
+    SysctlNet = 20,
     /// Unused.
-    SysctlNetUnix,
+    SysctlNetUnix = 21,
     /// Unused.
-    SysctlVm,
+    SysctlVm = 22,
     /// Unused.
-    SysctlDev,
+    SysctlDev = 23,
     /// Unused.
-    Kmod,
+    Kmod = 24,
     /// Unused.
-    Policy,
+    Policy = 25,
     /// Unused.
-    ScmpPacket,
+    ScmpPacket = 26,
     /// `/dev/null`, swapped in for file descriptors a process may not inherit
     /// across exec.
-    Devnull,
+    Devnull = 27,
+}
+
+impl Sid {
+    /// The number the kernel knows this SID by (`SECINITSID_*`).
+    pub(crate) const fn number(self) -> u32 {
+        self as u32
+    }
 }
 
 impl Display for Sid {
@@ -231,5 +235,22 @@ impl PolicyObject for Sid {
                 domain: Domain::Unlabeled,
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// The `sidorder` numbers SIDs by position, so a gap or a repeat in the
+    /// numbers would shift every SID after it.
+    #[test]
+    fn numbers_run_from_one_without_gaps() {
+        let mut numbers: Vec<u32> = Sid::iter().map(Sid::number).collect();
+        numbers.sort();
+
+        assert_eq!(numbers, (1..=numbers.len() as u32).collect::<Vec<_>>());
     }
 }

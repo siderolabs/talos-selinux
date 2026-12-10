@@ -123,10 +123,11 @@ impl CompileCILRules for Policy {
         rules.extend(self.domains.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.filesystems.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.sids.iter().flat_map(CompileCILRules::rules));
-        // The order comes from `Sid`'s declaration order.
-        rules.push(CILStatement::SidOrder {
-            sids: self.sids.iter().map(SidDefinition::sid).collect(),
-        });
+        // The kernel numbers SIDs by their position here, so the order comes
+        // from the numbers `Sid` assigns.
+        let mut sids: Vec<Sid> = self.sids.iter().map(SidDefinition::sid).collect();
+        sids.sort_by_key(|sid| sid.number());
+        rules.push(CILStatement::SidOrder { sids });
         rules.extend(self.booleans.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.system_entities.iter().flat_map(CompileCILRules::rules));
 
