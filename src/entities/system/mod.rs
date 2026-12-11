@@ -26,6 +26,7 @@ mod dashboard;
 mod kernel;
 mod kubelet;
 mod machined;
+mod pod_containerd;
 mod pods;
 mod sandboxd;
 mod selinux;
@@ -49,6 +50,8 @@ pub(crate) enum SystemEntity {
     Udev,
     /// The system containerd.
     SystemContainerd,
+    /// The pod (CRI) containerd.
+    PodCRIContainerd,
     /// apid, trustd, the installer and the debug container.
     SystemContainers,
     /// The CRI containerd, etcd and the Kubernetes control plane files.
@@ -105,6 +108,7 @@ impl PolicyObject for SystemEntity {
             SystemEntity::Machined => machined::Machined.statements(),
             SystemEntity::Udev => udev::Udev.statements(),
             SystemEntity::SystemContainerd => system_containerd::SystemContainerd.statements(),
+            SystemEntity::PodCRIContainerd => pod_containerd::PodCRIContainerd.statements(),
             SystemEntity::SystemContainers => system_containers::SystemContainers.statements(),
             SystemEntity::Cri => cri::Cri.statements(),
             SystemEntity::Kubelet => kubelet::Kubelet.statements(),
