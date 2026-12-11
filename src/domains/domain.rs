@@ -36,9 +36,9 @@ pub(crate) enum Domain {
     /// udevd.
     Udev,
     /// The system containerd, which runs Talos's own system containers.
-    SysContainerd,
+    SystemContainerd,
     /// The CRI containerd, which runs Kubernetes pods.
-    PodContainerd,
+    PodCRIContainerd,
     /// The Talos dashboard on the console.
     Dashboard,
     /// PID 1 of the sandbox namespace, which launches the CRI, kubelet and pods.
@@ -228,8 +228,8 @@ impl Display for Domain {
             Domain::Initramfs => write!(f, "initramfs_t"),
             Domain::Init => write!(f, "init_t"),
             Domain::Udev => write!(f, "udev_t"),
-            Domain::SysContainerd => write!(f, "sys_containerd_t"),
-            Domain::PodContainerd => write!(f, "pod_containerd_t"),
+            Domain::SystemContainerd => write!(f, "sys_containerd_t"),
+            Domain::PodCRIContainerd => write!(f, "pod_containerd_t"),
             Domain::Dashboard => write!(f, "dashboard_t"),
             Domain::Sandboxd => write!(f, "sandboxd_t"),
             Domain::UsermodeHelper => write!(f, "usermode_helper_t"),
@@ -406,13 +406,13 @@ impl PolicyObject for Domain {
                 capabilities: default_capabilities(),
                 files: BTreeSet::new(),
             },
-            Domain::SysContainerd => DomainDefinition {
+            Domain::SystemContainerd => DomainDefinition {
                 domain: self,
                 is_process: true,
                 capabilities: default_capabilities(),
                 files: BTreeSet::new(),
             },
-            Domain::PodContainerd => DomainDefinition {
+            Domain::PodCRIContainerd => DomainDefinition {
                 domain: self,
                 is_process: true,
                 capabilities: default_capabilities(),

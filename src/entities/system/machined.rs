@@ -31,8 +31,8 @@ impl Entity for Machined {
                 (Domain::UdevExec, Domain::Udev),
                 (Domain::InitExec, Domain::Dashboard),
                 (Domain::InitExec, Domain::Sandboxd),
-                (Domain::ContainerdExec, Domain::SysContainerd),
-                (Domain::ContainerdExec, Domain::PodContainerd),
+                (Domain::ContainerdExec, Domain::SystemContainerd),
+                (Domain::ContainerdExec, Domain::PodCRIContainerd),
             ]
             .into_iter()
             .flat_map(|(executable, domain)| {

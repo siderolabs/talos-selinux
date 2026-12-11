@@ -17,7 +17,7 @@ impl Entity for Cri {
         // setexec` also lets containerd start containers in the domain they
         // ask for.
         EntityStatement::exec(
-            Domain::PodContainerd,
+            Domain::PodCRIContainerd,
             Domain::ContainerdState,
             ExecInto::Requested(Domain::Kubelet),
         )

@@ -114,8 +114,8 @@ impl PolicyObject for CompositeDomain {
                 composite: self,
                 domains: HashSet::from([
                     Domain::Udev,
-                    Domain::SysContainerd,
-                    Domain::PodContainerd,
+                    Domain::SystemContainerd,
+                    Domain::PodCRIContainerd,
                     Domain::Dashboard,
                     Domain::Sandboxd,
                     Domain::UsermodeHelper,
@@ -147,7 +147,7 @@ impl PolicyObject for CompositeDomain {
             },
             CompositeDomain::Containerd => CompositeDomainDefinition {
                 composite: self,
-                domains: HashSet::from([Domain::SysContainerd, Domain::PodContainerd]),
+                domains: HashSet::from([Domain::SystemContainerd, Domain::PodCRIContainerd]),
             },
             CompositeDomain::OverlayMounter => CompositeDomainDefinition {
                 composite: self,
@@ -157,7 +157,7 @@ impl PolicyObject for CompositeDomain {
                 composite: self,
                 domains: HashSet::from([
                     Domain::Init,
-                    Domain::PodContainerd,
+                    Domain::PodCRIContainerd,
                     Domain::Kubelet,
                     Domain::PodPrivileged,
                 ]),
