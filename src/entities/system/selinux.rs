@@ -38,7 +38,7 @@ impl Entity for Selinux {
             //
             // Every process may query the policy.
             EntityStatement::allow(
-                CompositeDomain::Any,
+                CompositeDomain::AnyProcessDomain,
                 Domain::Security,
                 [
                     SecurityPermissions::CheckContext,
@@ -54,7 +54,7 @@ impl Entity for Selinux {
             ),
             // Every process may read selinuxfs (subset: file, dir).
             EntityStatement::allow(
-                CompositeDomain::Any,
+                CompositeDomain::AnyProcessDomain,
                 Domain::Selinuxfs,
                 [
                     FilePermissions::GetAttr,
@@ -63,7 +63,7 @@ impl Entity for Selinux {
                 ],
             ),
             EntityStatement::allow(
-                CompositeDomain::Any,
+                CompositeDomain::AnyProcessDomain,
                 Domain::Selinuxfs,
                 [
                     DirPermissions::GetAttr,

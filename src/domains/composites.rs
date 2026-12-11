@@ -14,7 +14,7 @@ use crate::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum CompositeDomain {
     /// Every process domain.
-    Any,
+    AnyProcessDomain,
     /// The kernel, the initramfs, machined and the services machined starts.
     System,
     /// Services started by machined.
@@ -41,7 +41,7 @@ impl CompositeDomain {
 impl Display for CompositeDomain {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            CompositeDomain::Any => write!(f, "any_p"),
+            CompositeDomain::AnyProcessDomain => write!(f, "any_p"),
             CompositeDomain::System => write!(f, "system_p"),
             CompositeDomain::Service => write!(f, "service_p"),
             CompositeDomain::SystemContainer => write!(f, "system_container_p"),
@@ -93,14 +93,10 @@ impl PolicyObject for CompositeDomain {
     /// The domains this composite contains.
     fn definition(self) -> CompositeDomainDefinition {
         match self {
-            CompositeDomain::Any => CompositeDomainDefinition {
+            CompositeDomain::AnyProcessDomain => CompositeDomainDefinition {
                 composite: self,
-                domains: CompositeDomain::System
-                    .definition()
-                    .domains
-                    .into_iter()
-                    .chain(CompositeDomain::SystemContainer.definition().domains)
-                    .chain(CompositeDomain::Pod.definition().domains)
+                domains: Domain::iter()
+                    .filter(|domain| domain.definition().is_process)
                     .collect(),
             },
             CompositeDomain::System => CompositeDomainDefinition {

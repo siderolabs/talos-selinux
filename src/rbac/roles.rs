@@ -77,7 +77,9 @@ impl PolicyObject for Role {
             },
             Role::System => RoleDefinition {
                 role: self,
-                domains: HashSet::from([Source::CompositeDomain(CompositeDomain::Any)]),
+                domains: HashSet::from([Source::CompositeDomain(
+                    CompositeDomain::AnyProcessDomain,
+                )]),
             },
         }
     }

@@ -391,7 +391,7 @@ impl Entity for Udev {
                 // processes created.
                 EntityStatement::allow(
                     Domain::Udev,
-                    Target::CompositeDomain(CompositeDomain::Any),
+                    Target::CompositeDomain(CompositeDomain::AnyProcessDomain),
                     SemPermissions::iter(),
                 ),
                 // TODO: udev.cil also lets udev_rules_t, udev_hwdb_t,
