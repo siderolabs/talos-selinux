@@ -78,15 +78,43 @@ impl EntityStatement {
             source,
             target,
             class: P::CLASS,
-            permissions: P::iter()
-                .filter(|p| permissions.contains(p))
-                .map(|p| p.to_string())
-                .collect(),
+            permissions,
         }
     }
 
-    /// A rule that labels objects of `class` that `source` creates from objects
-    /// of `target` with the type of `result`.
+    /// The allow rules granting `source` the permissions of `composite` on
+    /// objects of `target`: one rule for each class the composite spans, in
+    /// the order the classes are defined.
+    pub(crate) fn allow_composite(
+        source: impl Into<Source>,
+        target: impl Into<Target>,
+        composite: CompositePermission,
+    ) -> Vec<EntityStatement> {
+        let source = source.into();
+        let target = target.into();
+
+        let mut by_class: BTreeMap<ObjectClass, BTreeSet<Permission>> = BTreeMap::new();
+        for permission in composite.definition().permissions() {
+            by_class
+                .entry(permission.class())
+                .or_default()
+                .insert(*permission);
+        }
+
+        by_class
+            .into_iter()
+            .map(|(class, permissions)| EntityStatement::Allow {
+                source,
+                target,
+                class,
+                permissions,
+            })
+            .collect()
+    }
+
+    /// A rule to tell linux what the labels of new objects/processes should be.
+    /// This is done by telling that labels objects of `class` that `source`
+    /// creates from objects of `target` with the type of `result`.
     ///
     /// For the `process` class, `target` is the executable and `result` the
     /// domain the new process runs in. For the file classes, `target` is the
