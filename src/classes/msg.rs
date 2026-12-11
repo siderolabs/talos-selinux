@@ -7,7 +7,9 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `msg` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum MsgPermissions {
+    /// Enqueue a message on a System V message queue (`msgsnd(2)`).
     Send,
+    /// Dequeue a message from a System V message queue (`msgrcv(2)`).
     Receive,
 }
 

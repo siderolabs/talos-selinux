@@ -7,9 +7,14 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `io_uring` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IoUringPermissions {
+    /// Run io_uring requests with another task's registered credentials (personality); the
+    /// target is the domain of those credentials.
     OverrideCreds,
+    /// Create an io_uring with a kernel submission-queue polling thread (`IORING_SETUP_SQPOLL`).
     SqPoll,
+    /// Issue passthrough commands to a file (`IORING_OP_URING_CMD`); the target is the file's type.
     Cmd,
+    /// Use io_uring at all (`io_uring_setup(2)`).
     Allowed,
 }
 

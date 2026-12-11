@@ -7,6 +7,7 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `memprotect` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum MemprotectPermissions {
+    /// Map memory below `vm.mmap_min_addr`, e.g. page zero.
     MmapZero,
 }
 

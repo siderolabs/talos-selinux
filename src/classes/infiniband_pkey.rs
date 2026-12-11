@@ -7,6 +7,7 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `infiniband_pkey` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum InfinibandPkeyPermissions {
+    /// Use an InfiniBand partition key (pkey) on a subnet.
     Access,
 }
 

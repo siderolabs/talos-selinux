@@ -7,12 +7,19 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `bpf` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum BpfPermissions {
+    /// Create a BPF map (`bpf(2)` with `BPF_MAP_CREATE`).
     MapCreate,
+    /// Read from a BPF map, including obtaining a readable fd for it.
     MapRead,
+    /// Write to a BPF map, including obtaining a writable fd for it.
     MapWrite,
+    /// Load a BPF program (`bpf(2)` with `BPF_PROG_LOAD`).
     ProgLoad,
+    /// Run or attach a BPF program, including obtaining an fd for it.
     ProgRun,
+    /// Create a BPF map through a delegated BPF token.
     MapCreateAs,
+    /// Load a BPF program through a delegated BPF token.
     ProgLoadAs,
 }
 

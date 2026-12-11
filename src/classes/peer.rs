@@ -7,6 +7,8 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `peer` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PeerPermissions {
+    /// Receive packets from a labeled peer (NetLabel or labeled IPsec); the target is the
+    /// peer's label.
     Recv,
 }
 

@@ -7,9 +7,13 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `association` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum AssociationPermissions {
+    /// Send packets over a labeled IPsec security association; the target is the SA's type.
     SendTo,
+    /// Receive packets over a labeled IPsec security association; the target is the SA's type.
     RecvFrom,
+    /// Create an IPsec security association with this label (XFRM state with a security context).
     SetContext,
+    /// Match a labeled IPsec security association against an IPsec policy (SPD) rule.
     PolMatch,
 }
 

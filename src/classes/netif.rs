@@ -7,7 +7,11 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `netif` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetifPermissions {
+    /// Receive packets on this network interface; the source is the packet's peer label
+    /// (labeled networking only).
     Ingress,
+    /// Send packets out of this network interface; the source is the packet's peer label
+    /// (labeled networking only).
     Egress,
 }
 

@@ -7,7 +7,11 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `process2` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Process2Permissions {
+    /// Transition to a new domain on `execve(2)` even though `no_new_privs` is set; the target is
+    /// the new domain.
     NnpTransition,
+    /// Transition to a new domain on `execve(2)` of a file on a `nosuid` mount; the target is
+    /// the new domain.
     NoSuidTransition,
 }
 

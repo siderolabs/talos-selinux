@@ -7,18 +7,31 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `security` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SecurityPermissions {
+    /// Ask the kernel for an access decision via `/sys/fs/selinux/access` (`security_compute_av(3)`).
     ComputeAv,
+    /// Compute a new object's context via `/sys/fs/selinux/create` (`security_compute_create(3)`).
     ComputeCreate,
+    /// Compute a polyinstantiation member context via `/sys/fs/selinux/member`.
     ComputeMember,
+    /// Check that a context is valid via `/sys/fs/selinux/context` (`security_check_context(3)`).
     CheckContext,
+    /// Load a new SELinux policy via `/sys/fs/selinux/load`.
     LoadPolicy,
+    /// Compute a relabel context via `/sys/fs/selinux/relabel` (`security_compute_relabel(3)`).
     ComputeRelabel,
+    /// Compute the contexts a user can reach via `/sys/fs/selinux/user` (deprecated).
     ComputeUser,
+    /// Switch between enforcing and permissive mode via `/sys/fs/selinux/enforce`.
     SetEnforce,
+    /// Commit pending boolean changes via `/sys/fs/selinux/commit_pending_bools`.
     SetBool,
+    /// Change AVC tuning parameters via `/sys/fs/selinux/avc/cache_threshold`.
     SetSecParam,
+    /// Change the `checkreqprot` setting via `/sys/fs/selinux/checkreqprot`.
     SetCheckReqProt,
+    /// Read the loaded policy via `/sys/fs/selinux/policy`.
     ReadPolicy,
+    /// Check a relabel against `validatetrans` constraints via `/sys/fs/selinux/validatetrans`.
     ValidateTrans,
 }
 

@@ -7,7 +7,11 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `node` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NodePermissions {
+    /// Receive packets from this node (network address); the source is the packet's peer
+    /// label (labeled networking only).
     RecvFrom,
+    /// Send packets to this node (network address); the source is the packet's peer label
+    /// (labeled networking only).
     SendTo,
 }
 

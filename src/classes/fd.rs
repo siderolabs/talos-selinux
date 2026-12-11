@@ -7,6 +7,8 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `fd` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum FdPermissions {
+    /// Use a file descriptor opened by another domain, e.g. inherited across `execve(2)` or
+    /// received via `SCM_RIGHTS`; the target is the domain that opened it.
     Use,
 }
 

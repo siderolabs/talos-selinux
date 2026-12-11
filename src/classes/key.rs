@@ -7,12 +7,19 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `key` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum KeyPermissions {
+    /// View a key's attributes, e.g. type and description (`keyctl describe`, `/proc/keys`).
     View,
+    /// Read a key's payload or list a keyring's contents (`keyctl read`).
     Read,
+    /// Update or instantiate a key's payload, or add to/clear a keyring (`keyctl update`).
     Write,
+    /// Find the key in a keyring search, or search a keyring (`request_key(2)`, `keyctl search`).
     Search,
+    /// Link the key into a keyring (`keyctl link`).
     Link,
+    /// Change a key's ownership, permissions or timeout (`keyctl chown`, `setperm`, `timeout`).
     SetAttr,
+    /// Create a key (`add_key(2)`); the target is the new key's context.
     Create,
 }
 

@@ -7,16 +7,27 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `system` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SystemPermissions {
+    /// Read system-wide System V IPC information (`IPC_INFO`, `MSG_INFO`, `SEM_INFO`, `SHM_INFO`).
     IpcInfo,
+    /// Read the kernel log buffer (`syslog(2)` read actions, `dmesg`).
     SyslogRead,
+    /// Clear the kernel log buffer (`syslog(2)` clear actions).
     SyslogMod,
+    /// Change console logging: turn it on or off and set its level (`syslog(2)` console actions).
     SyslogConsole,
+    /// Ask the kernel to load a module on demand (`request_module()`).
     ModuleRequest,
+    /// Load a kernel module (`init_module(2)`, `finit_module(2)`); the target is the module file's type.
     ModuleLoad,
+    /// Load firmware; the target is the firmware file's type.
     FirmwareLoad,
+    /// Load a kexec kernel image (`kexec_file_load(2)`); the target is the image file's type.
     KexecImageLoad,
+    /// Load a kexec initramfs (`kexec_file_load(2)`); the target is the initramfs file's type.
     KexecInitramfsLoad,
+    /// Load an IMA policy from a file; the target is the policy file's type.
     PolicyLoad,
+    /// Load an X.509 certificate file into a kernel keyring; the target is the certificate file's type.
     X509CertificateLoad,
 }
 

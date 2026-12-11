@@ -7,9 +7,13 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `binder` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum BinderPermissions {
+    /// Make a binder transaction on behalf of another process; the target is the impersonated process.
     Impersonate,
+    /// Send a binder transaction (call) to the target process.
     Call,
+    /// Become the binder context manager, e.g. `servicemanager` (`BINDER_SET_CONTEXT_MGR`).
     SetContextMgr,
+    /// Pass a binder reference to the target process.
     Transfer,
 }
 

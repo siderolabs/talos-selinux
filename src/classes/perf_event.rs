@@ -7,11 +7,17 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `perf_event` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PerfEventPermissions {
+    /// Open a perf event (`perf_event_open(2)`).
     Open,
+    /// Monitor all processes on a CPU (CPU-wide events).
     Cpu,
+    /// Monitor kernel activity when `perf_event_paranoid` would otherwise forbid it.
     Kernel,
+    /// Use tracepoint events and read their raw data.
     Tracepoint,
+    /// Read a perf event's counters or samples.
     Read,
+    /// Change a perf event, e.g. `ioctl(2)` with `PERF_EVENT_IOC_SET_FILTER`.
     Write,
 }
 

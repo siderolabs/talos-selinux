@@ -7,7 +7,9 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `kernel_service` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum KernelServicePermissions {
+    /// Let a kernel service act with the target context as its credentials override.
     UseAsOverride,
+    /// Let a kernel service create files with the target context, e.g. `cachefiles`.
     CreateFilesAs,
 }
 

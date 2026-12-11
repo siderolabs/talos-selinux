@@ -7,10 +7,15 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `packet` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PacketPermissions {
+    /// Send a packet; the target is the packet's SECMARK type.
     Send,
+    /// Receive a packet; the target is the packet's SECMARK type.
     Recv,
+    /// Label packets with this type through a SECMARK rule (iptables/nftables).
     RelabelTo,
+    /// Accept a packet that is being forwarded through this host; the target is its SECMARK type.
     ForwardIn,
+    /// Send out a packet that is being forwarded through this host; the target is its SECMARK type.
     ForwardOut,
 }
 

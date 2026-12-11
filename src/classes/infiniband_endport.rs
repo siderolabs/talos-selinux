@@ -7,6 +7,7 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `infiniband_endport` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum InfinibandEndportPermissions {
+    /// Send subnet management packets on an InfiniBand end port (access to the SMI queue pair).
     ManageSubnet,
 }
 

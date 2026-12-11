@@ -7,15 +7,25 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `filesystem` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum FilesystemPermissions {
+    /// Mount the filesystem (`mount(2)`).
     Mount,
+    /// Change the filesystem's mount options (`mount(2)` with `MS_REMOUNT`).
     Remount,
+    /// Unmount the filesystem (`umount(2)`).
     Unmount,
+    /// Read filesystem statistics (`statfs(2)`).
     GetAttr,
+    /// Change the filesystem's label away from this type, e.g. with the `context=` mount option.
     RelabelFrom,
+    /// Change the filesystem's label to this type, e.g. with the `context=` mount option.
     RelabelTo,
+    /// Create files of the source type on a filesystem of the target type.
     Associate,
+    /// Change disk quotas (`quotactl(2)`).
     QuotaMod,
+    /// Read disk quotas (`quotactl(2)`).
     QuotaGet,
+    /// Watch the whole filesystem for events (fanotify `FAN_MARK_FILESYSTEM`).
     Watch,
 }
 

@@ -7,6 +7,7 @@ use crate::classes::{ObjectClass, PermissionSet};
 /// Permissions of the `user_namespace` object class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum UserNamespacePermissions {
+    /// Create a user namespace (`unshare(2)` or `clone(2)` with `CLONE_NEWUSER`).
     Create,
 }
 
