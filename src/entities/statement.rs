@@ -1,15 +1,13 @@
 //! The statements an entity may contribute to the policy.
 
-use std::collections::HashSet;
-
-use strum::IntoEnumIterator;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
     booleans::Boolean,
     cil::{CILStatement, CompileCILRules, Source, Target},
     classes::{
-        ObjectClass, PermissionSet, composites::CompositePermission, file::FilePermissions,
-        process::ProcessPermissions,
+        ObjectClass, Permission, PermissionSet, composites::CompositePermission,
+        file::FilePermissions, process::ProcessPermissions,
     },
     domains::domain::Domain,
     object::PolicyObject,
@@ -38,9 +36,8 @@ pub(crate) enum EntityStatement {
         source: Source,
         target: Target,
         class: ObjectClass,
-        /// Permission names, as they appear in CIL, in the order the class
-        /// defines them.
-        permissions: Vec<String>,
+        /// Permissions of `class`.
+        permissions: BTreeSet<Permission>,
     },
     /// Labels objects of `class` that `source` creates from objects of `target`
     /// with the type of `result`.
@@ -70,7 +67,7 @@ impl EntityStatement {
     ) -> EntityStatement {
         let source = source.into();
         let target = target.into();
-        let permissions: HashSet<P> = permissions.into_iter().collect();
+        let permissions: BTreeSet<Permission> = permissions.into_iter().map(Into::into).collect();
         assert!(
             !permissions.is_empty(),
             "allow {source} {target} ({}) grants no permissions",

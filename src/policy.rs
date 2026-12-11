@@ -93,7 +93,7 @@ impl CompileCILRules for Policy {
         // kernel's classmap. The order is `ObjectClass`'s declaration order.
         rules.extend(ObjectClass::iter().map(|class| CILStatement::Class {
             class,
-            permissions: class.permissions(),
+            permissions: class.into(),
         }));
         rules.push(CILStatement::ClassOrder {
             classes: ObjectClass::iter().collect(),

@@ -1,13 +1,13 @@
 //! Composite permissions: named sets of permissions spanning several classes,
 //! like CIL classmaps.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::BTreeSet;
 
 use strum::{EnumIter, IntoEnumIterator};
 
 use crate::{
     classes::{
-        ObjectClass, PermissionSet, blk_file::BlkFilePermissions, chr_file::ChrFilePermissions,
+        Permission, blk_file::BlkFilePermissions, chr_file::ChrFilePermissions,
         dir::DirPermissions, fifo_file::FifoFilePermissions, file::FilePermissions,
         filesystem::FilesystemPermissions, lnk_file::LnkFilePermissions,
         process::ProcessPermissions, sock_file::SockFilePermissions,
@@ -36,13 +36,12 @@ pub(crate) enum CompositePermission {
     ProcessSignal,
 }
 
-/// The permissions a composite permission grants, by class.
+/// The permissions a composite permission grants.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CompositePermissionDefinition {
     composite: CompositePermission,
-    /// Permission names, as they appear in CIL, in the order each class defines
-    /// them.
-    permissions: HashMap<ObjectClass, Vec<String>>,
+    /// The permissions granted, of any class.
+    permissions: BTreeSet<Permission>,
 }
 
 impl CompositePermissionDefinition {
@@ -50,30 +49,23 @@ impl CompositePermissionDefinition {
     fn new(composite: CompositePermission) -> CompositePermissionDefinition {
         CompositePermissionDefinition {
             composite,
-            permissions: HashMap::new(),
+            permissions: BTreeSet::new(),
         }
     }
 
-    /// Adds `permissions` to this composite, under their own class, alongside
-    /// any already granted there.
-    fn grant<P: PermissionSet>(
+    /// Adds `permissions` to the ones this composite grants.
+    fn grant(
         mut self,
-        permissions: impl IntoIterator<Item = P>,
+        permissions: impl IntoIterator<Item = impl Into<Permission>>,
     ) -> CompositePermissionDefinition {
-        let mut granted: HashSet<P> = permissions.into_iter().collect();
-        let existing = self.permissions.entry(P::CLASS).or_default();
-        granted.extend(P::iter().filter(|p| existing.contains(&p.to_string())));
-
-        *existing = P::iter()
-            .filter(|p| granted.contains(p))
-            .map(|p| p.to_string())
-            .collect();
-
+        self.permissions
+            .extend(permissions.into_iter().map(Into::into));
         self
     }
 
-    /// The permissions this composite grants, by class.
-    pub(crate) fn permissions(&self) -> &HashMap<ObjectClass, Vec<String>> {
+    /// The permissions this composite grants, ordered by class, then in the
+    /// order each class defines them.
+    pub(crate) fn permissions(&self) -> &BTreeSet<Permission> {
         &self.permissions
     }
 }

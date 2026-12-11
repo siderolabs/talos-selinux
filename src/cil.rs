@@ -1,8 +1,11 @@
-use std::{collections::HashSet, fmt::Display};
+use std::{
+    collections::{BTreeSet, HashSet},
+    fmt::Display,
+};
 
 use crate::{
     booleans::Boolean,
-    classes::{ObjectClass, PermissionSet},
+    classes::{ObjectClass, Permission, PermissionSet},
     domains::{composites::CompositeDomain, domain::Domain},
     features::files::FileKind,
     filesystems::{Filesystem, FsUse},
@@ -111,8 +114,8 @@ pub(crate) enum CILStatement {
     /// Declares `class` with its `permissions`.
     Class {
         class: ObjectClass,
-        /// Permission names, as they appear in CIL.
-        permissions: Vec<String>,
+        /// The permissions of `class`, in the order the class defines them.
+        permissions: Vec<Permission>,
     },
     /// Numbers `classes` by position.
     ClassOrder { classes: Vec<ObjectClass> },
@@ -121,8 +124,8 @@ pub(crate) enum CILStatement {
         source: Source,
         target: Target,
         class: ObjectClass,
-        /// Permission names, as they appear in CIL.
-        permissions: Vec<String>,
+        /// Permissions of `class`.
+        permissions: BTreeSet<Permission>,
     },
     /// Labels objects of `class` that `source` creates from objects of `target`
     /// with the type of `result`. For the `process` class, `target` is the
@@ -228,8 +231,7 @@ pub(crate) enum CILStatement {
 }
 
 impl CILStatement {
-    /// An allow rule granting `permissions` on their own class, listed in the
-    /// order the class defines them.
+    /// An allow rule granting `permissions` on their own class.
     ///
     /// Returns `None` when `permissions` is empty.
     pub(crate) fn allow<P: PermissionSet>(
@@ -245,19 +247,25 @@ impl CILStatement {
             source: source.into(),
             target,
             class: P::CLASS,
-            permissions: P::iter()
-                .filter(|p| permissions.contains(p))
-                .map(|p| p.to_string())
-                .collect(),
+            permissions: permissions.iter().copied().map(Into::into).collect(),
         })
     }
+}
+
+/// The CIL names of `permissions`, space separated, in iteration order.
+fn names<'a>(permissions: impl IntoIterator<Item = &'a Permission>) -> String {
+    permissions
+        .into_iter()
+        .map(|permission| permission.to_string())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 impl Display for CILStatement {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CILStatement::Class { class, permissions } => {
-                write!(f, "(class {class} ({}))", permissions.join(" "))
+                write!(f, "(class {class} ({}))", names(permissions))
             }
             CILStatement::ClassOrder { classes } => write!(
                 f,
@@ -276,7 +284,7 @@ impl Display for CILStatement {
             } => write!(
                 f,
                 "(allow {source} {target} ({class} ({})))",
-                permissions.join(" ")
+                names(permissions)
             ),
             CILStatement::TypeTransition {
                 source,
