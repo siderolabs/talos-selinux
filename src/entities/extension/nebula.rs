@@ -1,12 +1,12 @@
 //! nebula, from the `nebula` extension.
 
-use crate::entities::{Entity, statement::EntityStatement};
+use crate::entities::{Entity, statement::EntityStatement as ES};
 
 /// nebula, from the `nebula` extension.
 pub(super) struct Nebula;
 
 impl Entity for Nebula {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         vec![]
     }
 }

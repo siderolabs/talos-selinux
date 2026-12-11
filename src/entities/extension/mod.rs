@@ -6,7 +6,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, statement::EntityStatement},
+    entities::{Entity, statement::EntityStatement as ES},
     object::PolicyObject,
 };
 
@@ -112,7 +112,7 @@ pub(crate) enum ExtensionEntity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExtensionEntityDefinition {
     entity: ExtensionEntity,
-    statements: Vec<EntityStatement>,
+    statements: Vec<ES>,
 }
 
 impl ExtensionEntityDefinition {

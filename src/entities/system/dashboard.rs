@@ -7,17 +7,17 @@ use crate::{
         unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::domain::Domain,
-    entities::{Entity, statement::EntityStatement},
+    entities::{Entity, statement::EntityStatement as ES},
 };
 
 /// The console dashboard.
 pub(super) struct Dashboard;
 
 impl Entity for Dashboard {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         vec![
             // The TTY (subset: chr_file, dir).
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Dashboard,
                 Domain::Device,
                 [
@@ -28,7 +28,7 @@ impl Entity for Dashboard {
                     ChrFilePermissions::Write,
                 ],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Dashboard,
                 Domain::Device,
                 [
@@ -39,7 +39,7 @@ impl Entity for Dashboard {
                 ],
             ),
             // The machine ID and similar (subset: file, dir, lnk_file).
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Dashboard,
                 Domain::Etc,
                 [
@@ -48,7 +48,7 @@ impl Entity for Dashboard {
                     FilePermissions::Read,
                 ],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Dashboard,
                 Domain::Etc,
                 [
@@ -58,19 +58,19 @@ impl Entity for Dashboard {
                     DirPermissions::Search,
                 ],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Dashboard,
                 Domain::Etc,
                 [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
             ),
             // Talk to machined: write the socket file (subset: sock_file)...
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Dashboard,
                 Domain::MachineSocket,
                 [SockFilePermissions::GetAttr, SockFilePermissions::Write],
             ),
             // ...and connect to the domain listening on it.
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Dashboard,
                 Domain::Init,
                 [UnixStreamSocketPermissions::ConnectTo],

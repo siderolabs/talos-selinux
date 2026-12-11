@@ -4,14 +4,14 @@
 use crate::{
     classes::permissions::chr_file::ChrFilePermissions,
     domains::domain::Domain,
-    entities::{Entity, statement::EntityStatement},
+    entities::{Entity, statement::EntityStatement as ES},
 };
 
 /// Access to the AWS Neuron device nodes.
 pub(super) struct Neuron;
 
 impl Entity for Neuron {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         // The Neuron runtime maps device memory into the process.
         super::device_access(
             Domain::NeuronDevice,

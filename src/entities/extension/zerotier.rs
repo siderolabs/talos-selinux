@@ -1,12 +1,12 @@
 //! zerotier-one, from the `zerotier` extension.
 
-use crate::entities::{Entity, statement::EntityStatement};
+use crate::entities::{Entity, statement::EntityStatement as ES};
 
 /// zerotier-one, from the `zerotier` extension.
 pub(super) struct Zerotier;
 
 impl Entity for Zerotier {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         vec![]
     }
 }

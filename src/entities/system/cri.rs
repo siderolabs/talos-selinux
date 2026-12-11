@@ -4,7 +4,7 @@ use crate::{
     domains::domain::Domain,
     entities::{
         Entity,
-        statement::{EntityStatement, ExecInto},
+        statement::{EntityStatement as ES, ExecInto},
     },
 };
 
@@ -12,11 +12,11 @@ use crate::{
 pub(super) struct Cri;
 
 impl Entity for Cri {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         // Start the kubelet, from the files of its image. Its `process
         // setexec` also lets containerd start containers in the domain they
         // ask for.
-        EntityStatement::exec(
+        ES::exec(
             Domain::PodCRIContainerd,
             Domain::ContainerdState,
             ExecInto::Requested(Domain::Kubelet),

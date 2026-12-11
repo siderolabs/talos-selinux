@@ -6,7 +6,7 @@
 //!
 //! Every service lays its statements out in the same order:
 //!
-//! 1. **Execution**: what it runs, with [`exec`](EntityStatement::exec).
+//! 1. **Execution**: what it runs, with [`exec`](ES::exec).
 //!    First the binaries it runs in its own domain, then the domains it
 //!    starts, each followed by what it needs on that process (`process`
 //!    control, `nosuid_transition`). A transition is declared by the service
@@ -17,7 +17,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, statement::EntityStatement},
+    entities::{Entity, statement::EntityStatement as ES},
     object::PolicyObject,
 };
 
@@ -78,7 +78,7 @@ pub(crate) enum SystemEntity {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SystemEntityDefinition {
     entity: SystemEntity,
-    statements: Vec<EntityStatement>,
+    statements: Vec<ES>,
 }
 
 impl SystemEntityDefinition {

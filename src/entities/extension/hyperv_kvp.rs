@@ -1,12 +1,12 @@
 //! hv_kvp_daemon, from the `hyperv-guest-agent` extension.
 
-use crate::entities::{Entity, statement::EntityStatement};
+use crate::entities::{Entity, statement::EntityStatement as ES};
 
 /// hv_kvp_daemon, from the `hyperv-guest-agent` extension.
 pub(super) struct HypervKvp;
 
 impl Entity for HypervKvp {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         vec![]
     }
 }

@@ -5,18 +5,18 @@ use crate::{
         dir::DirPermissions, file::FilePermissions, security::SecurityPermissions,
     },
     domains::{composites::CompositeDomain, domain::Domain},
-    entities::{Entity, statement::EntityStatement},
+    entities::{Entity, statement::EntityStatement as ES},
 };
 
 /// Access to the SELinux policy itself.
 pub(super) struct Selinux;
 
 impl Entity for Selinux {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         vec![
             // The initramfs init and machined set booleans and policy
             // parameters.
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Initramfs,
                 Domain::Security,
                 [
@@ -24,7 +24,7 @@ impl Entity for Selinux {
                     SecurityPermissions::SetSecParam,
                 ],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 Domain::Init,
                 Domain::Security,
                 [
@@ -37,7 +37,7 @@ impl Entity for Selinux {
             // initramfs init and mustn't be modified.
             //
             // Every process may query the policy.
-            EntityStatement::allow(
+            ES::allow(
                 CompositeDomain::AnyProcessDomain,
                 Domain::Security,
                 [
@@ -53,7 +53,7 @@ impl Entity for Selinux {
                 ],
             ),
             // Every process may read selinuxfs (subset: file, dir).
-            EntityStatement::allow(
+            ES::allow(
                 CompositeDomain::AnyProcessDomain,
                 Domain::Selinuxfs,
                 [
@@ -62,7 +62,7 @@ impl Entity for Selinux {
                     FilePermissions::Read,
                 ],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 CompositeDomain::AnyProcessDomain,
                 Domain::Selinuxfs,
                 [

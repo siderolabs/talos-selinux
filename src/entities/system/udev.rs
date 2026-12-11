@@ -17,7 +17,7 @@ use crate::{
     domains::{composites::CompositeDomain, domain::Domain},
     entities::{
         Entity,
-        statement::{EntityStatement, ExecInto},
+        statement::{EntityStatement as ES, ExecInto},
     },
 };
 
@@ -25,29 +25,29 @@ use crate::{
 pub(super) struct Udev;
 
 impl Entity for Udev {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         [
             // Run udevadm, modprobe, dmsetup and other host binaries in
             // udev_t. machined starts udevd, and the kernel and machined
             // start modprobe, in udev_t.
-            EntityStatement::exec(Domain::Udev, Domain::UdevExec, ExecInto::Own),
-            EntityStatement::exec(Domain::Udev, Domain::ModprobeExec, ExecInto::Own),
-            EntityStatement::exec(Domain::Udev, Domain::BinExec, ExecInto::Own),
+            ES::exec(Domain::Udev, Domain::UdevExec, ExecInto::Own),
+            ES::exec(Domain::Udev, Domain::ModprobeExec, ExecInto::Own),
+            ES::exec(Domain::Udev, Domain::BinExec, ExecInto::Own),
             vec![
                 // Use the file descriptors the kernel hands modprobe.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Kernel),
                     [FdPermissions::Use],
                 ),
                 // ioctl on libraries (subset: file).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Lib),
                     [FilePermissions::Ioctl],
                 ),
                 // Read the modules (subset: file, dir).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Module),
                     [
@@ -57,7 +57,7 @@ impl Entity for Udev {
                         FilePermissions::Read,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Module),
                     [
@@ -68,7 +68,7 @@ impl Entity for Udev {
                     ],
                 ),
                 // Load the modules, and request them.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Module),
                     [
@@ -77,20 +77,20 @@ impl Entity for Udev {
                     ],
                 ),
                 // CAP_SYS_MODULE, in the initial user namespace...
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::SelfDomain,
                     [CapabilityPermissions::SysModule],
                 ),
                 // ...and in any other.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::SelfDomain,
                     [CapUsernsPermissions::SysModule],
                 ),
                 // Loading a module from memory rather than a file, and
                 // requesting one, are checked against the kernel's label.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Kernel),
                     [
@@ -99,7 +99,7 @@ impl Entity for Udev {
                     ],
                 ),
                 // Read the rules files (subset: file, dir).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::UdevRules),
                     [
@@ -110,7 +110,7 @@ impl Entity for Udev {
                         FilePermissions::Read,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::UdevRules),
                     [
@@ -122,7 +122,7 @@ impl Entity for Udev {
                     ],
                 ),
                 // Rules can set module parameters (subset: file, dir).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::SysModule),
                     [
@@ -132,7 +132,7 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::SysModule),
                     [
@@ -144,12 +144,12 @@ impl Entity for Udev {
                 ),
                 // Relabel device nodes away from the generic device_t
                 // (subset: chr_file, blk_file).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Device),
                     [ChrFilePermissions::RelabelFrom],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Device),
                     [BlkFilePermissions::RelabelFrom],
@@ -159,37 +159,32 @@ impl Entity for Udev {
                 // types, needs the device_f file attribute.
                 //
                 // What udev creates in /run is udev_run_t.
-                EntityStatement::type_transition(
+                ES::type_transition(
                     Domain::Udev,
                     Domain::Run,
                     ObjectClass::File,
                     Domain::UdevRun,
                 ),
-                EntityStatement::type_transition(
-                    Domain::Udev,
-                    Domain::Run,
-                    ObjectClass::Dir,
-                    Domain::UdevRun,
-                ),
-                EntityStatement::type_transition(
+                ES::type_transition(Domain::Udev, Domain::Run, ObjectClass::Dir, Domain::UdevRun),
+                ES::type_transition(
                     Domain::Udev,
                     Domain::Run,
                     ObjectClass::LnkFile,
                     Domain::UdevRun,
                 ),
-                EntityStatement::type_transition(
+                ES::type_transition(
                     Domain::Udev,
                     Domain::Run,
                     ObjectClass::ChrFile,
                     Domain::UdevRun,
                 ),
-                EntityStatement::type_transition(
+                ES::type_transition(
                     Domain::Udev,
                     Domain::Run,
                     ObjectClass::BlkFile,
                     Domain::UdevRun,
                 ),
-                EntityStatement::type_transition(
+                ES::type_transition(
                     Domain::Udev,
                     Domain::Run,
                     ObjectClass::FifoFile,
@@ -201,13 +196,13 @@ impl Entity for Udev {
                 // udev_socket_t.
                 //
                 // Add entries to /run, before they transition to udev_run_t.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Run),
                     [DirPermissions::AddName, DirPermissions::Write],
                 ),
                 // Manage the runtime files (subset: file, dir, lnk_file).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::UdevRun),
                     [
@@ -221,7 +216,7 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::UdevRun),
                     [
@@ -235,7 +230,7 @@ impl Entity for Udev {
                         DirPermissions::Write,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::UdevRun),
                     [
@@ -246,7 +241,7 @@ impl Entity for Udev {
                     ],
                 ),
                 // Manage the control socket (subset: sock_file).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::UdevSocket),
                     [
@@ -264,7 +259,7 @@ impl Entity for Udev {
                 //
                 // mdadm manages /run/mdadm, and the map, lock and temporary
                 // files in it.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::MdadmRun),
                     [
@@ -278,7 +273,7 @@ impl Entity for Udev {
                         DirPermissions::RemoveName,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::MdadmRun),
                     [
@@ -294,7 +289,7 @@ impl Entity for Udev {
                 ),
                 // Manage device properties from rules (subset: file, dir,
                 // lnk_file).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Sysfs),
                     [
@@ -304,7 +299,7 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Sysfs),
                     [
@@ -314,14 +309,14 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Sysfs),
                     [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
                 ),
                 // Detect containers through machined's /proc/1 entries
                 // (subset: file, dir, lnk_file).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Init),
                     [
@@ -331,7 +326,7 @@ impl Entity for Udev {
                         FilePermissions::Read,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Init),
                     [
@@ -341,14 +336,14 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Init),
                     [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
                 ),
                 // Manage the cgroups of the commands udev runs (subset: file,
                 // dir).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Cgroup),
                     [
@@ -359,7 +354,7 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Cgroup),
                     [
@@ -376,20 +371,20 @@ impl Entity for Udev {
                     ],
                 ),
                 // Search the kernel's keyrings.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Kernel),
                     [KeyPermissions::Search],
                 ),
                 // dmsetup reads the system's IPC limits.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::Domain(Domain::Kernel),
                     [SystemPermissions::IpcInfo],
                 ),
                 // dmsetup synchronises over semaphores, including ones other
                 // processes created.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Udev,
                     Target::CompositeDomain(CompositeDomain::AnyProcessDomain),
                     SemPermissions::iter(),

@@ -14,7 +14,7 @@ use crate::{
     domains::{composites::CompositeDomain, domain::Domain},
     entities::{
         Entity,
-        statement::{EntityStatement, ExecInto},
+        statement::{EntityStatement as ES, ExecInto},
     },
 };
 
@@ -22,11 +22,11 @@ use crate::{
 pub(super) struct Machined;
 
 impl Entity for Machined {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         [
             // Run udevadm and host binaries in machined's own domain.
-            EntityStatement::exec(Domain::Init, Domain::UdevExec, ExecInto::Own),
-            EntityStatement::exec(Domain::Init, Domain::BinExec, ExecInto::Own),
+            ES::exec(Domain::Init, Domain::UdevExec, ExecInto::Own),
+            ES::exec(Domain::Init, Domain::BinExec, ExecInto::Own),
             // Start the services, each in the domain machined asks for.
             // Several of them share an executable, and machined runs udevadm
             // in its own domain, so no type transition can pick the domain.
@@ -39,25 +39,25 @@ impl Entity for Machined {
             ]
             .into_iter()
             .flat_map(|(executable, domain)| {
-                EntityStatement::exec(Domain::Init, executable, ExecInto::Requested(domain))
+                ES::exec(Domain::Init, executable, ExecInto::Requested(domain))
             })
             .collect(),
             // Run modprobe to load modules. That modprobe runs in udev_t,
             // which has the module permissions.
-            EntityStatement::exec(
+            ES::exec(
                 Domain::Init,
                 Domain::ModprobeExec,
                 ExecInto::Auto(Domain::Udev),
             ),
             vec![
                 // Full control of udevd and that modprobe.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Init,
                     Target::Domain(Domain::Udev),
                     ProcessPermissions::iter(),
                 ),
                 // udevadm talks to udevd over its control socket.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Init,
                     Target::Domain(Domain::Udev),
                     [UnixStreamSocketPermissions::ConnectTo],
@@ -68,7 +68,7 @@ impl Entity for Machined {
                 //
                 // mdmonitor manages /run/mdadm, and the map, lock and
                 // temporary files in it.
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Init,
                     Target::Domain(Domain::MdadmRun),
                     [
@@ -82,7 +82,7 @@ impl Entity for Machined {
                         DirPermissions::RemoveName,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Init,
                     Target::Domain(Domain::MdadmRun),
                     [
@@ -102,7 +102,7 @@ impl Entity for Machined {
                 //
                 // Mount the /etc/kubernetes tmpfs with the k8s_conf_t label,
                 // and unmount it (subset: filesystem).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Init,
                     Target::Domain(Domain::K8sConf),
                     [
@@ -114,7 +114,7 @@ impl Entity for Machined {
                 ),
                 // Write the kubelet's configuration, PKI and static pod
                 // manifests under /etc/kubernetes (subset: dir, file).
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Init,
                     Target::Domain(Domain::K8sConf),
                     [
@@ -130,7 +130,7 @@ impl Entity for Machined {
                         DirPermissions::Write,
                     ],
                 ),
-                EntityStatement::allow(
+                ES::allow(
                     Domain::Init,
                     Target::Domain(Domain::K8sConf),
                     [
@@ -146,7 +146,7 @@ impl Entity for Machined {
                 ),
             ],
             // Signal every process.
-            EntityStatement::allow_composite(
+            ES::allow_composite(
                 Domain::Init,
                 CompositeDomain::AnyProcessDomain,
                 CompositePermission::Signal,

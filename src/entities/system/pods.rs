@@ -4,7 +4,7 @@ use crate::{
     domains::domain::Domain,
     entities::{
         Entity,
-        statement::{EntityStatement, ExecInto},
+        statement::{EntityStatement as ES, ExecInto},
     },
 };
 
@@ -12,7 +12,7 @@ use crate::{
 pub(super) struct Pods;
 
 impl Entity for Pods {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         // Run the programs in the container's own files, without leaving the
         // container's domain.
         [
@@ -24,7 +24,7 @@ impl Entity for Pods {
             Domain::TaloscontainerMachined,
         ]
         .into_iter()
-        .flat_map(|domain| EntityStatement::exec(domain, Domain::PodFile, ExecInto::Own))
+        .flat_map(|domain| ES::exec(domain, Domain::PodFile, ExecInto::Own))
         .collect()
     }
 }

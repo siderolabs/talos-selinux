@@ -9,7 +9,7 @@ use crate::{
         unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::domain::Domain,
-    entities::{Entity, statement::EntityStatement},
+    entities::{Entity, statement::EntityStatement as ES},
 };
 
 /// Kernel usermode helpers.
@@ -20,13 +20,13 @@ use crate::{
 pub(super) struct UsermodeHelper;
 
 impl Entity for UsermodeHelper {
-    fn statements(&self) -> Vec<EntityStatement> {
+    fn statements(&self) -> Vec<ES> {
         vec![
             // Use the file descriptors the kernel hands the helper.
-            EntityStatement::allow(Domain::UsermodeHelper, Domain::Kernel, [FdPermissions::Use]),
+            ES::allow(Domain::UsermodeHelper, Domain::Kernel, [FdPermissions::Use]),
             // The modprobe helper checks that a kernel thread spawned it,
             // through /proc/<ppid>/stat (subset: file, dir).
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Domain::Kernel,
                 [
@@ -35,7 +35,7 @@ impl Entity for UsermodeHelper {
                     FilePermissions::Read,
                 ],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Domain::Kernel,
                 [
@@ -47,41 +47,41 @@ impl Entity for UsermodeHelper {
             ),
             // Talk to machined, for module parameters and shutdown: write
             // the socket file (subset: sock_file)...
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Domain::MachineSocket,
                 [SockFilePermissions::GetAttr, SockFilePermissions::Write],
             ),
             // ...and connect to the domain listening on it.
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Domain::Init,
                 [UnixStreamSocketPermissions::ConnectTo],
             ),
             // The modprobe helper loads the module itself.
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Domain::Module,
                 [SystemPermissions::ModuleLoad],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Target::SelfDomain,
                 [CapabilityPermissions::SysModule],
             ),
             // Module signature verification searches the kernel's keyrings.
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Domain::Kernel,
                 [KeyPermissions::Search],
             ),
             // Log to /dev/kmsg, which is opened read-write.
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Target::SelfDomain,
                 [Capability2Permissions::Syslog],
             ),
-            EntityStatement::allow(
+            ES::allow(
                 Domain::UsermodeHelper,
                 Domain::Kernel,
                 [SystemPermissions::SyslogRead],
