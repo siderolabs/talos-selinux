@@ -10,11 +10,18 @@ pub(super) struct Pods;
 
 impl Entity for Pods {
     fn statements(&self) -> Vec<EntityStatement> {
-        vec![
-            // Run the programs in the container's own files, without leaving
-            // the pod's domain.
-            EntityStatement::exec_self_transition(Domain::Pod, Domain::PodFile),
-            EntityStatement::exec_self_transition(Domain::PodPrivileged, Domain::PodFile),
+        // Run the programs in the container's own files, without leaving the
+        // container's domain.
+        [
+            Domain::Pod,
+            Domain::PodPrivileged,
+            Domain::Etcd,
+            Domain::Kubelet,
+            Domain::Taloscontainer,
+            Domain::TaloscontainerMachined,
         ]
+        .into_iter()
+        .map(|domain| EntityStatement::exec_self_transition(domain, Domain::PodFile))
+        .collect()
     }
 }
