@@ -7,10 +7,13 @@ use strum::{EnumIter, IntoEnumIterator};
 
 use crate::{
     classes::{
-        Permission, blk_file::BlkFilePermissions, chr_file::ChrFilePermissions,
-        dir::DirPermissions, fifo_file::FifoFilePermissions, file::FilePermissions,
-        filesystem::FilesystemPermissions, lnk_file::LnkFilePermissions,
-        process::ProcessPermissions, sock_file::SockFilePermissions,
+        Permission,
+        permissions::{
+            blk_file::BlkFilePermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
+            fifo_file::FifoFilePermissions, file::FilePermissions,
+            filesystem::FilesystemPermissions, lnk_file::LnkFilePermissions,
+            process::ProcessPermissions, sock_file::SockFilePermissions,
+        },
     },
     object::PolicyObject,
 };

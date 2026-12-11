@@ -2,7 +2,7 @@
 
 use crate::{
     cil::Target,
-    classes::{
+    classes::permissions::{
         capability::CapabilityPermissions, capability2::Capability2Permissions,
         dir::DirPermissions, fd::FdPermissions, file::FilePermissions, key::KeyPermissions,
         sock_file::SockFilePermissions, system::SystemPermissions,

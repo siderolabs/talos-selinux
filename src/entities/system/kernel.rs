@@ -4,7 +4,7 @@ use strum::IntoEnumIterator;
 
 use crate::{
     cil::Target,
-    classes::{
+    classes::permissions::{
         process::ProcessPermissions, process2::Process2Permissions, system::SystemPermissions,
     },
     domains::domain::Domain,

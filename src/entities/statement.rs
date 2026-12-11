@@ -6,8 +6,9 @@ use crate::{
     booleans::Boolean,
     cil::{CILStatement, CompileCILRules, Source, Target},
     classes::{
-        ObjectClass, Permission, PermissionSet, composites::CompositePermission,
-        file::FilePermissions, process::ProcessPermissions,
+        ObjectClass, Permission, PermissionSet,
+        composites::CompositePermission,
+        permissions::{file::FilePermissions, process::ProcessPermissions},
     },
     domains::domain::Domain,
     object::PolicyObject,

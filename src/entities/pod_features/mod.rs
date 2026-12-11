@@ -7,7 +7,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    classes::chr_file::ChrFilePermissions,
+    classes::permissions::chr_file::ChrFilePermissions,
     domains::domain::Domain,
     entities::{Entity, statement::EntityStatement},
     object::PolicyObject,

@@ -1,7 +1,7 @@
 //! The console dashboard.
 
 use crate::{
-    classes::{
+    classes::permissions::{
         chr_file::ChrFilePermissions, dir::DirPermissions, file::FilePermissions,
         lnk_file::LnkFilePermissions, sock_file::SockFilePermissions,
         unix_stream_socket::UnixStreamSocketPermissions,

@@ -8,7 +8,8 @@ use strum::EnumIter;
 use crate::{
     cil::{CILStatement, CompileCILRules, Target},
     classes::{
-        PermissionSet, capability::CapabilityPermissions, capability2::Capability2Permissions,
+        PermissionSet,
+        permissions::{capability::CapabilityPermissions, capability2::Capability2Permissions},
     },
     features::{
         capabilities::Capabilities,

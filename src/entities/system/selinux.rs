@@ -1,7 +1,9 @@
 //! Access to the SELinux policy itself.
 
 use crate::{
-    classes::{dir::DirPermissions, file::FilePermissions, security::SecurityPermissions},
+    classes::permissions::{
+        dir::DirPermissions, file::FilePermissions, security::SecurityPermissions,
+    },
     domains::{composites::CompositeDomain, domain::Domain},
     entities::{Entity, statement::EntityStatement},
 };

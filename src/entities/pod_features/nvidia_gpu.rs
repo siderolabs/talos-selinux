@@ -2,7 +2,7 @@
 //! container toolkit.
 
 use crate::{
-    classes::chr_file::ChrFilePermissions,
+    classes::permissions::chr_file::ChrFilePermissions,
     domains::domain::Domain,
     entities::{Entity, statement::EntityStatement},
 };

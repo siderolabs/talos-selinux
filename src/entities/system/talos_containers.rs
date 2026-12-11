@@ -1,7 +1,7 @@
 //! `ContainerConfig` containers.
 
 use crate::{
-    classes::{
+    classes::permissions::{
         dir::DirPermissions, sock_file::SockFilePermissions,
         unix_stream_socket::UnixStreamSocketPermissions,
     },

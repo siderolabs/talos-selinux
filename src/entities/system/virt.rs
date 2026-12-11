@@ -1,7 +1,7 @@
 //! libvirt/qemu virtual machines.
 
 use crate::{
-    classes::process::ProcessPermissions,
+    classes::permissions::process::ProcessPermissions,
     domains::domain::Domain,
     entities::{
         Entity,

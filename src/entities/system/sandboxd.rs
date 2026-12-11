@@ -3,7 +3,7 @@
 use strum::IntoEnumIterator;
 
 use crate::{
-    classes::{
+    classes::permissions::{
         dir::DirPermissions, fd::FdPermissions, file::FilePermissions,
         filesystem::FilesystemPermissions, key::KeyPermissions, lnk_file::LnkFilePermissions,
         process::ProcessPermissions, process2::Process2Permissions,

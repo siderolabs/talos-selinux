@@ -4,7 +4,7 @@ use strum::IntoEnumIterator;
 
 use crate::{
     cil::Target,
-    classes::{
+    classes::permissions::{
         dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
         process::ProcessPermissions, unix_stream_socket::UnixStreamSocketPermissions,
     },

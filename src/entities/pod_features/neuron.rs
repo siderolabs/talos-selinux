@@ -2,7 +2,7 @@
 //! by the Neuron device plugin.
 
 use crate::{
-    classes::chr_file::ChrFilePermissions,
+    classes::permissions::chr_file::ChrFilePermissions,
     domains::domain::Domain,
     entities::{Entity, statement::EntityStatement},
 };

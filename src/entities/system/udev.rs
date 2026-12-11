@@ -5,11 +5,14 @@ use strum::IntoEnumIterator;
 use crate::{
     cil::Target,
     classes::{
-        ObjectClass, blk_file::BlkFilePermissions, cap_userns::CapUsernsPermissions,
-        capability::CapabilityPermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
-        fd::FdPermissions, file::FilePermissions, key::KeyPermissions,
-        lnk_file::LnkFilePermissions, sem::SemPermissions, sock_file::SockFilePermissions,
-        system::SystemPermissions,
+        ObjectClass,
+        permissions::{
+            blk_file::BlkFilePermissions, cap_userns::CapUsernsPermissions,
+            capability::CapabilityPermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
+            fd::FdPermissions, file::FilePermissions, key::KeyPermissions,
+            lnk_file::LnkFilePermissions, sem::SemPermissions, sock_file::SockFilePermissions,
+            system::SystemPermissions,
+        },
     },
     domains::{composites::CompositeDomain, domain::Domain},
     entities::{

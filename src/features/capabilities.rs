@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
-use crate::classes::{capability::CapabilityPermissions, capability2::Capability2Permissions};
+use crate::classes::permissions::{
+    capability::CapabilityPermissions, capability2::Capability2Permissions,
+};
 
 /// The Linux capabilities a domain may use.
 ///

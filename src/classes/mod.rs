@@ -7,104 +7,8 @@ use std::{
 
 use strum::{EnumIter, IntoEnumIterator};
 
-pub(crate) mod alg_socket;
-pub(crate) mod anon_inode;
-pub(crate) mod appletalk_socket;
-pub(crate) mod association;
-pub(crate) mod atmpvc_socket;
-pub(crate) mod atmsvc_socket;
-pub(crate) mod ax25_socket;
-pub(crate) mod binder;
-pub(crate) mod blk_file;
-pub(crate) mod bluetooth_socket;
-pub(crate) mod bpf;
-pub(crate) mod caif_socket;
-pub(crate) mod can_socket;
-pub(crate) mod cap2_userns;
-pub(crate) mod cap_userns;
-pub(crate) mod capability;
-pub(crate) mod capability2;
-pub(crate) mod chr_file;
 pub(crate) mod composites;
-pub(crate) mod decnet_socket;
-pub(crate) mod dir;
-pub(crate) mod fd;
-pub(crate) mod fifo_file;
-pub(crate) mod file;
-pub(crate) mod filesystem;
-pub(crate) mod icmp_socket;
-pub(crate) mod ieee802154_socket;
-pub(crate) mod infiniband_endport;
-pub(crate) mod infiniband_pkey;
-pub(crate) mod io_uring;
-pub(crate) mod ipc;
-pub(crate) mod ipx_socket;
-pub(crate) mod irda_socket;
-pub(crate) mod isdn_socket;
-pub(crate) mod iucv_socket;
-pub(crate) mod kcm_socket;
-pub(crate) mod kernel_service;
-pub(crate) mod key;
-pub(crate) mod key_socket;
-pub(crate) mod llc_socket;
-pub(crate) mod lnk_file;
-pub(crate) mod mctp_socket;
-pub(crate) mod memfd_file;
-pub(crate) mod memprotect;
-pub(crate) mod msg;
-pub(crate) mod msgq;
-pub(crate) mod netif;
-pub(crate) mod netlink_audit_socket;
-pub(crate) mod netlink_connector_socket;
-pub(crate) mod netlink_crypto_socket;
-pub(crate) mod netlink_dnrt_socket;
-pub(crate) mod netlink_fib_lookup_socket;
-pub(crate) mod netlink_generic_socket;
-pub(crate) mod netlink_iscsi_socket;
-pub(crate) mod netlink_kobject_uevent_socket;
-pub(crate) mod netlink_netfilter_socket;
-pub(crate) mod netlink_nflog_socket;
-pub(crate) mod netlink_rdma_socket;
-pub(crate) mod netlink_route_socket;
-pub(crate) mod netlink_scsitransport_socket;
-pub(crate) mod netlink_selinux_socket;
-pub(crate) mod netlink_socket;
-pub(crate) mod netlink_tcpdiag_socket;
-pub(crate) mod netlink_xfrm_socket;
-pub(crate) mod netrom_socket;
-pub(crate) mod nfc_socket;
-pub(crate) mod node;
-pub(crate) mod packet;
-pub(crate) mod packet_socket;
-pub(crate) mod peer;
-pub(crate) mod perf_event;
-pub(crate) mod phonet_socket;
-pub(crate) mod pppox_socket;
-pub(crate) mod process;
-pub(crate) mod process2;
-pub(crate) mod qipcrtr_socket;
-pub(crate) mod rawip_socket;
-pub(crate) mod rds_socket;
-pub(crate) mod rose_socket;
-pub(crate) mod rxrpc_socket;
-pub(crate) mod sctp_socket;
-pub(crate) mod security;
-pub(crate) mod sem;
-pub(crate) mod shm;
-pub(crate) mod smc_socket;
-pub(crate) mod sock_file;
-pub(crate) mod socket;
-pub(crate) mod system;
-pub(crate) mod tcp_socket;
-pub(crate) mod tipc_socket;
-pub(crate) mod tun_socket;
-pub(crate) mod udp_socket;
-pub(crate) mod unix_dgram_socket;
-pub(crate) mod unix_stream_socket;
-pub(crate) mod user_namespace;
-pub(crate) mod vsock_socket;
-pub(crate) mod x25_socket;
-pub(crate) mod xdp_socket;
+pub(crate) mod permissions;
 
 /// The set of permissions defined for a single SELinux object class.
 ///
@@ -129,6 +33,11 @@ pub(crate) trait PermissionSet:
 /// A class's CIL name is the string given for it, independent of any symbol in
 /// the source. Each entry is checked at compile time against the permission
 /// set's own [`PermissionSet::CLASS`].
+///
+/// This is the big coupling location where permissions are matched with
+/// `ObjectClass`es. Any time a new class with permissions is added, it
+/// should be added to the instantiation of this macro, pointing to the
+/// corresponding PermissionSet enum implementation.
 macro_rules! classes {
     ($($class:ident = $name:literal => $module:ident :: $permissions:ident,)*) => {
         /// An SELinux object class.
@@ -143,14 +52,14 @@ macro_rules! classes {
         /// then in the order their class defines them.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub(crate) enum Permission {
-            $($class($module::$permissions),)*
+            $($class(permissions::$module::$permissions),)*
         }
 
         impl From<ObjectClass> for Vec<Permission> {
             fn from(class: ObjectClass) -> Vec<Permission> {
                 match class {
                     $(
-                        ObjectClass::$class => $module::$permissions::iter()
+                        ObjectClass::$class => permissions::$module::$permissions::iter()
                             .map(Permission::$class)
                             .collect(),
                     )*
@@ -192,15 +101,15 @@ macro_rules! classes {
         }
 
         $(
-            impl From<$module::$permissions> for Permission {
-                fn from(permission: $module::$permissions) -> Permission {
+            impl From<permissions::$module::$permissions> for Permission {
+                fn from(permission: permissions::$module::$permissions) -> Permission {
                     Permission::$class(permission)
                 }
             }
 
             const _: () = assert!(
                 matches!(
-                    <$module::$permissions as PermissionSet>::CLASS,
+                    <permissions::$module::$permissions as PermissionSet>::CLASS,
                     ObjectClass::$class
                 ),
                 concat!(
