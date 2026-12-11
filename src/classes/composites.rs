@@ -54,37 +54,20 @@ impl CompositePermissionDefinition {
         }
     }
 
-    /// Adds `permissions` to this composite, under their own class.
-    ///
-    /// # Panics
-    ///
-    /// When `permissions` is empty, or when this composite already grants
-    /// permissions of their class: each class is granted once.
+    /// Adds `permissions` to this composite, under their own class, alongside
+    /// any already granted there.
     fn grant<P: PermissionSet>(
         mut self,
         permissions: impl IntoIterator<Item = P>,
     ) -> CompositePermissionDefinition {
-        let permissions: HashSet<P> = permissions.into_iter().collect();
-        assert!(
-            !permissions.is_empty(),
-            "{:?} grants no {} permissions",
-            self.composite,
-            P::CLASS
-        );
+        let mut granted: HashSet<P> = permissions.into_iter().collect();
+        let existing = self.permissions.entry(P::CLASS).or_default();
+        granted.extend(P::iter().filter(|p| existing.contains(&p.to_string())));
 
-        let previous = self.permissions.insert(
-            P::CLASS,
-            P::iter()
-                .filter(|p| permissions.contains(p))
-                .map(|p| p.to_string())
-                .collect(),
-        );
-        assert!(
-            previous.is_none(),
-            "{:?} grants {} permissions twice",
-            self.composite,
-            P::CLASS
-        );
+        *existing = P::iter()
+            .filter(|p| granted.contains(p))
+            .map(|p| p.to_string())
+            .collect();
 
         self
     }
