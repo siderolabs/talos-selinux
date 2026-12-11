@@ -3,41 +3,13 @@
 
 use std::collections::BTreeSet;
 
-use strum::{EnumIter, IntoEnumIterator};
+use strum::EnumIter;
 
-use crate::{
-    classes::{
-        Permission,
-        permissions::{
-            blk_file::BlkFilePermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
-            fifo_file::FifoFilePermissions, file::FilePermissions,
-            filesystem::FilesystemPermissions, lnk_file::LnkFilePermissions,
-            process::ProcessPermissions, sock_file::SockFilePermissions,
-        },
-    },
-    object::PolicyObject,
-};
+use crate::{classes::Permission, object::PolicyObject};
 
 /// A named set of permissions spanning several classes, like a CIL classmap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
-pub(crate) enum CompositePermission {
-    /// Read the attributes of filesystem objects (`fs_classes (getattr)`).
-    FsGetAttr,
-    /// Issue `ioctl(2)` requests on filesystem objects (`fs_classes (ioctl)`).
-    FsIoctl,
-    /// Relabel filesystems and filesystem objects away from a type
-    /// (`fs_classes (relabelfrom)`).
-    FsRelabelFrom,
-    /// Relabel filesystems and filesystem objects to a type
-    /// (`fs_classes (relabelto)`).
-    FsRelabelTo,
-    /// Mount a filesystem on top of filesystem objects (`fs_classes (mounton)`).
-    FsMountOn,
-    /// Every process permission but `ptrace` (`process_classes (full)`).
-    ProcessFull,
-    /// Send, receive and inherit signals (`process_classes (signal)`).
-    ProcessSignal,
-}
+pub(crate) enum CompositePermission {}
 
 /// The permissions a composite permission grants.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,66 +50,6 @@ impl PolicyObject for CompositePermission {
 
     /// The permissions this composite grants, by class.
     fn definition(self) -> CompositePermissionDefinition {
-        match self {
-            CompositePermission::FsGetAttr => CompositePermissionDefinition::new(self)
-                .grant([FilePermissions::GetAttr])
-                .grant([DirPermissions::GetAttr])
-                .grant([LnkFilePermissions::GetAttr])
-                .grant([ChrFilePermissions::GetAttr])
-                .grant([BlkFilePermissions::GetAttr])
-                .grant([SockFilePermissions::GetAttr])
-                .grant([FifoFilePermissions::GetAttr]),
-            CompositePermission::FsIoctl => CompositePermissionDefinition::new(self)
-                .grant([FilePermissions::Ioctl])
-                .grant([DirPermissions::Ioctl])
-                .grant([LnkFilePermissions::Ioctl])
-                .grant([ChrFilePermissions::Ioctl])
-                .grant([BlkFilePermissions::Ioctl])
-                .grant([SockFilePermissions::Ioctl])
-                .grant([FifoFilePermissions::Ioctl]),
-            // Talos maps filesystem `getattr` here, not under getattr; kept as
-            // Talos has it.
-            CompositePermission::FsRelabelFrom => CompositePermissionDefinition::new(self)
-                .grant([
-                    FilesystemPermissions::GetAttr,
-                    FilesystemPermissions::RelabelFrom,
-                ])
-                .grant([FilePermissions::RelabelFrom])
-                .grant([DirPermissions::RelabelFrom])
-                .grant([LnkFilePermissions::RelabelFrom])
-                .grant([ChrFilePermissions::RelabelFrom])
-                .grant([BlkFilePermissions::RelabelFrom])
-                .grant([SockFilePermissions::RelabelFrom])
-                .grant([FifoFilePermissions::RelabelFrom]),
-            CompositePermission::FsRelabelTo => CompositePermissionDefinition::new(self)
-                .grant([FilesystemPermissions::RelabelTo])
-                .grant([FilePermissions::RelabelTo])
-                .grant([DirPermissions::RelabelTo])
-                .grant([LnkFilePermissions::RelabelTo])
-                .grant([ChrFilePermissions::RelabelTo])
-                .grant([BlkFilePermissions::RelabelTo])
-                .grant([SockFilePermissions::RelabelTo])
-                .grant([FifoFilePermissions::RelabelTo]),
-            CompositePermission::FsMountOn => CompositePermissionDefinition::new(self)
-                .grant([FilePermissions::MountOn])
-                .grant([DirPermissions::MountOn])
-                .grant([LnkFilePermissions::MountOn])
-                .grant([ChrFilePermissions::MountOn])
-                .grant([BlkFilePermissions::MountOn])
-                .grant([SockFilePermissions::MountOn])
-                .grant([FifoFilePermissions::MountOn]),
-            CompositePermission::ProcessFull => CompositePermissionDefinition::new(self).grant(
-                ProcessPermissions::iter()
-                    .filter(|permission| *permission != ProcessPermissions::Ptrace),
-            ),
-            CompositePermission::ProcessSignal => CompositePermissionDefinition::new(self).grant([
-                ProcessPermissions::SigChld,
-                ProcessPermissions::SigInh,
-                ProcessPermissions::SigKill,
-                ProcessPermissions::Signal,
-                ProcessPermissions::SigNull,
-                ProcessPermissions::SigStop,
-            ]),
-        }
+        match self {}
     }
 }
