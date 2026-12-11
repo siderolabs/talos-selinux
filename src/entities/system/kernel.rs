@@ -8,7 +8,10 @@ use crate::{
         process::ProcessPermissions, process2::Process2Permissions, system::SystemPermissions,
     },
     domains::domain::Domain,
-    entities::{Entity, statement::EntityStatement},
+    entities::{
+        Entity,
+        statement::{EntityStatement, ExecInto},
+    },
 };
 
 /// The kernel.
@@ -19,7 +22,11 @@ impl Entity for Kernel {
         [
             // Run modprobe to load modules on demand. That modprobe runs in
             // udev_t, which has the module permissions.
-            EntityStatement::exec_transition(Domain::Kernel, Domain::ModprobeExec, Domain::Udev),
+            EntityStatement::exec(
+                Domain::Kernel,
+                Domain::ModprobeExec,
+                ExecInto::Auto(Domain::Udev),
+            ),
             vec![
                 // Full control of that modprobe.
                 EntityStatement::allow(
@@ -33,6 +40,28 @@ impl Entity for Kernel {
                 EntityStatement::allow(
                     Domain::Kernel,
                     Target::Domain(Domain::Udev),
+                    [Process2Permissions::NoSuidTransition],
+                ),
+            ],
+            // Run the usermode helpers, which are machined dispatching on
+            // argv[0]. The policy is loaded after the kernel has started
+            // init, so the only init_exec_t the kernel executes is a helper.
+            EntityStatement::exec(
+                Domain::Kernel,
+                Domain::InitExec,
+                ExecInto::Auto(Domain::UsermodeHelper),
+            ),
+            vec![
+                // Full control of the helper.
+                EntityStatement::allow(
+                    Domain::Kernel,
+                    Domain::UsermodeHelper,
+                    ProcessPermissions::iter(),
+                ),
+                // init is on the NOSUID rootfs squashfs too.
+                EntityStatement::allow(
+                    Domain::Kernel,
+                    Domain::UsermodeHelper,
                     [Process2Permissions::NoSuidTransition],
                 ),
                 // Load modules, and request them.

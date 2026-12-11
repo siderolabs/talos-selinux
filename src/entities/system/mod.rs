@@ -3,13 +3,20 @@
 //! Each one's statements are in a module of their own. Where Talos grants a
 //! classmap (`fs_classes`), these grant a subset of its permissions, on the
 //! classes noted, until classmaps are modelled.
+//!
+//! Every service lays its statements out in the same order:
+//!
+//! 1. **Execution**: what it runs, with [`exec`](EntityStatement::exec).
+//!    First the binaries it runs in its own domain, then the domains it
+//!    starts, each followed by what it needs on that process (`process`
+//!    control, `nosuid_transition`). A transition is declared by the service
+//!    that starts the process, mostly machined, not by the service entered.
+//! 2. **Everything else** it does.
 
 use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    classes::file::FilePermissions,
-    domains::domain::Domain,
     entities::{Entity, statement::EntityStatement},
     object::PolicyObject,
 };
@@ -110,37 +117,19 @@ impl PolicyObject for SystemEntity {
             SystemEntity::Selinux => selinux::Selinux.statements(),
         };
 
+        // A service that starts several domains is granted the same rules
+        // more than once, e.g. `process setexec` for each `Requested` exec.
+        // Keep the first of each.
+        let mut unique = Vec::with_capacity(statements.len());
+        for statement in statements {
+            if !unique.contains(&statement) {
+                unique.push(statement);
+            }
+        }
+
         SystemEntityDefinition {
             entity: self,
-            statements,
+            statements: unique,
         }
     }
-}
-
-/// The rules that let `domain` be entered through `executable`: the port of
-/// Talos's `service_p` macro, less its attribute memberships.
-fn service_entry(domain: Domain, executable: Domain) -> Vec<EntityStatement> {
-    vec![
-        // Read the executable (subset: file).
-        EntityStatement::allow(
-            domain,
-            executable,
-            [
-                FilePermissions::GetAttr,
-                FilePermissions::Map,
-                FilePermissions::Open,
-                FilePermissions::Read,
-            ],
-        ),
-        // Enter the domain through it, or run it without a transition.
-        EntityStatement::allow(
-            domain,
-            executable,
-            [
-                FilePermissions::Entrypoint,
-                FilePermissions::Execute,
-                FilePermissions::ExecuteNoTrans,
-            ],
-        ),
-    ]
 }

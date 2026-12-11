@@ -2,7 +2,10 @@
 
 use crate::{
     domains::domain::Domain,
-    entities::{Entity, statement::EntityStatement},
+    entities::{
+        Entity,
+        statement::{EntityStatement, ExecInto},
+    },
 };
 
 /// Kubernetes pods.
@@ -21,7 +24,7 @@ impl Entity for Pods {
             Domain::TaloscontainerMachined,
         ]
         .into_iter()
-        .map(|domain| EntityStatement::exec_self_transition(domain, Domain::PodFile))
+        .flat_map(|domain| EntityStatement::exec(domain, Domain::PodFile, ExecInto::Own))
         .collect()
     }
 }

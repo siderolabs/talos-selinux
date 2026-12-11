@@ -1,10 +1,11 @@
 //! The CRI containerd, etcd and the Kubernetes control plane files.
 
 use crate::{
-    cil::Target,
-    classes::process::ProcessPermissions,
     domains::domain::Domain,
-    entities::{Entity, statement::EntityStatement},
+    entities::{
+        Entity,
+        statement::{EntityStatement, ExecInto},
+    },
 };
 
 /// The CRI containerd, etcd and the Kubernetes control plane files.
@@ -12,22 +13,13 @@ pub(super) struct Cri;
 
 impl Entity for Cri {
     fn statements(&self) -> Vec<EntityStatement> {
-        [
-            vec![
-                // Start containers in the domain asked for.
-                EntityStatement::allow(
-                    Domain::PodContainerd,
-                    Target::SelfDomain,
-                    [ProcessPermissions::SetExec],
-                ),
-            ],
-            // Start the kubelet, from the files of its image.
-            EntityStatement::exec_labeled_transition(
-                Domain::PodContainerd,
-                Domain::ContainerdState,
-                Domain::Kubelet,
-            ),
-        ]
-        .concat()
+        // Start the kubelet, from the files of its image. Its `process
+        // setexec` also lets containerd start containers in the domain they
+        // ask for.
+        EntityStatement::exec(
+            Domain::PodContainerd,
+            Domain::ContainerdState,
+            ExecInto::Requested(Domain::Kubelet),
+        )
     }
 }

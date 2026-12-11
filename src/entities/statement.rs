@@ -2,12 +2,33 @@
 
 use std::collections::HashSet;
 
+use strum::IntoEnumIterator;
+
 use crate::{
     booleans::Boolean,
     cil::{CILStatement, CompileCILRules, Source, Target},
-    classes::{ObjectClass, PermissionSet, file::FilePermissions, process::ProcessPermissions},
+    classes::{
+        ObjectClass, PermissionSet, composites::CompositePermission, file::FilePermissions,
+        process::ProcessPermissions,
+    },
     domains::domain::Domain,
+    object::PolicyObject,
 };
+
+/// Enumeration of possible target domains for a process exec transition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ExecInto {
+    /// The domain of the process that ran it: no transition.
+    Own,
+    /// Another domain, picked by a type transition. There is one per source
+    /// and executable, so every exec of it by that source lands there.
+    Auto(Domain),
+    /// Another domain, which the source asks for with `setexeccon`. For when
+    /// several domains are entered through one executable, or the source also
+    /// runs it in [`Own`](ExecInto::Own), which a type transition would rule
+    /// out.
+    Requested(Domain),
+}
 
 /// A statement an entity contributes to the policy. Intentionally a subset of CIL.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,7 +95,8 @@ impl EntityStatement {
     /// domain the new process runs in. For the file classes, `target` is the
     /// parent directory.
     ///
-    /// This only picks the label: the access itself still has to be allowed.
+    /// This only picks the label: the access itself still has to be allowed
+    /// with a separate allow rule.
     pub(crate) fn type_transition(
         source: Domain,
         target: Domain,
@@ -89,131 +111,84 @@ impl EntityStatement {
         }
     }
 
-    /// A [type transition](EntityStatement::type_transition) that runs the
-    /// processes `source` starts from executables of `executable` in `domain`.
+    /// The rules that let `source` execute files of `executable`, with the
+    /// resulting process running in the domain `into` names.
     ///
-    /// This only picks the domain: the transition still has to be allowed.
-    pub(crate) fn process_transition(
-        source: Domain,
-        executable: Domain,
-        domain: Domain,
-    ) -> EntityStatement {
-        EntityStatement::type_transition(source, executable, ObjectClass::Process, domain)
-    }
-
-    /// The rules that let `source` execute files of `executable` and run the
-    /// resulting process in `domain`.
+    /// Whichever domain the process ends up in, the kernel opens
+    /// `executable` as `source` before the domain changes (`file execute`,
+    /// `read`, `open`, and `getattr` to look it up first), then:
     ///
-    /// Unlike [`process_transition`](EntityStatement::process_transition),
-    /// which only picks the domain, this covers what the kernel checks on the
-    /// executable and the change of domain on `execve`:
-    ///
-    /// * `source` may open and execute `executable`: the kernel opens it
-    ///   read-only as `source`, before the domain changes (`file execute`,
-    ///   `read`, `open`, and `getattr` to look it up first);
-    /// * `source` may move into `domain` (`process transition`);
-    /// * `domain` may be entered through `executable` (`file entrypoint`);
-    /// * `domain` may map `executable` into memory: the kernel maps it after
-    ///   the domain has changed (`file map`, with `read` and `execute` for a
-    ///   readable, executable mapping);
-    /// * the type transition that picks `domain`.
+    /// | `into`         | Also granted                                                                                       |
+    /// |----------------|----------------------------------------------------------------------------------------------------|
+    /// | `Own`          | `source` maps it (`file map`), and runs it in place (`file execute_no_trans`)                      |
+    /// | `Auto(d)`      | `source` moves to `d` (`process transition`), `d` is entered through it and maps it (`file entrypoint execute map read`), and a type transition picks `d` |
+    /// | `Requested(d)` | The same as `Auto(d)`, with `process setexec` on `source` for `setexeccon` in place of the type transition |
     ///
     /// # Panics
     ///
-    /// When `domain` is `source`: that is no transition, and is granted with
-    /// [`exec_self_transition`](EntityStatement::exec_self_transition)
-    /// instead.
-    pub(crate) fn exec_transition(
-        source: Domain,
-        executable: Domain,
-        domain: Domain,
-    ) -> Vec<EntityStatement> {
-        let mut statements = EntityStatement::exec_labeled_transition(source, executable, domain);
-        statements.push(EntityStatement::process_transition(
-            source, executable, domain,
-        ));
+    /// When `into` names `source` itself: that is no transition, and is
+    /// [`ExecInto::Own`] instead.
+    pub(crate) fn exec(source: Domain, executable: Domain, into: ExecInto) -> Vec<EntityStatement> {
+        let opened = [
+            FilePermissions::Execute,
+            FilePermissions::GetAttr,
+            FilePermissions::Open,
+            FilePermissions::Read,
+        ];
+        let transition = |domain: Domain| {
+            assert!(
+                source != domain,
+                "exec of {executable} by {source} stays in {source}: that is ExecInto::Own"
+            );
+            vec![
+                // Source needs to be able to read/call execve/open read the executable in executable.
+                EntityStatement::allow(source, executable, opened),
+                // Source needs to be able to transition a process into domain
+                EntityStatement::allow(source, domain, [ProcessPermissions::Transition]),
+                // The final domain needs to be able to exec the source file from executable.
+                EntityStatement::allow(
+                    domain,
+                    executable,
+                    [
+                        FilePermissions::Entrypoint,
+                        FilePermissions::Execute,
+                        FilePermissions::Map,
+                        FilePermissions::Read,
+                    ],
+                ),
+            ]
+        };
 
-        statements
-    }
-
-    /// The rules that let `source` execute files of `executable` and run the
-    /// resulting process in `domain`, when `source` asks for `domain` itself
-    /// (`setexeccon`) instead of having a type transition pick it.
-    ///
-    /// These are the rules of an
-    /// [`exec_transition`](EntityStatement::exec_transition) without its type
-    /// transition. A type transition gives one domain per source and
-    /// executable, so this is the one to use when several domains are entered
-    /// through the same executable, or when `source` also runs it without
-    /// changing domain.
-    ///
-    /// `source` also needs `process setexec` on itself to ask for a domain.
-    /// That is not part of this: it is granted once, however many domains
-    /// `source` launches.
-    ///
-    /// # Panics
-    ///
-    /// When `domain` is `source`: that is no transition, and is granted with
-    /// [`exec_self_transition`](EntityStatement::exec_self_transition)
-    /// instead.
-    pub(crate) fn exec_labeled_transition(
-        source: Domain,
-        executable: Domain,
-        domain: Domain,
-    ) -> Vec<EntityStatement> {
-        assert!(
-            source != domain,
-            "exec transition of {source} through {executable} stays in {source}"
-        );
-
-        vec![
-            EntityStatement::allow(
+        match into {
+            ExecInto::Own => vec![EntityStatement::allow(
                 source,
                 executable,
-                [
-                    FilePermissions::Execute,
-                    FilePermissions::GetAttr,
-                    FilePermissions::Open,
-                    FilePermissions::Read,
-                ],
-            ),
-            EntityStatement::allow(source, domain, [ProcessPermissions::Transition]),
-            EntityStatement::allow(
-                domain,
-                executable,
-                [
-                    FilePermissions::Entrypoint,
-                    FilePermissions::Execute,
-                    FilePermissions::Map,
-                    FilePermissions::Read,
-                ],
-            ),
-        ]
-    }
-
-    /// The rule that lets `source` execute files of `executable` and keep
-    /// running in its own domain.
-    ///
-    /// This covers what the kernel checks on the executable on an `execve`
-    /// that does not change domain: opening it (`file execute`, `read`,
-    /// `open`, and `getattr` to look it up first), mapping it into memory
-    /// (`file map`), and `file execute_no_trans` in place of the `process
-    /// transition` and `file entrypoint` an
-    /// [`exec_transition`](EntityStatement::exec_transition) needs. There is
-    /// no type transition, since the domain stays the same.
-    pub(crate) fn exec_self_transition(source: Domain, executable: Domain) -> EntityStatement {
-        EntityStatement::allow(
-            source,
-            executable,
-            [
-                FilePermissions::Execute,
-                FilePermissions::ExecuteNoTrans,
-                FilePermissions::GetAttr,
-                FilePermissions::Map,
-                FilePermissions::Open,
-                FilePermissions::Read,
-            ],
-        )
+                opened
+                    .into_iter()
+                    .chain([FilePermissions::ExecuteNoTrans, FilePermissions::Map]),
+            )],
+            ExecInto::Auto(domain) => {
+                let mut statements = transition(domain);
+                // If auto, we are telling the kernel to perform this relabeling, and not force the process
+                // to set labels for us.
+                statements.push(EntityStatement::type_transition(
+                    source,
+                    executable,
+                    ObjectClass::Process,
+                    domain,
+                ));
+                statements
+            }
+            ExecInto::Requested(domain) => {
+                let mut statements = transition(domain);
+                statements.push(EntityStatement::allow(
+                    source,
+                    Target::SelfDomain,
+                    [ProcessPermissions::SetExec],
+                ));
+                statements
+            }
+        }
     }
 
     /// `statements`, in force only while `boolean` is on.
