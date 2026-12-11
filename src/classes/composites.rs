@@ -5,11 +5,17 @@ use std::collections::BTreeSet;
 
 use strum::EnumIter;
 
-use crate::{classes::Permission, object::PolicyObject};
+use crate::{
+    classes::{Permission, permissions::process::ProcessPermissions},
+    object::PolicyObject,
+};
 
 /// A named set of permissions spanning several classes, like a CIL classmap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
-pub(crate) enum CompositePermission {}
+pub(crate) enum CompositePermission {
+    /// Send any signal to a process.
+    Signal,
+}
 
 /// The permissions a composite permission grants.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -50,6 +56,13 @@ impl PolicyObject for CompositePermission {
 
     /// The permissions this composite grants, by class.
     fn definition(self) -> CompositePermissionDefinition {
-        match self {}
+        match self {
+            CompositePermission::Signal => CompositePermissionDefinition::new(self).grant([
+                ProcessPermissions::SigKill,
+                ProcessPermissions::SigStop,
+                ProcessPermissions::SigNull,
+                ProcessPermissions::Signal,
+            ]),
+        }
     }
 }

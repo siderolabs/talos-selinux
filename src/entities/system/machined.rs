@@ -4,11 +4,14 @@ use strum::IntoEnumIterator;
 
 use crate::{
     cil::Target,
-    classes::permissions::{
-        dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-        process::ProcessPermissions, unix_stream_socket::UnixStreamSocketPermissions,
+    classes::{
+        composites::CompositePermission,
+        permissions::{
+            dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
+            process::ProcessPermissions, unix_stream_socket::UnixStreamSocketPermissions,
+        },
     },
-    domains::domain::Domain,
+    domains::{composites::CompositeDomain, domain::Domain},
     entities::{
         Entity,
         statement::{EntityStatement, ExecInto},
@@ -142,6 +145,12 @@ impl Entity for Machined {
                     ],
                 ),
             ],
+            // Signal every process.
+            EntityStatement::allow_composite(
+                Domain::Init,
+                CompositeDomain::AnyProcessDomain,
+                CompositePermission::Signal,
+            ),
         ]
         .concat()
     }

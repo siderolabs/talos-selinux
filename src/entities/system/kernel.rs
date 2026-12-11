@@ -4,10 +4,13 @@ use strum::IntoEnumIterator;
 
 use crate::{
     cil::Target,
-    classes::permissions::{
-        process::ProcessPermissions, process2::Process2Permissions, system::SystemPermissions,
+    classes::{
+        composites::CompositePermission,
+        permissions::{
+            process::ProcessPermissions, process2::Process2Permissions, system::SystemPermissions,
+        },
     },
-    domains::domain::Domain,
+    domains::{composites::CompositeDomain, domain::Domain},
     entities::{
         Entity,
         statement::{EntityStatement, ExecInto},
@@ -80,6 +83,12 @@ impl Entity for Kernel {
                     [SystemPermissions::ModuleRequest],
                 ),
             ],
+            // Signal every process.
+            EntityStatement::allow_composite(
+                Domain::Kernel,
+                CompositeDomain::AnyProcessDomain,
+                CompositePermission::Signal,
+            ),
         ]
         .concat()
     }
