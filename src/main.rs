@@ -14,7 +14,6 @@ mod classes;
 mod cli;
 mod domains;
 mod entities;
-mod features;
 mod filesystems;
 mod mls;
 mod object;

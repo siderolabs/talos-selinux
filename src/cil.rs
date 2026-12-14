@@ -10,8 +10,10 @@ use std::{
 use crate::{
     booleans::Boolean,
     classes::{ObjectClass, Permission, PermissionSet},
-    domains::{composites::CompositeDomain, domain::Domain},
-    features::files::FileKind,
+    domains::{
+        composites::CompositeDomain,
+        domain::{Domain, FileKind},
+    },
     filesystems::{Filesystem, FsUse},
     mls::{Level, LevelRange, Sensitivity},
     policycaps::PolicyCapability,

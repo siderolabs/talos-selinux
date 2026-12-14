@@ -15,10 +15,6 @@ use crate::{
         PermissionSet,
         permissions::{capability::CapabilityPermissions, capability2::Capability2Permissions},
     },
-    features::{
-        capabilities::Capabilities,
-        files::{FileContext, FileKind},
-    },
     mls::{Level, LevelRange},
     object::PolicyObject,
     rbac::{roles::Role, users::User},
@@ -375,21 +371,18 @@ impl PolicyObject for Domain {
         match self {
             Domain::Kernel => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Initramfs => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Init => DomainDefinition {
                 domain: self,
-                is_process: true,
                 // machined also reboots, kexecs, loads modules and reads the kernel log.
-                capabilities: Capabilities {
+                process: Some(ProcessFeatures {
                     capability: CapabilityPermissions::into_set(),
                     capability2: HashSet::from([
                         Capability2Permissions::Syslog,
@@ -401,135 +394,114 @@ impl PolicyObject for Domain {
                         Capability2Permissions::CheckpointRestore,
                     ]),
                     userns: true,
-                },
+                }),
                 files: BTreeSet::new(),
             },
             Domain::Udev => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::SystemContainerd => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::PodCRIContainerd => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Dashboard => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Sandboxd => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::UsermodeHelper => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::UnconfinedService => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Apid => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Trustd => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Installer => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Debug => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::UnconfinedContainer => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Svirt => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::SvirtTcg => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Etcd => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Kubelet => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Pod => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::PodPrivileged => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Taloscontainer => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::TaloscontainerMachined => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
 
-            // Object types: no capabilities of their own.
+            // Object types: no process runs in them.
             Domain::Etc => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([
                     FileContext::new("/etc(/.*)?", FileKind::Any),
                     FileContext::new("/usr/share/zoneinfo(/.*)?", FileKind::Any),
@@ -537,14 +509,12 @@ impl PolicyObject for Domain {
             },
             Domain::Opt => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/opt(/.*)?", FileKind::Any)]),
             },
             Domain::Usr => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/usr(/.*)?", FileKind::Any)]),
             },
             Domain::System
@@ -556,20 +526,17 @@ impl PolicyObject for Domain {
             | Domain::SystemState
             | Domain::Run => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::Rootfs => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/", FileKind::Any)]),
             },
             Domain::Procfs => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/proc", FileKind::Dir)]),
             },
             Domain::Devpts
@@ -608,8 +575,7 @@ impl PolicyObject for Domain {
             | Domain::Usbfs
             | Domain::Device => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::NullDevice
@@ -621,20 +587,17 @@ impl PolicyObject for Domain {
             | Domain::Port
             | Domain::Security => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::InitExec => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/usr/bin/init", FileKind::File)]),
             },
             Domain::Lib => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([
                     FileContext::new("/usr/lib(/.*)?", FileKind::Any),
                     FileContext::new("/usr/lib64", FileKind::Any),
@@ -644,8 +607,7 @@ impl PolicyObject for Domain {
             },
             Domain::BinExec => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([
                     FileContext::new("/usr/bin(/.*)?", FileKind::Any),
                     FileContext::new("/usr/sbin", FileKind::Any),
@@ -656,15 +618,13 @@ impl PolicyObject for Domain {
             Domain::MachineSocket | Domain::DbusServiceSocket | Domain::DbusClientSocket => {
                 DomainDefinition {
                     domain: self,
-                    is_process: false,
-                    capabilities: Capabilities::default(),
+                    process: None,
                     files: BTreeSet::new(),
                 }
             }
             Domain::UdevExec => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([
                     FileContext::new("/usr/bin/systemd-udevd", FileKind::File),
                     FileContext::new("/usr/bin/udevadm", FileKind::File),
@@ -673,8 +633,7 @@ impl PolicyObject for Domain {
             },
             Domain::UdevRules => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new(
                     "/usr/lib/udev/rules.d(/.*)?",
                     FileKind::Any,
@@ -682,8 +641,7 @@ impl PolicyObject for Domain {
             },
             Domain::UdevHwdb => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new(
                     "/usr/lib/udev/hwdb[.]bin",
                     FileKind::File,
@@ -691,8 +649,7 @@ impl PolicyObject for Domain {
             },
             Domain::Module => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([
                     FileContext::new("/usr/lib/modules(/.*)?", FileKind::Any),
                     FileContext::new("/lib/modules", FileKind::Any),
@@ -700,8 +657,7 @@ impl PolicyObject for Domain {
             },
             Domain::ModprobeExec => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/usr/bin/modprobe", FileKind::File)]),
             },
             Domain::UdevSocket
@@ -712,14 +668,12 @@ impl PolicyObject for Domain {
             | Domain::UdevRun
             | Domain::MdadmRun => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::ContainerdExec => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([
                     FileContext::new("/usr/bin/containerd", FileKind::Any),
                     FileContext::new("/usr/bin/containerd-shim-runc-v2", FileKind::Any),
@@ -728,34 +682,29 @@ impl PolicyObject for Domain {
             },
             Domain::SysContainerdSocket | Domain::SysContainerdRun => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::ApidSocket | Domain::ApidRuntimeSocket | Domain::TrustdRuntimeSocket => {
                 DomainDefinition {
                     domain: self,
-                    is_process: false,
-                    capabilities: Capabilities::default(),
+                    process: None,
                     files: BTreeSet::new(),
                 }
             }
             Domain::CniConf => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/etc/cni(/.*)?", FileKind::Any)]),
             },
             Domain::CniPlugin => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/opt/cni(/.*)?", FileKind::Any)]),
             },
             Domain::ContainerdPlugin => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/opt/containerd(/.*)?", FileKind::Any)]),
             },
             Domain::PodContainerdSocket
@@ -777,20 +726,17 @@ impl PolicyObject for Domain {
             | Domain::KubeLog
             | Domain::CniState => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::K8sConf => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/etc/kubernetes(/.*)?", FileKind::Any)]),
             },
             Domain::K8sCredentialproviders => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new(
                     "/usr/local/lib/kubelet/credentialproviders(/.*)?",
                     FileKind::Any,
@@ -798,54 +744,46 @@ impl PolicyObject for Domain {
             },
             Domain::KubeletState => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::PodFile => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::NvidiaDevice => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 // nvidia[0-9]+, nvidiactl, nvidia-uvm, nvidia-uvm-tools,
                 // nvidia-modeset and nvidia-caps/nvidia-cap[0-9]+.
                 files: BTreeSet::from([FileContext::new("/dev/nvidia.*", FileKind::Char)]),
             },
             Domain::NeuronDevice => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/dev/neuron[0-9]+", FileKind::Char)]),
             },
             Domain::SvirtImage | Domain::VirtContent => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::new(),
             },
             Domain::TapDevice => DomainDefinition {
                 domain: self,
-                is_process: false,
-                capabilities: Capabilities::default(),
+                process: None,
                 files: BTreeSet::from([FileContext::new("/dev/tap[0-9]+", FileKind::Char)]),
             },
 
             // Services shipped by system extensions.
             Domain::Tailscaled => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
             Domain::Cloudflared => DomainDefinition {
                 domain: self,
-                is_process: true,
-                capabilities: default_capabilities(),
+                process: Some(default_process()),
                 files: BTreeSet::new(),
             },
         }
@@ -855,8 +793,8 @@ impl PolicyObject for Domain {
 /// What Talos grants every process today (`common/processes.cil`): every
 /// capability but `sys_boot`, `sys_module`, `mac_override`, `mac_admin` and
 /// `syslog`, in user namespaces too.
-fn default_capabilities() -> Capabilities {
-    Capabilities {
+fn default_process() -> ProcessFeatures {
+    ProcessFeatures {
         capability: HashSet::from([
             CapabilityPermissions::Chown,
             CapabilityPermissions::DacOverride,
@@ -905,11 +843,18 @@ fn default_capabilities() -> Capabilities {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DomainDefinition {
     pub(super) domain: Domain,
-    /// Whether a process should ever run within this domain.
-    pub(super) is_process: bool,
-    pub(super) capabilities: Capabilities,
+    /// What processes running in this domain are granted. `None` for
+    /// domains no process runs in.
+    pub(super) process: Option<ProcessFeatures>,
     /// The paths labelled with this domain's type.
     pub(super) files: BTreeSet<FileContext>,
+}
+
+impl DomainDefinition {
+    /// Whether processes run in this domain.
+    pub(crate) fn is_process(&self) -> bool {
+        self.process.is_some()
+    }
 }
 
 impl CompileCILRules for DomainDefinition {
@@ -929,35 +874,101 @@ impl CompileCILRules for DomainDefinition {
             range: LevelRange::single(Level::SystemLow),
         }));
 
-        // Capabilities, as self rules.
-        let capabilities = &self.capabilities;
-        rules.extend(CILStatement::allow(
-            self.domain,
-            Target::SelfDomain,
-            &capabilities.capability,
-        ));
-        // if capabilities.userns {
-        //     rules.extend(CILStatement::allow_as(
-        //         self.domain,
-        //         Target::SelfDomain,
-        //         ObjectClass::CapUserns,
-        //         &capabilities.capability,
-        //     ));
-        // }
-        rules.extend(CILStatement::allow(
-            self.domain,
-            Target::SelfDomain,
-            &capabilities.capability2,
-        ));
-        // if capabilities.userns {
-        //     rules.extend(CILStatement::allow_as(
-        //         self.domain,
-        //         Target::SelfDomain,
-        //         ObjectClass::Cap2Userns,
-        //         &capabilities.capability2,
-        //     ));
-        // }
+        // Capabilities, as self rules, for domains processes run in.
+        if let Some(process) = &self.process {
+            rules.extend(CILStatement::allow(
+                self.domain,
+                Target::SelfDomain,
+                &process.capability,
+            ));
+            // if process.userns {
+            //     rules.extend(CILStatement::allow_as(
+            //         self.domain,
+            //         Target::SelfDomain,
+            //         ObjectClass::CapUserns,
+            //         &process.capability,
+            //     ));
+            // }
+            rules.extend(CILStatement::allow(
+                self.domain,
+                Target::SelfDomain,
+                &process.capability2,
+            ));
+            // if process.userns {
+            //     rules.extend(CILStatement::allow_as(
+            //         self.domain,
+            //         Target::SelfDomain,
+            //         ObjectClass::Cap2Userns,
+            //         &process.capability2,
+            //     ));
+            // }
+        }
 
         rules
+    }
+}
+
+/// What a domain processes run in is granted, on top of what entities grant
+/// it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ProcessFeatures {
+    /// Capabilities 0 to 31, granted through `self` rules on `capability`.
+    pub(crate) capability: HashSet<CapabilityPermissions>,
+    /// Capabilities 32 and up, granted through `self` rules on `capability2`.
+    pub(crate) capability2: HashSet<Capability2Permissions>,
+    /// Also grant the capabilities in user namespaces other than the initial
+    /// one, through the same rules on `cap_userns` and `cap2_userns`.
+    pub(crate) userns: bool,
+}
+
+/// A path a domain labels, emitted as a `filecon` for the domain's type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) struct FileContext {
+    /// The path, as a regular expression matched against the whole path.
+    pub(crate) path: &'static str,
+    /// The kind of file the label applies to.
+    pub(crate) kind: FileKind,
+}
+
+impl FileContext {
+    /// Files of `kind` whose path matches `path`.
+    pub(crate) const fn new(path: &'static str, kind: FileKind) -> Self {
+        FileContext { path, kind }
+    }
+}
+
+/// The kinds of file a `filecon` can apply to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub(crate) enum FileKind {
+    /// Regular files.
+    File,
+    /// Directories.
+    Dir,
+    /// Character devices.
+    Char,
+    /// Block devices.
+    Block,
+    /// Unix sockets.
+    Socket,
+    /// Named pipes.
+    Pipe,
+    /// Symbolic links.
+    Symlink,
+    /// Every kind of file.
+    Any,
+}
+
+impl Display for FileKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FileKind::File => write!(f, "file"),
+            FileKind::Dir => write!(f, "dir"),
+            FileKind::Char => write!(f, "char"),
+            FileKind::Block => write!(f, "block"),
+            FileKind::Socket => write!(f, "socket"),
+            FileKind::Pipe => write!(f, "pipe"),
+            FileKind::Symlink => write!(f, "symlink"),
+            FileKind::Any => write!(f, "any"),
+        }
     }
 }

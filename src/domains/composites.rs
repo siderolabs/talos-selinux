@@ -100,7 +100,7 @@ impl PolicyObject for CompositeDomain {
             CompositeDomain::AnyProcessDomain => CompositeDomainDefinition {
                 composite: self,
                 domains: Domain::iter()
-                    .filter(|domain| domain.definition().is_process)
+                    .filter(|domain| domain.definition().is_process())
                     .collect(),
             },
             CompositeDomain::System => CompositeDomainDefinition {

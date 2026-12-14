@@ -12,7 +12,11 @@ use crate::{
     classes::{
         ObjectClass, Permission, PermissionSet,
         composites::CompositePermission,
-        permissions::{file::FilePermissions, process::ProcessPermissions},
+        permissions::{
+            blk_file::BlkFilePermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
+            fifo_file::FifoFilePermissions, file::FilePermissions, lnk_file::LnkFilePermissions,
+            process::ProcessPermissions, sock_file::SockFilePermissions,
+        },
     },
     domains::domain::Domain,
     object::PolicyObject,
@@ -30,6 +34,22 @@ pub(crate) enum ExecInto {
     /// several domains are entered through one executable, or the source also
     /// runs it in [`Own`](ExecInto::Own), which a type transition would rule
     /// out.
+    Requested(Domain),
+}
+
+/// Enumeration of possible types for an object created in a directory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CreateAs {
+    /// The type of the parent directory, by inheritance: no transition.
+    Parent,
+    /// Another type, picked by a type transition. There is one per creator,
+    /// parent and class, so everything of that class the creator makes in
+    /// that parent gets it.
+    Auto(Domain),
+    /// Another type, which the creator asks for with `setfscreatecon`. For
+    /// when one creator makes several types in the same parent, or also
+    /// makes [`Parent`](CreateAs::Parent) typed objects there, which a type
+    /// transition would rule out.
     Requested(Domain),
 }
 
@@ -221,6 +241,93 @@ impl EntityStatement {
         }
     }
 
+    /// The rules that let `creator` create objects of `classes` in
+    /// directories of `parent`, with the type `created` names.
+    ///
+    /// Whatever type the objects end up with, `creator` adds their entries to
+    /// `parent` (`dir search`, `write`, and `add_name`), and creates them as
+    /// that type (`create` in each of `classes`). Then:
+    ///
+    /// | `created`      | Also granted                                                        |
+    /// |----------------|---------------------------------------------------------------------|
+    /// | `Parent`       | Nothing: the objects inherit `parent`'s type                        |
+    /// | `Auto(t)`      | A type transition picks `t`, for each of `classes`                  |
+    /// | `Requested(t)` | `process setfscreate` on `creator`, for `setfscreatecon`            |
+    ///
+    /// Whatever else `creator` does with the objects once created (write,
+    /// rename, unlink, ...) is still granted separately.
+    ///
+    /// # Panics
+    ///
+    /// When `classes` is empty or holds a class other than `file`, `dir`,
+    /// `lnk_file`, `chr_file`, `blk_file`, `sock_file`, or `fifo_file`, or
+    /// when `created` names `parent` itself: that is no transition, and is
+    /// [`CreateAs::Parent`] instead.
+    pub(crate) fn create(
+        creator: Domain,
+        parent: Domain,
+        classes: impl IntoIterator<Item = ObjectClass>,
+        created: CreateAs,
+    ) -> Vec<EntityStatement> {
+        let classes: BTreeSet<ObjectClass> = classes.into_iter().collect();
+        assert!(!classes.is_empty(), "{creator} creates nothing in {parent}");
+        let creates: BTreeMap<ObjectClass, Permission> = classes
+            .iter()
+            .map(|&class| match create_permission(class) {
+                Some(create) => (class, create),
+                None => panic!(
+                    "{creator} creates {class} in {parent}: {class} is not created in a directory"
+                ),
+            })
+            .collect();
+        let result = match created {
+            CreateAs::Parent => parent,
+            CreateAs::Auto(result) | CreateAs::Requested(result) => {
+                assert!(
+                    parent != result,
+                    "{creator} creating {result} in {parent} inherits it: that is CreateAs::Parent"
+                );
+                result
+            }
+        };
+
+        let mut statements = vec![EntityStatement::allow(
+            creator,
+            parent,
+            [
+                DirPermissions::Search,
+                DirPermissions::Write,
+                DirPermissions::AddName,
+            ],
+        )];
+        statements.extend(
+            creates
+                .iter()
+                .map(|(&class, &create)| EntityStatement::Allow {
+                    source: creator.into(),
+                    target: result.into(),
+                    class,
+                    permissions: BTreeSet::from([create]),
+                }),
+        );
+
+        match created {
+            CreateAs::Parent => {}
+            CreateAs::Auto(result) => statements.extend(
+                creates
+                    .keys()
+                    .map(|&class| EntityStatement::type_transition(creator, parent, class, result)),
+            ),
+            CreateAs::Requested(_) => statements.push(EntityStatement::allow(
+                creator,
+                Target::SelfDomain,
+                [ProcessPermissions::SetFsCreate],
+            )),
+        }
+
+        statements
+    }
+
     /// `statements`, in force only while `boolean` is on.
     ///
     /// # Panics
@@ -285,4 +392,19 @@ impl CompileCILRules for EntityStatement {
             }],
         }
     }
+}
+
+/// The `create` permission of `class`, for the classes of objects created
+/// under a name in a directory. `None` for every other class.
+fn create_permission(class: ObjectClass) -> Option<Permission> {
+    Some(match class {
+        ObjectClass::File => FilePermissions::Create.into(),
+        ObjectClass::Dir => DirPermissions::Create.into(),
+        ObjectClass::LnkFile => LnkFilePermissions::Create.into(),
+        ObjectClass::ChrFile => ChrFilePermissions::Create.into(),
+        ObjectClass::BlkFile => BlkFilePermissions::Create.into(),
+        ObjectClass::SockFile => SockFilePermissions::Create.into(),
+        ObjectClass::FifoFile => FifoFilePermissions::Create.into(),
+        _ => return None,
+    })
 }

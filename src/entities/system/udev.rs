@@ -21,7 +21,7 @@ use crate::{
     domains::{composites::CompositeDomain, domain::Domain},
     entities::{
         Entity,
-        statement::{EntityStatement as ES, ExecInto},
+        statement::{CreateAs, EntityStatement as ES, ExecInto},
     },
 };
 
@@ -37,6 +37,26 @@ impl Entity for Udev {
             ES::exec(Domain::Udev, Domain::UdevExec, ExecInto::Own),
             ES::exec(Domain::Udev, Domain::ModprobeExec, ExecInto::Own),
             ES::exec(Domain::Udev, Domain::BinExec, ExecInto::Own),
+            // What udev creates in /run is udev_run_t. Sockets are left out:
+            // the control socket should be udev_socket_t wherever udev
+            // creates it.
+            //
+            // TODO: `(typetransition udev_t not_udev_socket_t sock_file
+            // udev_socket_t)` needs an attribute for every type but
+            // udev_socket_t.
+            ES::create(
+                Domain::Udev,
+                Domain::Run,
+                [
+                    ObjectClass::File,
+                    ObjectClass::Dir,
+                    ObjectClass::LnkFile,
+                    ObjectClass::ChrFile,
+                    ObjectClass::BlkFile,
+                    ObjectClass::FifoFile,
+                ],
+                CreateAs::Auto(Domain::UdevRun),
+            ),
             vec![
                 // Use the file descriptors the kernel hands modprobe.
                 ES::allow(
@@ -162,49 +182,6 @@ impl Entity for Udev {
                 // which lets udev relabel device nodes to their specific
                 // types, needs the device_f file attribute.
                 //
-                // What udev creates in /run is udev_run_t.
-                ES::type_transition(
-                    Domain::Udev,
-                    Domain::Run,
-                    ObjectClass::File,
-                    Domain::UdevRun,
-                ),
-                ES::type_transition(Domain::Udev, Domain::Run, ObjectClass::Dir, Domain::UdevRun),
-                ES::type_transition(
-                    Domain::Udev,
-                    Domain::Run,
-                    ObjectClass::LnkFile,
-                    Domain::UdevRun,
-                ),
-                ES::type_transition(
-                    Domain::Udev,
-                    Domain::Run,
-                    ObjectClass::ChrFile,
-                    Domain::UdevRun,
-                ),
-                ES::type_transition(
-                    Domain::Udev,
-                    Domain::Run,
-                    ObjectClass::BlkFile,
-                    Domain::UdevRun,
-                ),
-                ES::type_transition(
-                    Domain::Udev,
-                    Domain::Run,
-                    ObjectClass::FifoFile,
-                    Domain::UdevRun,
-                ),
-                // TODO: `(typetransition udev_t not_udev_socket_t sock_file
-                // udev_socket_t)`, which labels the control socket wherever
-                // udev creates it, needs an attribute for every type but
-                // udev_socket_t.
-                //
-                // Add entries to /run, before they transition to udev_run_t.
-                ES::allow(
-                    Domain::Udev,
-                    Target::Domain(Domain::Run),
-                    [DirPermissions::AddName, DirPermissions::Write],
-                ),
                 // Manage the runtime files (subset: file, dir, lnk_file).
                 ES::allow(
                     Domain::Udev,
