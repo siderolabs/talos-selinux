@@ -675,9 +675,9 @@ impl PolicyObject for Domain {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([
-                    FileContext::new("/usr/bin/containerd", FileKind::Any),
-                    FileContext::new("/usr/bin/containerd-shim-runc-v2", FileKind::Any),
-                    FileContext::new("/usr/bin/runc", FileKind::Any),
+                    FileContext::new("/usr/bin/containerd", FileKind::File),
+                    FileContext::new("/usr/bin/containerd-shim-runc-v2", FileKind::File),
+                    FileContext::new("/usr/bin/runc", FileKind::File),
                 ]),
             },
             Domain::SysContainerdSocket | Domain::SysContainerdRun => DomainDefinition {
