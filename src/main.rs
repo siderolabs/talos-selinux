@@ -2,11 +2,16 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-use crate::{cil::CompileCILRules, policy::Policy};
+use std::process::ExitCode;
+
+use clap::Parser;
+
+use crate::cli::TalosSELinuxArgs;
 
 mod booleans;
 mod cil;
 mod classes;
+mod cli;
 mod domains;
 mod entities;
 mod features;
@@ -18,8 +23,12 @@ mod policycaps;
 mod rbac;
 mod sids;
 
-fn main() {
-    for rule in Policy::new().rules() {
-        println!("{rule}");
+fn main() -> ExitCode {
+    match TalosSELinuxArgs::parse().run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
     }
 }
