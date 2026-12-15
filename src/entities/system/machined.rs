@@ -12,7 +12,16 @@ use crate::{
         composites::CompositePermission,
         permissions::{
             dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-            process::ProcessPermissions, unix_stream_socket::UnixStreamSocketPermissions,
+            netlink_audit_socket::NetlinkAuditSocketPermissions,
+            netlink_fib_lookup_socket::NetlinkFibLookupSocketPermissions,
+            netlink_generic_socket::NetlinkGenericSocketPermissions,
+            netlink_netfilter_socket::NetlinkNetfilterSocketPermissions,
+            netlink_nflog_socket::NetlinkNflogSocketPermissions,
+            netlink_route_socket::NetlinkRouteSocketPermissions,
+            netlink_socket::NetlinkSocketPermissions,
+            netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions,
+            netlink_xfrm_socket::NetlinkXfrmSocketPermissions, process::ProcessPermissions,
+            unix_stream_socket::UnixStreamSocketPermissions,
         },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
@@ -143,6 +152,67 @@ impl Entity for Machined {
             ],
             // Signal every process.
             ES::allow_composite(D::Init, CD::AnyProcessDomain, CompositePermission::Signal),
+            vec![
+                // Own audit netlink socket: read audit records, manage the
+                // audit rules and state, and relay userspace messages.
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkAuditSocketPermissions::iter(),
+                ),
+                // Networking runs in machined, over its own netlink sockets.
+                //
+                // Links, addresses, routes, neighbors, rules and qdiscs
+                // (rtnetlink).
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkRouteSocketPermissions::iter(),
+                ),
+                // nftables rules and conntrack (nfnetlink).
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkNetfilterSocketPermissions::iter(),
+                ),
+                // Route lookups in the FIB.
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkFibLookupSocketPermissions::iter(),
+                ),
+                // Generic netlink families: WireGuard (KubeSpan), ethtool,
+                // team and bonding helpers, nl80211.
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkGenericSocketPermissions::iter(),
+                ),
+                // IPsec states and policies.
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkXfrmSocketPermissions::iter(),
+                ),
+                // Socket diagnostics (sock_diag), to list open sockets.
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkTcpdiagSocketPermissions::iter(),
+                ),
+                // Packets logged by nftables `log` rules (NFLOG).
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkNflogSocketPermissions::iter(),
+                ),
+                // Netlink protocols without a class of their own.
+                ES::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    NetlinkSocketPermissions::iter(),
+                ),
+            ],
         ]
         .concat()
     }
