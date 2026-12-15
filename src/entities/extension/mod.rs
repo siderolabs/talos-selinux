@@ -6,6 +6,7 @@
 //!
 //! Each one's statements are in a module of their own.
 
+use serde::{Deserialize, Serialize};
 use strum::EnumIter;
 
 use crate::{
@@ -48,7 +49,13 @@ mod zfs_service;
 /// A service shipped by a system extension.
 ///
 /// The statements each one contributes are declared in its own module.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+///
+/// In a config manifest, each is named by its variant in kebab-case, such as
+/// `qemu-guest-agent`.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, EnumIter, Serialize, Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
 pub(crate) enum ExtensionEntity {
     /// tailscaled, from the `tailscale` extension.
     Tailscaled,

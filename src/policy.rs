@@ -12,6 +12,7 @@ use crate::{
     booleans::{Boolean, BooleanDefinition},
     cil::{CILStatement, CompileCILRules, HandleUnknown},
     classes::ObjectClass,
+    config::PolicyConfig,
     domains::{
         composites::{CompositeDomain, CompositeDomainDefinition},
         domain::{Domain, DomainDefinition},
@@ -34,7 +35,7 @@ use crate::{
 
 /// The full policy document
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Policy {
+pub(crate) struct SELinuxPolicy {
     /// What the kernel does about the classes and permissions it has that the
     /// policy does not define.
     handle_unknown: HandleUnknown,
@@ -50,16 +51,16 @@ pub(crate) struct Policy {
     sids: Vec<SidDefinition>,
     booleans: Vec<BooleanDefinition>,
     system_entities: Vec<SystemEntityDefinition>,
-    /// The system extension services the policy covers. For now, every one.
+    /// The system extension services the policy covers, as configured.
     extension_entities: Vec<ExtensionEntityDefinition>,
-    /// The pod features the policy grants. For now, every one.
+    /// The pod features the policy grants, as configured.
     pod_feature_entities: Vec<PodFeatureEntityDefinition>,
 }
 
-impl Policy {
+impl SELinuxPolicy {
     /// A complete policy document.
-    pub(crate) fn new() -> Self {
-        Policy {
+    pub(crate) fn new(config: &PolicyConfig) -> Self {
+        SELinuxPolicy {
             handle_unknown: HandleUnknown::Deny,
             policy_capabilities: BTreeSet::from([
                 PolicyCapability::OpenPerms,
@@ -84,25 +85,30 @@ impl Policy {
             sids: Sid::iter().map(Sid::definition).collect(),
             booleans: Boolean::iter().map(Boolean::definition).collect(),
             system_entities: SystemEntity::iter().map(SystemEntity::definition).collect(),
-            // TODO: take the set of extensions from a config input.
-            extension_entities: ExtensionEntity::iter()
+            extension_entities: config
+                .extensions
+                .iter()
+                .copied()
                 .map(ExtensionEntity::definition)
                 .collect(),
-            // TODO: take the set of pod features from a config input.
-            pod_feature_entities: PodFeatureEntity::iter()
+            pod_feature_entities: config
+                .pod_features
+                .iter()
+                .copied()
                 .map(PodFeatureEntity::definition)
                 .collect(),
         }
     }
 }
 
-impl Default for Policy {
+impl Default for SELinuxPolicy {
+    /// A policy with every extension service and pod feature.
     fn default() -> Self {
-        Policy::new()
+        SELinuxPolicy::new(&PolicyConfig::default())
     }
 }
 
-impl CompileCILRules for Policy {
+impl CompileCILRules for SELinuxPolicy {
     /// The statements of every definition in the policy.
     fn rules(&self) -> Vec<CILStatement> {
         let mut rules = Vec::new();

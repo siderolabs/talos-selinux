@@ -11,7 +11,7 @@ use std::{
     process::Command,
 };
 
-use crate::{cil::CompileCILRules, policy::Policy};
+use crate::{cil::CompileCILRules, config::PolicyConfig, policy::SELinuxPolicy};
 
 #[derive(clap::Parser, Debug)]
 pub(super) struct TalosSELinuxArgs {
@@ -35,6 +35,11 @@ pub(super) struct GenerateArgs {
     /// policy and file_contexts are written next to the CIL output.
     #[arg(short, long)]
     pub(super) compile: bool,
+
+    /// YAML config manifest selecting the extension services and pod features
+    /// the policy includes. Without one, the policy includes all of them.
+    #[arg(long)]
+    pub(super) config: Option<PathBuf>,
 }
 
 impl TalosSELinuxArgs {
@@ -55,7 +60,13 @@ impl GenerateArgs {
             false => None,
         };
 
-        let cil: String = Policy::new()
+        // Read the config before writing anything too, so a bad one fails early.
+        let config = match &self.config {
+            Some(path) => PolicyConfig::from_file(path)?,
+            None => PolicyConfig::default(),
+        };
+
+        let cil: String = SELinuxPolicy::new(&config)
             .rules()
             .iter()
             .map(|rule| format!("{rule}\n"))

@@ -12,6 +12,7 @@ mod booleans;
 mod cil;
 mod classes;
 mod cli;
+mod config;
 mod domains;
 mod entities;
 mod filesystems;

@@ -7,6 +7,7 @@
 //!
 //! Each one's statements are in a module of their own.
 
+use serde::{Deserialize, Serialize};
 use strum::EnumIter;
 
 use crate::{
@@ -23,7 +24,23 @@ mod nvidia_gpu;
 /// A feature that grants Kubernetes pods access to something on the system.
 ///
 /// The statements each one contributes are declared in its own module.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+///
+/// In a config manifest, each is named by its variant in kebab-case, such as
+/// `nvidia-gpu`.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    EnumIter,
+    Serialize,
+    Deserialize,
+)]
+#[serde(rename_all = "kebab-case")]
 pub(crate) enum PodFeatureEntity {
     /// Access to the NVIDIA GPU device nodes.
     NvidiaGpu,
