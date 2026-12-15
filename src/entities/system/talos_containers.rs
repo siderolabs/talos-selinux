@@ -9,7 +9,7 @@ use crate::{
         dir::DirPermissions, sock_file::SockFilePermissions,
         unix_stream_socket::UnixStreamSocketPermissions,
     },
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     entities::{Entity, statement::EntityStatement as ES},
 };
 
@@ -22,8 +22,8 @@ impl Entity for TalosContainers {
             // Containers that asked for machined access reach the
             // socket under /system/run (subset: dir).
             ES::allow(
-                Domain::TaloscontainerMachined,
-                Domain::SystemRun,
+                D::TaloscontainerMachined,
+                D::SystemRun,
                 [
                     DirPermissions::GetAttr,
                     DirPermissions::Open,
@@ -34,14 +34,14 @@ impl Entity for TalosContainers {
             // Talk to machined: write the socket file (subset:
             // sock_file)...
             ES::allow(
-                Domain::TaloscontainerMachined,
-                Domain::MachineSocket,
+                D::TaloscontainerMachined,
+                D::MachineSocket,
                 [SockFilePermissions::GetAttr, SockFilePermissions::Write],
             ),
             // ...and connect to the domain listening on it.
             ES::allow(
-                Domain::TaloscontainerMachined,
-                Domain::Init,
+                D::TaloscontainerMachined,
+                D::Init,
                 [UnixStreamSocketPermissions::ConnectTo],
             ),
         ]

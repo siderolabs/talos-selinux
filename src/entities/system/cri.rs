@@ -5,7 +5,7 @@
 //! The CRI containerd, etcd and the Kubernetes control plane files.
 
 use crate::{
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     entities::{
         Entity,
         statement::{EntityStatement as ES, ExecInto},
@@ -21,9 +21,9 @@ impl Entity for Cri {
         // setexec` also lets containerd start containers in the domain they
         // ask for.
         ES::exec(
-            Domain::PodCRIContainerd,
-            Domain::ContainerdState,
-            ExecInto::Requested(Domain::Kubelet),
+            D::PodCRIContainerd,
+            D::ContainerdState,
+            ExecInto::Requested(D::Kubelet),
         )
     }
 }

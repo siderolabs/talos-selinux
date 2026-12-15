@@ -14,6 +14,8 @@ use crate::{
     object::PolicyObject,
 };
 
+use self::CompositePermissionDefinition as Def;
+
 /// A named set of permissions spanning several classes, like a CIL classmap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum CompositePermission {
@@ -59,9 +61,9 @@ impl PolicyObject for CompositePermission {
     type Definition = CompositePermissionDefinition;
 
     /// The permissions this composite grants, by class.
-    fn definition(self) -> CompositePermissionDefinition {
+    fn definition(self) -> Def {
         match self {
-            CompositePermission::Signal => CompositePermissionDefinition::new(self).grant([
+            CompositePermission::Signal => Def::new(self).grant([
                 ProcessPermissions::SigKill,
                 ProcessPermissions::SigStop,
                 ProcessPermissions::SigNull,

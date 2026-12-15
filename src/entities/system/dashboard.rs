@@ -10,7 +10,7 @@ use crate::{
         lnk_file::LnkFilePermissions, sock_file::SockFilePermissions,
         unix_stream_socket::UnixStreamSocketPermissions,
     },
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     entities::{Entity, statement::EntityStatement as ES},
 };
 
@@ -22,8 +22,8 @@ impl Entity for Dashboard {
         vec![
             // The TTY (subset: chr_file, dir).
             ES::allow(
-                Domain::Dashboard,
-                Domain::Device,
+                D::Dashboard,
+                D::Device,
                 [
                     ChrFilePermissions::GetAttr,
                     ChrFilePermissions::Ioctl,
@@ -33,8 +33,8 @@ impl Entity for Dashboard {
                 ],
             ),
             ES::allow(
-                Domain::Dashboard,
-                Domain::Device,
+                D::Dashboard,
+                D::Device,
                 [
                     DirPermissions::GetAttr,
                     DirPermissions::Open,
@@ -44,8 +44,8 @@ impl Entity for Dashboard {
             ),
             // The machine ID and similar (subset: file, dir, lnk_file).
             ES::allow(
-                Domain::Dashboard,
-                Domain::Etc,
+                D::Dashboard,
+                D::Etc,
                 [
                     FilePermissions::GetAttr,
                     FilePermissions::Open,
@@ -53,8 +53,8 @@ impl Entity for Dashboard {
                 ],
             ),
             ES::allow(
-                Domain::Dashboard,
-                Domain::Etc,
+                D::Dashboard,
+                D::Etc,
                 [
                     DirPermissions::GetAttr,
                     DirPermissions::Open,
@@ -63,20 +63,20 @@ impl Entity for Dashboard {
                 ],
             ),
             ES::allow(
-                Domain::Dashboard,
-                Domain::Etc,
+                D::Dashboard,
+                D::Etc,
                 [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
             ),
             // Talk to machined: write the socket file (subset: sock_file)...
             ES::allow(
-                Domain::Dashboard,
-                Domain::MachineSocket,
+                D::Dashboard,
+                D::MachineSocket,
                 [SockFilePermissions::GetAttr, SockFilePermissions::Write],
             ),
             // ...and connect to the domain listening on it.
             ES::allow(
-                Domain::Dashboard,
-                Domain::Init,
+                D::Dashboard,
+                D::Init,
                 [UnixStreamSocketPermissions::ConnectTo],
             ),
         ]

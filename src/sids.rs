@@ -10,11 +10,13 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     mls::{Level, LevelRange},
     object::PolicyObject,
     rbac::{roles::Role, users::User},
 };
+
+use self::SidDefinition as Def;
 
 /// An initial SID: a label the kernel uses before, or apart from, the policy's
 /// own labelling rules.
@@ -129,7 +131,7 @@ pub(crate) struct SidDefinition {
     sid: Sid,
     user: User,
     role: Role,
-    domain: Domain,
+    domain: D,
 }
 
 impl SidDefinition {
@@ -159,61 +161,61 @@ impl PolicyObject for Sid {
     type Definition = SidDefinition;
 
     /// The context this SID is labelled with.
-    fn definition(self) -> SidDefinition {
+    fn definition(self) -> Def {
         match self {
-            Sid::Kernel => SidDefinition {
+            Sid::Kernel => Def {
                 sid: self,
                 user: User::System,
                 role: Role::System,
-                domain: Domain::Kernel,
+                domain: D::Kernel,
             },
-            Sid::Security => SidDefinition {
+            Sid::Security => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::Security,
+                domain: D::Security,
             },
-            Sid::Fs => SidDefinition {
+            Sid::Fs => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::Fs,
+                domain: D::Fs,
             },
-            Sid::Init => SidDefinition {
+            Sid::Init => Def {
                 sid: self,
                 user: User::System,
                 role: Role::System,
-                domain: Domain::Initramfs,
+                domain: D::Initramfs,
             },
-            Sid::Port => SidDefinition {
+            Sid::Port => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::Port,
+                domain: D::Port,
             },
-            Sid::Netif => SidDefinition {
+            Sid::Netif => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::Netif,
+                domain: D::Netif,
             },
-            Sid::Netmsg => SidDefinition {
+            Sid::Netmsg => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::NetlabelPeer,
+                domain: D::NetlabelPeer,
             },
-            Sid::Node => SidDefinition {
+            Sid::Node => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::Node,
+                domain: D::Node,
             },
-            Sid::Devnull => SidDefinition {
+            Sid::Devnull => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::NullDevice,
+                domain: D::NullDevice,
             },
             Sid::Unlabeled
             | Sid::File
@@ -232,11 +234,11 @@ impl PolicyObject for Sid {
             | Sid::SysctlDev
             | Sid::Kmod
             | Sid::Policy
-            | Sid::ScmpPacket => SidDefinition {
+            | Sid::ScmpPacket => Def {
                 sid: self,
                 user: User::System,
                 role: Role::Object,
-                domain: Domain::Unlabeled,
+                domain: D::Unlabeled,
             },
         }
     }

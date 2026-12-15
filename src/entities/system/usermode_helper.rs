@@ -12,7 +12,7 @@ use crate::{
         sock_file::SockFilePermissions, system::SystemPermissions,
         unix_stream_socket::UnixStreamSocketPermissions,
     },
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     entities::{Entity, statement::EntityStatement as ES},
 };
 
@@ -27,12 +27,12 @@ impl Entity for UsermodeHelper {
     fn statements(&self) -> Vec<ES> {
         vec![
             // Use the file descriptors the kernel hands the helper.
-            ES::allow(Domain::UsermodeHelper, Domain::Kernel, [FdPermissions::Use]),
+            ES::allow(D::UsermodeHelper, D::Kernel, [FdPermissions::Use]),
             // The modprobe helper checks that a kernel thread spawned it,
             // through /proc/<ppid>/stat (subset: file, dir).
             ES::allow(
-                Domain::UsermodeHelper,
-                Domain::Kernel,
+                D::UsermodeHelper,
+                D::Kernel,
                 [
                     FilePermissions::GetAttr,
                     FilePermissions::Open,
@@ -40,8 +40,8 @@ impl Entity for UsermodeHelper {
                 ],
             ),
             ES::allow(
-                Domain::UsermodeHelper,
-                Domain::Kernel,
+                D::UsermodeHelper,
+                D::Kernel,
                 [
                     DirPermissions::GetAttr,
                     DirPermissions::Open,
@@ -52,42 +52,38 @@ impl Entity for UsermodeHelper {
             // Talk to machined, for module parameters and shutdown: write
             // the socket file (subset: sock_file)...
             ES::allow(
-                Domain::UsermodeHelper,
-                Domain::MachineSocket,
+                D::UsermodeHelper,
+                D::MachineSocket,
                 [SockFilePermissions::GetAttr, SockFilePermissions::Write],
             ),
             // ...and connect to the domain listening on it.
             ES::allow(
-                Domain::UsermodeHelper,
-                Domain::Init,
+                D::UsermodeHelper,
+                D::Init,
                 [UnixStreamSocketPermissions::ConnectTo],
             ),
             // The modprobe helper loads the module itself.
             ES::allow(
-                Domain::UsermodeHelper,
-                Domain::Module,
+                D::UsermodeHelper,
+                D::Module,
                 [SystemPermissions::ModuleLoad],
             ),
             ES::allow(
-                Domain::UsermodeHelper,
+                D::UsermodeHelper,
                 Target::SelfDomain,
                 [CapabilityPermissions::SysModule],
             ),
             // Module signature verification searches the kernel's keyrings.
-            ES::allow(
-                Domain::UsermodeHelper,
-                Domain::Kernel,
-                [KeyPermissions::Search],
-            ),
+            ES::allow(D::UsermodeHelper, D::Kernel, [KeyPermissions::Search]),
             // Log to /dev/kmsg, which is opened read-write.
             ES::allow(
-                Domain::UsermodeHelper,
+                D::UsermodeHelper,
                 Target::SelfDomain,
                 [Capability2Permissions::Syslog],
             ),
             ES::allow(
-                Domain::UsermodeHelper,
-                Domain::Kernel,
+                D::UsermodeHelper,
+                D::Kernel,
                 [SystemPermissions::SyslogRead],
             ),
         ]

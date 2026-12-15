@@ -5,7 +5,7 @@
 //! Kubernetes pods.
 
 use crate::{
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     entities::{
         Entity,
         statement::{EntityStatement as ES, ExecInto},
@@ -20,15 +20,15 @@ impl Entity for Pods {
         // Run the programs in the container's own files, without leaving the
         // container's domain.
         [
-            Domain::Pod,
-            Domain::PodPrivileged,
-            Domain::Etcd,
-            Domain::Kubelet,
-            Domain::Taloscontainer,
-            Domain::TaloscontainerMachined,
+            D::Pod,
+            D::PodPrivileged,
+            D::Etcd,
+            D::Kubelet,
+            D::Taloscontainer,
+            D::TaloscontainerMachined,
         ]
         .into_iter()
-        .flat_map(|domain| ES::exec(domain, Domain::PodFile, ExecInto::Own))
+        .flat_map(|domain| ES::exec(domain, D::PodFile, ExecInto::Own))
         .collect()
     }
 }

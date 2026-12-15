@@ -25,6 +25,8 @@ use crate::{
     object::PolicyObject,
 };
 
+use self::SystemEntityDefinition as Def;
+
 mod cri;
 mod dashboard;
 mod kernel;
@@ -99,7 +101,7 @@ impl PolicyObject for SystemEntity {
     type Definition = SystemEntityDefinition;
 
     /// The statements this service contributes.
-    fn definition(self) -> SystemEntityDefinition {
+    fn definition(self) -> Def {
         let statements = match self {
             SystemEntity::Kernel => kernel::Kernel.statements(),
             SystemEntity::Machined => machined::Machined.statements(),
@@ -128,7 +130,7 @@ impl PolicyObject for SystemEntity {
             }
         }
 
-        SystemEntityDefinition {
+        Def {
             entity: self,
             statements: unique,
         }

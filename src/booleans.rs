@@ -14,6 +14,8 @@ use crate::{
     object::PolicyObject,
 };
 
+use self::BooleanDefinition as Def;
+
 /// A boolean in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Boolean {}
@@ -45,7 +47,7 @@ impl PolicyObject for Boolean {
     type Definition = BooleanDefinition;
 
     /// The state this boolean starts in.
-    fn definition(self) -> BooleanDefinition {
+    fn definition(self) -> Def {
         match self {}
     }
 }

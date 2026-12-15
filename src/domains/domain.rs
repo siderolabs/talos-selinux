@@ -20,6 +20,8 @@ use crate::{
     rbac::{roles::Role, users::User},
 };
 
+use self::{Domain as D, DomainDefinition as Def};
+
 /// Enumeration of the domains in Talos SELinux policy.
 /// A process domain in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
@@ -224,141 +226,141 @@ pub(crate) enum Domain {
 impl Display for Domain {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Domain::Kernel => write!(f, "kernel_t"),
-            Domain::Initramfs => write!(f, "initramfs_t"),
-            Domain::Init => write!(f, "init_t"),
-            Domain::Udev => write!(f, "udev_t"),
-            Domain::SystemContainerd => write!(f, "sys_containerd_t"),
-            Domain::PodCRIContainerd => write!(f, "pod_containerd_t"),
-            Domain::Dashboard => write!(f, "dashboard_t"),
-            Domain::Sandboxd => write!(f, "sandboxd_t"),
-            Domain::UsermodeHelper => write!(f, "usermode_helper_t"),
-            Domain::UnconfinedService => write!(f, "unconfined_service_t"),
-            Domain::Apid => write!(f, "apid_t"),
-            Domain::Trustd => write!(f, "trustd_t"),
-            Domain::Installer => write!(f, "installer_t"),
-            Domain::Debug => write!(f, "debug_t"),
-            Domain::UnconfinedContainer => write!(f, "unconfined_container_t"),
-            Domain::Svirt => write!(f, "svirt_t"),
-            Domain::SvirtTcg => write!(f, "svirt_tcg_t"),
-            Domain::Etcd => write!(f, "etcd_t"),
-            Domain::Kubelet => write!(f, "kubelet_t"),
-            Domain::Pod => write!(f, "pod_t"),
-            Domain::PodPrivileged => write!(f, "pod_privileged_t"),
-            Domain::Taloscontainer => write!(f, "taloscontainer_t"),
-            Domain::TaloscontainerMachined => write!(f, "taloscontainer_machined_t"),
-            Domain::System => write!(f, "system_t"),
-            Domain::SystemRun => write!(f, "system_run_t"),
-            Domain::SystemRunContainerd => write!(f, "system_run_containerd_t"),
-            Domain::RunContainerd => write!(f, "run_containerd_t"),
-            Domain::Etc => write!(f, "etc_t"),
-            Domain::SystemVar => write!(f, "system_var_t"),
-            Domain::Ephemeral => write!(f, "ephemeral_t"),
-            Domain::SystemState => write!(f, "system_state_t"),
-            Domain::Run => write!(f, "run_t"),
-            Domain::Opt => write!(f, "opt_t"),
-            Domain::Usr => write!(f, "usr_t"),
-            Domain::Devpts => write!(f, "devpts_t"),
-            Domain::Tmpfs => write!(f, "tmpfs_t"),
-            Domain::Ramfs => write!(f, "ramfs_t"),
-            Domain::Hugetlbfs => write!(f, "hugetlbfs_t"),
-            Domain::Rootfs => write!(f, "rootfs_t"),
-            Domain::Sysfs => write!(f, "sysfs_t"),
-            Domain::SysModule => write!(f, "sys_module_t"),
-            Domain::Bpf => write!(f, "bpf_t"),
-            Domain::Debugfs => write!(f, "debugfs_t"),
-            Domain::Cgroup => write!(f, "cgroup_t"),
-            Domain::Selinuxfs => write!(f, "selinuxfs_t"),
-            Domain::Procfs => write!(f, "procfs_t"),
-            Domain::ProcCmdline => write!(f, "proc_cmdline_t"),
-            Domain::ProcSysctl => write!(f, "proc_sysctl_t"),
-            Domain::Securityfs => write!(f, "securityfs_t"),
-            Domain::Tracefs => write!(f, "tracefs_t"),
-            Domain::Efivarfs => write!(f, "efivarfs_t"),
-            Domain::AnonInodefs => write!(f, "anon_inodefs_t"),
-            Domain::BinfmtMisc => write!(f, "binfmt_misc_t"),
-            Domain::Bdev => write!(f, "bdev_t"),
-            Domain::Autofs => write!(f, "autofs_t"),
-            Domain::FuseFs => write!(f, "fuse_fs_t"),
-            Domain::ForeignFs => write!(f, "foreign_fs_t"),
-            Domain::IsoFs => write!(f, "iso_fs_t"),
-            Domain::SysvFs => write!(f, "sysv_fs_t"),
-            Domain::NetworkFs => write!(f, "network_fs_t"),
-            Domain::VmblockFs => write!(f, "vmblock_fs_t"),
-            Domain::Configfs => write!(f, "configfs_t"),
-            Domain::Futexfs => write!(f, "futexfs_t"),
-            Domain::Infinibandeventfs => write!(f, "infinibandeventfs_t"),
-            Domain::Inotifyfs => write!(f, "inotifyfs_t"),
-            Domain::Nfsd => write!(f, "nfsd_t"),
-            Domain::Nsfs => write!(f, "nsfs_t"),
-            Domain::Pstore => write!(f, "pstore_t"),
-            Domain::RpcPipefs => write!(f, "rpc_pipefs_t"),
-            Domain::Usbfs => write!(f, "usbfs_t"),
-            Domain::Device => write!(f, "device_t"),
-            Domain::NullDevice => write!(f, "null_device_t"),
-            Domain::Unlabeled => write!(f, "unlabeled_t"),
-            Domain::Fs => write!(f, "fs_t"),
-            Domain::Node => write!(f, "node_t"),
-            Domain::NetlabelPeer => write!(f, "netlabel_peer_t"),
-            Domain::Netif => write!(f, "netif_t"),
-            Domain::Port => write!(f, "port_t"),
-            Domain::Security => write!(f, "security_t"),
-            Domain::InitExec => write!(f, "init_exec_t"),
-            Domain::MachineSocket => write!(f, "machine_socket_t"),
-            Domain::DbusServiceSocket => write!(f, "dbus_service_socket_t"),
-            Domain::DbusClientSocket => write!(f, "dbus_client_socket_t"),
-            Domain::Lib => write!(f, "lib_t"),
-            Domain::BinExec => write!(f, "bin_exec_t"),
-            Domain::UdevExec => write!(f, "udev_exec_t"),
-            Domain::UdevRules => write!(f, "udev_rules_t"),
-            Domain::UdevHwdb => write!(f, "udev_hwdb_t"),
-            Domain::Module => write!(f, "module_t"),
-            Domain::UdevSocket => write!(f, "udev_socket_t"),
-            Domain::RtcDevice => write!(f, "rtc_device_t"),
-            Domain::MtdDevice => write!(f, "mtd_device_t"),
-            Domain::WdtDevice => write!(f, "wdt_device_t"),
-            Domain::TpmDevice => write!(f, "tpm_device_t"),
-            Domain::ModprobeExec => write!(f, "modprobe_exec_t"),
-            Domain::UdevRun => write!(f, "udev_run_t"),
-            Domain::MdadmRun => write!(f, "mdadm_run_t"),
-            Domain::ContainerdExec => write!(f, "containerd_exec_t"),
-            Domain::SysContainerdSocket => write!(f, "sys_containerd_socket_t"),
-            Domain::SysContainerdRun => write!(f, "sys_containerd_run_t"),
-            Domain::ApidSocket => write!(f, "apid_socket_t"),
-            Domain::ApidRuntimeSocket => write!(f, "apid_runtime_socket_t"),
-            Domain::TrustdRuntimeSocket => write!(f, "trustd_runtime_socket_t"),
-            Domain::PodContainerdSocket => write!(f, "pod_containerd_socket_t"),
-            Domain::PodContainerdRun => write!(f, "pod_containerd_run_t"),
-            Domain::EtcdPki => write!(f, "etcd_pki_t"),
-            Domain::EtcdData => write!(f, "etcd_data_t"),
-            Domain::CniConf => write!(f, "cni_conf_t"),
-            Domain::CniPlugin => write!(f, "cni_plugin_t"),
-            Domain::ContainerdPlugin => write!(f, "containerd_plugin_t"),
-            Domain::ContainerdState => write!(f, "containerd_state_t"),
-            Domain::KubeApiserverConfig => write!(f, "kube_apiserver_config_t"),
-            Domain::KubeSchedulerConfig => write!(f, "kube_scheduler_config_t"),
-            Domain::KubeApiserverSecret => write!(f, "kube_apiserver_secret_t"),
-            Domain::KubeControllerManagerSecret => write!(f, "kube_controller_manager_secret_t"),
-            Domain::KubeSchedulerSecret => write!(f, "kube_scheduler_secret_t"),
-            Domain::VarLog => write!(f, "var_log_t"),
-            Domain::AuditLog => write!(f, "audit_log_t"),
-            Domain::ContainersLog => write!(f, "containers_log_t"),
-            Domain::PodsLog => write!(f, "pods_log_t"),
-            Domain::VarLock => write!(f, "var_lock_t"),
-            Domain::SeccompProfile => write!(f, "seccomp_profile_t"),
-            Domain::KubeLog => write!(f, "kube_log_t"),
-            Domain::CniState => write!(f, "cni_state_t"),
-            Domain::K8sConf => write!(f, "k8s_conf_t"),
-            Domain::K8sCredentialproviders => write!(f, "k8s_credentialproviders_t"),
-            Domain::KubeletState => write!(f, "kubelet_state_t"),
-            Domain::PodFile => write!(f, "pod_file_t"),
-            Domain::NvidiaDevice => write!(f, "nvidia_device_t"),
-            Domain::NeuronDevice => write!(f, "neuron_device_t"),
-            Domain::SvirtImage => write!(f, "svirt_image_t"),
-            Domain::VirtContent => write!(f, "virt_content_t"),
-            Domain::TapDevice => write!(f, "tap_device_t"),
-            Domain::Tailscaled => write!(f, "tailscaled_t"),
-            Domain::Cloudflared => write!(f, "cloudflared_t"),
+            D::Kernel => write!(f, "kernel_t"),
+            D::Initramfs => write!(f, "initramfs_t"),
+            D::Init => write!(f, "init_t"),
+            D::Udev => write!(f, "udev_t"),
+            D::SystemContainerd => write!(f, "sys_containerd_t"),
+            D::PodCRIContainerd => write!(f, "pod_containerd_t"),
+            D::Dashboard => write!(f, "dashboard_t"),
+            D::Sandboxd => write!(f, "sandboxd_t"),
+            D::UsermodeHelper => write!(f, "usermode_helper_t"),
+            D::UnconfinedService => write!(f, "unconfined_service_t"),
+            D::Apid => write!(f, "apid_t"),
+            D::Trustd => write!(f, "trustd_t"),
+            D::Installer => write!(f, "installer_t"),
+            D::Debug => write!(f, "debug_t"),
+            D::UnconfinedContainer => write!(f, "unconfined_container_t"),
+            D::Svirt => write!(f, "svirt_t"),
+            D::SvirtTcg => write!(f, "svirt_tcg_t"),
+            D::Etcd => write!(f, "etcd_t"),
+            D::Kubelet => write!(f, "kubelet_t"),
+            D::Pod => write!(f, "pod_t"),
+            D::PodPrivileged => write!(f, "pod_privileged_t"),
+            D::Taloscontainer => write!(f, "taloscontainer_t"),
+            D::TaloscontainerMachined => write!(f, "taloscontainer_machined_t"),
+            D::System => write!(f, "system_t"),
+            D::SystemRun => write!(f, "system_run_t"),
+            D::SystemRunContainerd => write!(f, "system_run_containerd_t"),
+            D::RunContainerd => write!(f, "run_containerd_t"),
+            D::Etc => write!(f, "etc_t"),
+            D::SystemVar => write!(f, "system_var_t"),
+            D::Ephemeral => write!(f, "ephemeral_t"),
+            D::SystemState => write!(f, "system_state_t"),
+            D::Run => write!(f, "run_t"),
+            D::Opt => write!(f, "opt_t"),
+            D::Usr => write!(f, "usr_t"),
+            D::Devpts => write!(f, "devpts_t"),
+            D::Tmpfs => write!(f, "tmpfs_t"),
+            D::Ramfs => write!(f, "ramfs_t"),
+            D::Hugetlbfs => write!(f, "hugetlbfs_t"),
+            D::Rootfs => write!(f, "rootfs_t"),
+            D::Sysfs => write!(f, "sysfs_t"),
+            D::SysModule => write!(f, "sys_module_t"),
+            D::Bpf => write!(f, "bpf_t"),
+            D::Debugfs => write!(f, "debugfs_t"),
+            D::Cgroup => write!(f, "cgroup_t"),
+            D::Selinuxfs => write!(f, "selinuxfs_t"),
+            D::Procfs => write!(f, "procfs_t"),
+            D::ProcCmdline => write!(f, "proc_cmdline_t"),
+            D::ProcSysctl => write!(f, "proc_sysctl_t"),
+            D::Securityfs => write!(f, "securityfs_t"),
+            D::Tracefs => write!(f, "tracefs_t"),
+            D::Efivarfs => write!(f, "efivarfs_t"),
+            D::AnonInodefs => write!(f, "anon_inodefs_t"),
+            D::BinfmtMisc => write!(f, "binfmt_misc_t"),
+            D::Bdev => write!(f, "bdev_t"),
+            D::Autofs => write!(f, "autofs_t"),
+            D::FuseFs => write!(f, "fuse_fs_t"),
+            D::ForeignFs => write!(f, "foreign_fs_t"),
+            D::IsoFs => write!(f, "iso_fs_t"),
+            D::SysvFs => write!(f, "sysv_fs_t"),
+            D::NetworkFs => write!(f, "network_fs_t"),
+            D::VmblockFs => write!(f, "vmblock_fs_t"),
+            D::Configfs => write!(f, "configfs_t"),
+            D::Futexfs => write!(f, "futexfs_t"),
+            D::Infinibandeventfs => write!(f, "infinibandeventfs_t"),
+            D::Inotifyfs => write!(f, "inotifyfs_t"),
+            D::Nfsd => write!(f, "nfsd_t"),
+            D::Nsfs => write!(f, "nsfs_t"),
+            D::Pstore => write!(f, "pstore_t"),
+            D::RpcPipefs => write!(f, "rpc_pipefs_t"),
+            D::Usbfs => write!(f, "usbfs_t"),
+            D::Device => write!(f, "device_t"),
+            D::NullDevice => write!(f, "null_device_t"),
+            D::Unlabeled => write!(f, "unlabeled_t"),
+            D::Fs => write!(f, "fs_t"),
+            D::Node => write!(f, "node_t"),
+            D::NetlabelPeer => write!(f, "netlabel_peer_t"),
+            D::Netif => write!(f, "netif_t"),
+            D::Port => write!(f, "port_t"),
+            D::Security => write!(f, "security_t"),
+            D::InitExec => write!(f, "init_exec_t"),
+            D::MachineSocket => write!(f, "machine_socket_t"),
+            D::DbusServiceSocket => write!(f, "dbus_service_socket_t"),
+            D::DbusClientSocket => write!(f, "dbus_client_socket_t"),
+            D::Lib => write!(f, "lib_t"),
+            D::BinExec => write!(f, "bin_exec_t"),
+            D::UdevExec => write!(f, "udev_exec_t"),
+            D::UdevRules => write!(f, "udev_rules_t"),
+            D::UdevHwdb => write!(f, "udev_hwdb_t"),
+            D::Module => write!(f, "module_t"),
+            D::UdevSocket => write!(f, "udev_socket_t"),
+            D::RtcDevice => write!(f, "rtc_device_t"),
+            D::MtdDevice => write!(f, "mtd_device_t"),
+            D::WdtDevice => write!(f, "wdt_device_t"),
+            D::TpmDevice => write!(f, "tpm_device_t"),
+            D::ModprobeExec => write!(f, "modprobe_exec_t"),
+            D::UdevRun => write!(f, "udev_run_t"),
+            D::MdadmRun => write!(f, "mdadm_run_t"),
+            D::ContainerdExec => write!(f, "containerd_exec_t"),
+            D::SysContainerdSocket => write!(f, "sys_containerd_socket_t"),
+            D::SysContainerdRun => write!(f, "sys_containerd_run_t"),
+            D::ApidSocket => write!(f, "apid_socket_t"),
+            D::ApidRuntimeSocket => write!(f, "apid_runtime_socket_t"),
+            D::TrustdRuntimeSocket => write!(f, "trustd_runtime_socket_t"),
+            D::PodContainerdSocket => write!(f, "pod_containerd_socket_t"),
+            D::PodContainerdRun => write!(f, "pod_containerd_run_t"),
+            D::EtcdPki => write!(f, "etcd_pki_t"),
+            D::EtcdData => write!(f, "etcd_data_t"),
+            D::CniConf => write!(f, "cni_conf_t"),
+            D::CniPlugin => write!(f, "cni_plugin_t"),
+            D::ContainerdPlugin => write!(f, "containerd_plugin_t"),
+            D::ContainerdState => write!(f, "containerd_state_t"),
+            D::KubeApiserverConfig => write!(f, "kube_apiserver_config_t"),
+            D::KubeSchedulerConfig => write!(f, "kube_scheduler_config_t"),
+            D::KubeApiserverSecret => write!(f, "kube_apiserver_secret_t"),
+            D::KubeControllerManagerSecret => write!(f, "kube_controller_manager_secret_t"),
+            D::KubeSchedulerSecret => write!(f, "kube_scheduler_secret_t"),
+            D::VarLog => write!(f, "var_log_t"),
+            D::AuditLog => write!(f, "audit_log_t"),
+            D::ContainersLog => write!(f, "containers_log_t"),
+            D::PodsLog => write!(f, "pods_log_t"),
+            D::VarLock => write!(f, "var_lock_t"),
+            D::SeccompProfile => write!(f, "seccomp_profile_t"),
+            D::KubeLog => write!(f, "kube_log_t"),
+            D::CniState => write!(f, "cni_state_t"),
+            D::K8sConf => write!(f, "k8s_conf_t"),
+            D::K8sCredentialproviders => write!(f, "k8s_credentialproviders_t"),
+            D::KubeletState => write!(f, "kubelet_state_t"),
+            D::PodFile => write!(f, "pod_file_t"),
+            D::NvidiaDevice => write!(f, "nvidia_device_t"),
+            D::NeuronDevice => write!(f, "neuron_device_t"),
+            D::SvirtImage => write!(f, "svirt_image_t"),
+            D::VirtContent => write!(f, "virt_content_t"),
+            D::TapDevice => write!(f, "tap_device_t"),
+            D::Tailscaled => write!(f, "tailscaled_t"),
+            D::Cloudflared => write!(f, "cloudflared_t"),
         }
     }
 }
@@ -367,19 +369,19 @@ impl PolicyObject for Domain {
     type Definition = DomainDefinition;
 
     /// The features granted to this domain.
-    fn definition(self) -> DomainDefinition {
+    fn definition(self) -> Def {
         match self {
-            Domain::Kernel => DomainDefinition {
+            D::Kernel => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Initramfs => DomainDefinition {
+            D::Initramfs => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Init => DomainDefinition {
+            D::Init => Def {
                 domain: self,
                 // machined also reboots, kexecs, loads modules and reads the kernel log.
                 process: Some(ProcessFeatures {
@@ -397,109 +399,109 @@ impl PolicyObject for Domain {
                 }),
                 files: BTreeSet::new(),
             },
-            Domain::Udev => DomainDefinition {
+            D::Udev => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::SystemContainerd => DomainDefinition {
+            D::SystemContainerd => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::PodCRIContainerd => DomainDefinition {
+            D::PodCRIContainerd => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Dashboard => DomainDefinition {
+            D::Dashboard => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Sandboxd => DomainDefinition {
+            D::Sandboxd => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::UsermodeHelper => DomainDefinition {
+            D::UsermodeHelper => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::UnconfinedService => DomainDefinition {
+            D::UnconfinedService => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Apid => DomainDefinition {
+            D::Apid => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Trustd => DomainDefinition {
+            D::Trustd => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Installer => DomainDefinition {
+            D::Installer => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Debug => DomainDefinition {
+            D::Debug => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::UnconfinedContainer => DomainDefinition {
+            D::UnconfinedContainer => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Svirt => DomainDefinition {
+            D::Svirt => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::SvirtTcg => DomainDefinition {
+            D::SvirtTcg => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Etcd => DomainDefinition {
+            D::Etcd => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Kubelet => DomainDefinition {
+            D::Kubelet => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Pod => DomainDefinition {
+            D::Pod => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::PodPrivileged => DomainDefinition {
+            D::PodPrivileged => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Taloscontainer => DomainDefinition {
+            D::Taloscontainer => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::TaloscontainerMachined => DomainDefinition {
+            D::TaloscontainerMachined => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
 
             // Object types: no process runs in them.
-            Domain::Etc => DomainDefinition {
+            D::Etc => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([
@@ -507,95 +509,95 @@ impl PolicyObject for Domain {
                     FileContext::new("/usr/share/zoneinfo(/.*)?", FileKind::Any),
                 ]),
             },
-            Domain::Opt => DomainDefinition {
+            D::Opt => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/opt(/.*)?", FileKind::Any)]),
             },
-            Domain::Usr => DomainDefinition {
+            D::Usr => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/usr(/.*)?", FileKind::Any)]),
             },
-            Domain::System
-            | Domain::SystemRun
-            | Domain::SystemRunContainerd
-            | Domain::RunContainerd
-            | Domain::SystemVar
-            | Domain::Ephemeral
-            | Domain::SystemState
-            | Domain::Run => DomainDefinition {
+            D::System
+            | D::SystemRun
+            | D::SystemRunContainerd
+            | D::RunContainerd
+            | D::SystemVar
+            | D::Ephemeral
+            | D::SystemState
+            | D::Run => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::Rootfs => DomainDefinition {
+            D::Rootfs => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/", FileKind::Any)]),
             },
-            Domain::Procfs => DomainDefinition {
+            D::Procfs => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/proc", FileKind::Dir)]),
             },
-            Domain::Devpts
-            | Domain::Tmpfs
-            | Domain::Ramfs
-            | Domain::Hugetlbfs
-            | Domain::Sysfs
-            | Domain::SysModule
-            | Domain::Bpf
-            | Domain::Debugfs
-            | Domain::Cgroup
-            | Domain::Selinuxfs
-            | Domain::ProcCmdline
-            | Domain::ProcSysctl
-            | Domain::Securityfs
-            | Domain::Tracefs
-            | Domain::Efivarfs
-            | Domain::AnonInodefs
-            | Domain::BinfmtMisc
-            | Domain::Bdev
-            | Domain::Autofs
-            | Domain::FuseFs
-            | Domain::ForeignFs
-            | Domain::IsoFs
-            | Domain::SysvFs
-            | Domain::NetworkFs
-            | Domain::VmblockFs
-            | Domain::Configfs
-            | Domain::Futexfs
-            | Domain::Infinibandeventfs
-            | Domain::Inotifyfs
-            | Domain::Nfsd
-            | Domain::Nsfs
-            | Domain::Pstore
-            | Domain::RpcPipefs
-            | Domain::Usbfs
-            | Domain::Device => DomainDefinition {
+            D::Devpts
+            | D::Tmpfs
+            | D::Ramfs
+            | D::Hugetlbfs
+            | D::Sysfs
+            | D::SysModule
+            | D::Bpf
+            | D::Debugfs
+            | D::Cgroup
+            | D::Selinuxfs
+            | D::ProcCmdline
+            | D::ProcSysctl
+            | D::Securityfs
+            | D::Tracefs
+            | D::Efivarfs
+            | D::AnonInodefs
+            | D::BinfmtMisc
+            | D::Bdev
+            | D::Autofs
+            | D::FuseFs
+            | D::ForeignFs
+            | D::IsoFs
+            | D::SysvFs
+            | D::NetworkFs
+            | D::VmblockFs
+            | D::Configfs
+            | D::Futexfs
+            | D::Infinibandeventfs
+            | D::Inotifyfs
+            | D::Nfsd
+            | D::Nsfs
+            | D::Pstore
+            | D::RpcPipefs
+            | D::Usbfs
+            | D::Device => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::NullDevice
-            | Domain::Unlabeled
-            | Domain::Fs
-            | Domain::Node
-            | Domain::NetlabelPeer
-            | Domain::Netif
-            | Domain::Port
-            | Domain::Security => DomainDefinition {
+            D::NullDevice
+            | D::Unlabeled
+            | D::Fs
+            | D::Node
+            | D::NetlabelPeer
+            | D::Netif
+            | D::Port
+            | D::Security => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::InitExec => DomainDefinition {
+            D::InitExec => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/usr/bin/init", FileKind::File)]),
             },
-            Domain::Lib => DomainDefinition {
+            D::Lib => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([
@@ -605,7 +607,7 @@ impl PolicyObject for Domain {
                     FileContext::new("/lib64", FileKind::Any),
                 ]),
             },
-            Domain::BinExec => DomainDefinition {
+            D::BinExec => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([
@@ -615,14 +617,12 @@ impl PolicyObject for Domain {
                     FileContext::new("/sbin", FileKind::Any),
                 ]),
             },
-            Domain::MachineSocket | Domain::DbusServiceSocket | Domain::DbusClientSocket => {
-                DomainDefinition {
-                    domain: self,
-                    process: None,
-                    files: BTreeSet::new(),
-                }
-            }
-            Domain::UdevExec => DomainDefinition {
+            D::MachineSocket | D::DbusServiceSocket | D::DbusClientSocket => Def {
+                domain: self,
+                process: None,
+                files: BTreeSet::new(),
+            },
+            D::UdevExec => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([
@@ -631,7 +631,7 @@ impl PolicyObject for Domain {
                     FileContext::new("/usr/lib/udev/[^/.]+", FileKind::File),
                 ]),
             },
-            Domain::UdevRules => DomainDefinition {
+            D::UdevRules => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new(
@@ -639,7 +639,7 @@ impl PolicyObject for Domain {
                     FileKind::Any,
                 )]),
             },
-            Domain::UdevHwdb => DomainDefinition {
+            D::UdevHwdb => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new(
@@ -647,7 +647,7 @@ impl PolicyObject for Domain {
                     FileKind::File,
                 )]),
             },
-            Domain::Module => DomainDefinition {
+            D::Module => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([
@@ -655,23 +655,23 @@ impl PolicyObject for Domain {
                     FileContext::new("/lib/modules", FileKind::Any),
                 ]),
             },
-            Domain::ModprobeExec => DomainDefinition {
+            D::ModprobeExec => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/usr/bin/modprobe", FileKind::File)]),
             },
-            Domain::UdevSocket
-            | Domain::RtcDevice
-            | Domain::MtdDevice
-            | Domain::WdtDevice
-            | Domain::TpmDevice
-            | Domain::UdevRun
-            | Domain::MdadmRun => DomainDefinition {
+            D::UdevSocket
+            | D::RtcDevice
+            | D::MtdDevice
+            | D::WdtDevice
+            | D::TpmDevice
+            | D::UdevRun
+            | D::MdadmRun => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::ContainerdExec => DomainDefinition {
+            D::ContainerdExec => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([
@@ -680,61 +680,59 @@ impl PolicyObject for Domain {
                     FileContext::new("/usr/bin/runc", FileKind::File),
                 ]),
             },
-            Domain::SysContainerdSocket | Domain::SysContainerdRun => DomainDefinition {
+            D::SysContainerdSocket | D::SysContainerdRun => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::ApidSocket | Domain::ApidRuntimeSocket | Domain::TrustdRuntimeSocket => {
-                DomainDefinition {
-                    domain: self,
-                    process: None,
-                    files: BTreeSet::new(),
-                }
-            }
-            Domain::CniConf => DomainDefinition {
+            D::ApidSocket | D::ApidRuntimeSocket | D::TrustdRuntimeSocket => Def {
+                domain: self,
+                process: None,
+                files: BTreeSet::new(),
+            },
+            D::CniConf => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/etc/cni(/.*)?", FileKind::Any)]),
             },
-            Domain::CniPlugin => DomainDefinition {
+            D::CniPlugin => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/opt/cni(/.*)?", FileKind::Any)]),
             },
-            Domain::ContainerdPlugin => DomainDefinition {
+            D::ContainerdPlugin => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/opt/containerd(/.*)?", FileKind::Any)]),
             },
-            Domain::PodContainerdSocket
-            | Domain::PodContainerdRun
-            | Domain::EtcdPki
-            | Domain::EtcdData
-            | Domain::ContainerdState
-            | Domain::KubeApiserverConfig
-            | Domain::KubeSchedulerConfig
-            | Domain::KubeApiserverSecret
-            | Domain::KubeControllerManagerSecret
-            | Domain::KubeSchedulerSecret
-            | Domain::VarLog
-            | Domain::AuditLog
-            | Domain::ContainersLog
-            | Domain::PodsLog
-            | Domain::VarLock
-            | Domain::SeccompProfile
-            | Domain::KubeLog
-            | Domain::CniState => DomainDefinition {
+            D::PodContainerdSocket
+            | D::PodContainerdRun
+            | D::EtcdPki
+            | D::EtcdData
+            | D::ContainerdState
+            | D::KubeApiserverConfig
+            | D::KubeSchedulerConfig
+            | D::KubeApiserverSecret
+            | D::KubeControllerManagerSecret
+            | D::KubeSchedulerSecret
+            | D::VarLog
+            | D::AuditLog
+            | D::ContainersLog
+            | D::PodsLog
+            | D::VarLock
+            | D::SeccompProfile
+            | D::KubeLog
+            | D::CniState => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::K8sConf => DomainDefinition {
+            D::K8sConf => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/etc/kubernetes(/.*)?", FileKind::Any)]),
             },
-            Domain::K8sCredentialproviders => DomainDefinition {
+            D::K8sCredentialproviders => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new(
@@ -742,46 +740,46 @@ impl PolicyObject for Domain {
                     FileKind::Any,
                 )]),
             },
-            Domain::KubeletState => DomainDefinition {
+            D::KubeletState => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::PodFile => DomainDefinition {
+            D::PodFile => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::NvidiaDevice => DomainDefinition {
+            D::NvidiaDevice => Def {
                 domain: self,
                 process: None,
                 // nvidia[0-9]+, nvidiactl, nvidia-uvm, nvidia-uvm-tools,
                 // nvidia-modeset and nvidia-caps/nvidia-cap[0-9]+.
                 files: BTreeSet::from([FileContext::new("/dev/nvidia.*", FileKind::Char)]),
             },
-            Domain::NeuronDevice => DomainDefinition {
+            D::NeuronDevice => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/dev/neuron[0-9]+", FileKind::Char)]),
             },
-            Domain::SvirtImage | Domain::VirtContent => DomainDefinition {
+            D::SvirtImage | D::VirtContent => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),
             },
-            Domain::TapDevice => DomainDefinition {
+            D::TapDevice => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/dev/tap[0-9]+", FileKind::Char)]),
             },
 
             // Services shipped by system extensions.
-            Domain::Tailscaled => DomainDefinition {
+            D::Tailscaled => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
             },
-            Domain::Cloudflared => DomainDefinition {
+            D::Cloudflared => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
@@ -842,7 +840,7 @@ fn default_process() -> ProcessFeatures {
 /// Everything a domain is granted, as a set of features.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DomainDefinition {
-    pub(super) domain: Domain,
+    pub(super) domain: D,
     /// What processes running in this domain are granted. `None` for
     /// domains no process runs in.
     pub(super) process: Option<ProcessFeatures>,

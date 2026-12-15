@@ -14,6 +14,8 @@ use crate::{
     object::PolicyObject,
 };
 
+use self::LevelDefinition as Def;
+
 /// A sensitivity in the Talos SELinux policy.
 ///
 /// Sensitivities are ordered from lowest to highest by declaration order. The
@@ -71,9 +73,9 @@ impl PolicyObject for Level {
     type Definition = LevelDefinition;
 
     /// What this level is made of.
-    fn definition(self) -> LevelDefinition {
+    fn definition(self) -> Def {
         match self {
-            Level::SystemLow => LevelDefinition {
+            Level::SystemLow => Def {
                 level: self,
                 sensitivity: Sensitivity::S0,
             },

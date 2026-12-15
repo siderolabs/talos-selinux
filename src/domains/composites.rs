@@ -31,9 +31,11 @@ use strum::{EnumIter, IntoEnumIterator};
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     object::PolicyObject,
 };
+
+use self::{CompositeDomain as CD, CompositeDomainDefinition as Def};
 
 /// A named set of domains, emitted as a type attribute in CIL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
@@ -76,21 +78,21 @@ pub(crate) enum CompositeDomain {
 impl Display for CompositeDomain {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            CompositeDomain::AnyProcessDomain => write!(f, "any_p"),
-            CompositeDomain::Host => write!(f, "host_p"),
-            CompositeDomain::Service => write!(f, "service_p"),
-            CompositeDomain::Sandbox => write!(f, "sandbox_p"),
-            CompositeDomain::Container => write!(f, "container_p"),
-            CompositeDomain::SystemContainer => write!(f, "system_container_p"),
-            CompositeDomain::Extension => write!(f, "extension_p"),
-            CompositeDomain::Svirt => write!(f, "svirt_p"),
-            CompositeDomain::CriContainer => write!(f, "cri_container_p"),
-            CompositeDomain::TalosCri => write!(f, "talos_cri_p"),
-            CompositeDomain::Pod => write!(f, "pod_p"),
-            CompositeDomain::Taloscontainer => write!(f, "taloscontainer_p"),
-            CompositeDomain::Containerd => write!(f, "containerd_p"),
-            CompositeDomain::OverlayMounter => write!(f, "overlay_mounter_p"),
-            CompositeDomain::McsExempt => write!(f, "mcs_exempt_p"),
+            CD::AnyProcessDomain => write!(f, "any_p"),
+            CD::Host => write!(f, "host_p"),
+            CD::Service => write!(f, "service_p"),
+            CD::Sandbox => write!(f, "sandbox_p"),
+            CD::Container => write!(f, "container_p"),
+            CD::SystemContainer => write!(f, "system_container_p"),
+            CD::Extension => write!(f, "extension_p"),
+            CD::Svirt => write!(f, "svirt_p"),
+            CD::CriContainer => write!(f, "cri_container_p"),
+            CD::TalosCri => write!(f, "talos_cri_p"),
+            CD::Pod => write!(f, "pod_p"),
+            CD::Taloscontainer => write!(f, "taloscontainer_p"),
+            CD::Containerd => write!(f, "containerd_p"),
+            CD::OverlayMounter => write!(f, "overlay_mounter_p"),
+            CD::McsExempt => write!(f, "mcs_exempt_p"),
         }
     }
 }
@@ -98,16 +100,13 @@ impl Display for CompositeDomain {
 /// The domains a composite domain contains.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CompositeDomainDefinition {
-    composite: CompositeDomain,
-    domains: HashSet<Domain>,
+    composite: CD,
+    domains: HashSet<D>,
 }
 
 impl CompositeDomainDefinition {
     /// A composite holding `domains`.
-    fn new(
-        composite: CompositeDomain,
-        domains: impl IntoIterator<Item = Domain>,
-    ) -> CompositeDomainDefinition {
+    fn new(composite: CD, domains: impl IntoIterator<Item = D>) -> CompositeDomainDefinition {
         CompositeDomainDefinition {
             composite,
             domains: domains.into_iter().collect(),
@@ -125,7 +124,7 @@ impl CompileCILRules for CompositeDomainDefinition {
         if !self.domains.is_empty() {
             rules.push(CILStatement::TypeAttributeSet {
                 attribute: self.composite,
-                domains: Domain::iter()
+                domains: D::iter()
                     .filter(|domain| self.domains.contains(domain))
                     .collect(),
             });
@@ -139,108 +138,96 @@ impl PolicyObject for CompositeDomain {
     type Definition = CompositeDomainDefinition;
 
     /// The domains this composite contains.
-    fn definition(self) -> CompositeDomainDefinition {
-        use CompositeDomainDefinition as Def;
-
+    fn definition(self) -> Def {
         match self {
-            CompositeDomain::AnyProcessDomain => Def::new(
+            CD::AnyProcessDomain => Def::new(
                 self,
-                Domain::iter().filter(|domain| domain.definition().is_process()),
+                D::iter().filter(|domain| domain.definition().is_process()),
             ),
-            CompositeDomain::Host => Def::new(
+            CD::Host => Def::new(
                 self,
                 [
-                    Domain::Kernel,
-                    Domain::Initramfs,
-                    Domain::Init,
-                    Domain::Udev,
-                    Domain::Dashboard,
-                    Domain::SystemContainerd,
-                    Domain::Sandboxd,
-                    Domain::UsermodeHelper,
-                    Domain::UnconfinedService,
-                    Domain::PodCRIContainerd,
+                    D::Kernel,
+                    D::Initramfs,
+                    D::Init,
+                    D::Udev,
+                    D::Dashboard,
+                    D::SystemContainerd,
+                    D::Sandboxd,
+                    D::UsermodeHelper,
+                    D::UnconfinedService,
+                    D::PodCRIContainerd,
                 ],
             ),
-            CompositeDomain::Service => Def::new(
+            CD::Service => Def::new(
                 self,
                 [
-                    Domain::Udev,
-                    Domain::Dashboard,
-                    Domain::SystemContainerd,
-                    Domain::Sandboxd,
+                    D::Udev,
+                    D::Dashboard,
+                    D::SystemContainerd,
+                    D::Sandboxd,
                     // TODO: the kernel spawns these, not machined; machined
                     // only serves them.
-                    Domain::UsermodeHelper,
-                    Domain::UnconfinedService,
+                    D::UsermodeHelper,
+                    D::UnconfinedService,
                 ],
             ),
-            CompositeDomain::Sandbox => Def::new(self, [Domain::PodCRIContainerd]),
-            CompositeDomain::Container => Def::new(
+            CD::Sandbox => Def::new(self, [D::PodCRIContainerd]),
+            CD::Container => Def::new(
                 self,
                 [
-                    Domain::Apid,
-                    Domain::Trustd,
-                    Domain::Installer,
-                    Domain::Debug,
-                    Domain::UnconfinedContainer,
-                    Domain::Tailscaled,
-                    Domain::Cloudflared,
-                    Domain::Svirt,
-                    Domain::SvirtTcg,
-                    Domain::Etcd,
-                    Domain::Kubelet,
-                    Domain::Pod,
-                    Domain::PodPrivileged,
-                    Domain::Taloscontainer,
-                    Domain::TaloscontainerMachined,
+                    D::Apid,
+                    D::Trustd,
+                    D::Installer,
+                    D::Debug,
+                    D::UnconfinedContainer,
+                    D::Tailscaled,
+                    D::Cloudflared,
+                    D::Svirt,
+                    D::SvirtTcg,
+                    D::Etcd,
+                    D::Kubelet,
+                    D::Pod,
+                    D::PodPrivileged,
+                    D::Taloscontainer,
+                    D::TaloscontainerMachined,
                 ],
             ),
-            CompositeDomain::SystemContainer => Def::new(
+            CD::SystemContainer => Def::new(
                 self,
                 [
-                    Domain::Apid,
-                    Domain::Trustd,
-                    Domain::Installer,
-                    Domain::Debug,
-                    Domain::UnconfinedContainer,
-                    Domain::Tailscaled,
-                    Domain::Cloudflared,
-                    Domain::Svirt,
-                    Domain::SvirtTcg,
+                    D::Apid,
+                    D::Trustd,
+                    D::Installer,
+                    D::Debug,
+                    D::UnconfinedContainer,
+                    D::Tailscaled,
+                    D::Cloudflared,
+                    D::Svirt,
+                    D::SvirtTcg,
                 ],
             ),
-            CompositeDomain::Extension => Def::new(self, [Domain::Tailscaled, Domain::Cloudflared]),
-            CompositeDomain::Svirt => Def::new(self, [Domain::Svirt, Domain::SvirtTcg]),
-            CompositeDomain::CriContainer => Def::new(
+            CD::Extension => Def::new(self, [D::Tailscaled, D::Cloudflared]),
+            CD::Svirt => Def::new(self, [D::Svirt, D::SvirtTcg]),
+            CD::CriContainer => Def::new(
                 self,
                 [
-                    Domain::Etcd,
-                    Domain::Kubelet,
-                    Domain::Pod,
-                    Domain::PodPrivileged,
-                    Domain::Taloscontainer,
-                    Domain::TaloscontainerMachined,
+                    D::Etcd,
+                    D::Kubelet,
+                    D::Pod,
+                    D::PodPrivileged,
+                    D::Taloscontainer,
+                    D::TaloscontainerMachined,
                 ],
             ),
-            CompositeDomain::TalosCri => Def::new(self, [Domain::Etcd, Domain::Kubelet]),
-            CompositeDomain::Pod => Def::new(self, [Domain::Pod, Domain::PodPrivileged]),
-            CompositeDomain::Taloscontainer => Def::new(
+            CD::TalosCri => Def::new(self, [D::Etcd, D::Kubelet]),
+            CD::Pod => Def::new(self, [D::Pod, D::PodPrivileged]),
+            CD::Taloscontainer => Def::new(self, [D::Taloscontainer, D::TaloscontainerMachined]),
+            CD::Containerd => Def::new(self, [D::SystemContainerd, D::PodCRIContainerd]),
+            CD::OverlayMounter => Def::new(self, [D::Initramfs, D::Init]),
+            CD::McsExempt => Def::new(
                 self,
-                [Domain::Taloscontainer, Domain::TaloscontainerMachined],
-            ),
-            CompositeDomain::Containerd => {
-                Def::new(self, [Domain::SystemContainerd, Domain::PodCRIContainerd])
-            }
-            CompositeDomain::OverlayMounter => Def::new(self, [Domain::Initramfs, Domain::Init]),
-            CompositeDomain::McsExempt => Def::new(
-                self,
-                [
-                    Domain::Init,
-                    Domain::PodCRIContainerd,
-                    Domain::Kubelet,
-                    Domain::PodPrivileged,
-                ],
+                [D::Init, D::PodCRIContainerd, D::Kubelet, D::PodPrivileged],
             ),
         }
     }
@@ -253,13 +240,13 @@ mod tests {
     /// Every process is on the host or in a container, and none is both.
     #[test]
     fn host_and_container_split_any_p() {
-        let host = CompositeDomain::Host.definition().domains;
-        let container = CompositeDomain::Container.definition().domains;
+        let host = CD::Host.definition().domains;
+        let container = CD::Container.definition().domains;
 
         assert!(host.is_disjoint(&container));
         assert_eq!(
             host.union(&container).copied().collect::<HashSet<_>>(),
-            CompositeDomain::AnyProcessDomain.definition().domains
+            CD::AnyProcessDomain.definition().domains
         );
     }
 }

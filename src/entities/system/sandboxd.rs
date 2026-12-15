@@ -13,7 +13,7 @@ use crate::{
         process::ProcessPermissions, process2::Process2Permissions,
         unix_stream_socket::UnixStreamSocketPermissions,
     },
-    domains::{composites::CompositeDomain, domain::Domain},
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{Entity, statement::EntityStatement as ES},
 };
 
@@ -34,8 +34,8 @@ impl Entity for Sandboxd {
             //
             // Start services in their own domains, and stop them.
             ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
+                D::Sandboxd,
+                CD::Sandbox,
                 [
                     ProcessPermissions::Transition,
                     ProcessPermissions::Signal,
@@ -44,30 +44,26 @@ impl Entity for Sandboxd {
             ),
             // The service binaries are on the NOSUID rootfs squashfs.
             ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
+                D::Sandboxd,
+                CD::Sandbox,
                 [Process2Permissions::NoSuidTransition],
             ),
             // Everything else on a service's process but ptrace
             // (`process_classes (full)`).
             ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
+                D::Sandboxd,
+                CD::Sandbox,
                 ProcessPermissions::iter()
                     .filter(|permission| *permission != ProcessPermissions::Ptrace),
             ),
             // A launched service inherits sandboxd's file descriptors across
             // execve.
-            ES::allow(
-                CompositeDomain::Sandbox,
-                Domain::Sandboxd,
-                [FdPermissions::Use],
-            ),
+            ES::allow(CD::Sandbox, D::Sandboxd, [FdPermissions::Use]),
             // The services' /proc entries, e.g. to set their OOM score
             // (subset: file, dir, lnk_file).
             ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
+                D::Sandboxd,
+                CD::Sandbox,
                 [
                     FilePermissions::GetAttr,
                     FilePermissions::Open,
@@ -76,8 +72,8 @@ impl Entity for Sandboxd {
                 ],
             ),
             ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
+                D::Sandboxd,
+                CD::Sandbox,
                 [
                     DirPermissions::GetAttr,
                     DirPermissions::Open,
@@ -86,20 +82,16 @@ impl Entity for Sandboxd {
                 ],
             ),
             ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
+                D::Sandboxd,
+                CD::Sandbox,
                 [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
             ),
             // Use the file descriptors services hand back.
-            ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
-                [FdPermissions::Use],
-            ),
+            ES::allow(D::Sandboxd, CD::Sandbox, [FdPermissions::Use]),
             // Manage the services' keyrings.
             ES::allow(
-                Domain::Sandboxd,
-                CompositeDomain::Sandbox,
+                D::Sandboxd,
+                CD::Sandbox,
                 [
                     KeyPermissions::View,
                     KeyPermissions::Read,
@@ -113,8 +105,8 @@ impl Entity for Sandboxd {
             // Anchor the namespace: replace the host procfs with one scoped
             // to the new PID namespace.
             ES::allow(
-                Domain::Sandboxd,
-                Domain::Procfs,
+                D::Sandboxd,
+                D::Procfs,
                 [
                     FilesystemPermissions::Mount,
                     FilesystemPermissions::Remount,
@@ -123,11 +115,11 @@ impl Entity for Sandboxd {
             ),
             // Once the host procfs is detached, the mountpoint is the
             // rootfs's /proc directory, also procfs_t.
-            ES::allow(Domain::Sandboxd, Domain::Procfs, [DirPermissions::MountOn]),
+            ES::allow(D::Sandboxd, D::Procfs, [DirPermissions::MountOn]),
             // The control and per-service sockets, which machined creates.
             ES::allow(
-                Domain::Sandboxd,
-                Domain::Init,
+                D::Sandboxd,
+                D::Init,
                 [
                     UnixStreamSocketPermissions::Read,
                     UnixStreamSocketPermissions::Write,
@@ -139,7 +131,7 @@ impl Entity for Sandboxd {
             ),
             // machined signals services through the pidfds sandboxd opens
             // and passes back over the control socket.
-            ES::allow(Domain::Init, Domain::Sandboxd, [FdPermissions::Use]),
+            ES::allow(D::Init, D::Sandboxd, [FdPermissions::Use]),
         ]
     }
 }

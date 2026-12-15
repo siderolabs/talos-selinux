@@ -15,6 +15,8 @@ use crate::{
     object::PolicyObject,
 };
 
+use self::ExtensionEntityDefinition as Def;
+
 mod bird;
 mod cachefilesd;
 mod cloudflared;
@@ -140,7 +142,7 @@ impl PolicyObject for ExtensionEntity {
     type Definition = ExtensionEntityDefinition;
 
     /// The statements this extension service contributes.
-    fn definition(self) -> ExtensionEntityDefinition {
+    fn definition(self) -> Def {
         let statements = match self {
             ExtensionEntity::Tailscaled => tailscaled::Tailscaled.statements(),
             ExtensionEntity::Cloudflared => cloudflared::Cloudflared.statements(),
@@ -180,7 +182,7 @@ impl PolicyObject for ExtensionEntity {
             ExtensionEntity::NfsServer => nfs_server::NfsServer.statements(),
         };
 
-        ExtensionEntityDefinition {
+        Def {
             entity: self,
             statements,
         }

@@ -8,7 +8,7 @@ use crate::{
     classes::permissions::{
         dir::DirPermissions, file::FilePermissions, security::SecurityPermissions,
     },
-    domains::{composites::CompositeDomain, domain::Domain},
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{Entity, statement::EntityStatement as ES},
 };
 
@@ -21,16 +21,16 @@ impl Entity for Selinux {
             // The initramfs init and machined set booleans and policy
             // parameters.
             ES::allow(
-                Domain::Initramfs,
-                Domain::Security,
+                D::Initramfs,
+                D::Security,
                 [
                     SecurityPermissions::SetBool,
                     SecurityPermissions::SetSecParam,
                 ],
             ),
             ES::allow(
-                Domain::Init,
-                Domain::Security,
+                D::Init,
+                D::Security,
                 [
                     SecurityPermissions::SetBool,
                     SecurityPermissions::SetSecParam,
@@ -42,8 +42,8 @@ impl Entity for Selinux {
             //
             // Every process may query the policy.
             ES::allow(
-                CompositeDomain::AnyProcessDomain,
-                Domain::Security,
+                CD::AnyProcessDomain,
+                D::Security,
                 [
                     SecurityPermissions::CheckContext,
                     SecurityPermissions::ComputeAv,
@@ -58,8 +58,8 @@ impl Entity for Selinux {
             ),
             // Every process may read selinuxfs (subset: file, dir).
             ES::allow(
-                CompositeDomain::AnyProcessDomain,
-                Domain::Selinuxfs,
+                CD::AnyProcessDomain,
+                D::Selinuxfs,
                 [
                     FilePermissions::GetAttr,
                     FilePermissions::Open,
@@ -67,8 +67,8 @@ impl Entity for Selinux {
                 ],
             ),
             ES::allow(
-                CompositeDomain::AnyProcessDomain,
-                Domain::Selinuxfs,
+                CD::AnyProcessDomain,
+                D::Selinuxfs,
                 [
                     DirPermissions::GetAttr,
                     DirPermissions::Open,

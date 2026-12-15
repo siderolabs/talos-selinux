@@ -6,7 +6,7 @@
 
 use crate::{
     classes::permissions::process::ProcessPermissions,
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     entities::{
         Entity,
         statement::{EntityStatement as ES, ExecInto},
@@ -18,7 +18,7 @@ pub(super) struct Virt;
 
 impl Entity for Virt {
     fn statements(&self) -> Vec<ES> {
-        [Domain::Svirt, Domain::SvirtTcg]
+        [D::Svirt, D::SvirtTcg]
             .into_iter()
             .flat_map(|domain| {
                 [
@@ -26,10 +26,10 @@ impl Entity for Virt {
                     // the guest's sVirt domain with setexeccon. QEMU ships in
                     // the `qemu` extension under /usr/local/bin, so it is
                     // labeled usr_t: nothing more specific matches it.
-                    ES::exec(Domain::Init, Domain::Usr, ExecInto::Requested(domain)),
+                    ES::exec(D::Init, D::Usr, ExecInto::Requested(domain)),
                     // Talos grants dyntransition alongside transition.
                     vec![ES::allow(
-                        Domain::Init,
+                        D::Init,
                         domain,
                         [ProcessPermissions::DynTransition],
                     )],

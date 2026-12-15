@@ -7,7 +7,7 @@
 
 use crate::{
     classes::permissions::chr_file::ChrFilePermissions,
-    domains::domain::Domain,
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{Entity, statement::EntityStatement as ES},
 };
 
@@ -17,8 +17,9 @@ pub(super) struct NvidiaGpu;
 impl Entity for NvidiaGpu {
     fn statements(&self) -> Vec<ES> {
         // CUDA maps GPU memory and the control nodes into the process.
-        super::device_access(
-            Domain::NvidiaDevice,
+        vec![ES::allow(
+            CD::Pod,
+            D::NvidiaDevice,
             [
                 ChrFilePermissions::GetAttr,
                 ChrFilePermissions::Open,
@@ -27,6 +28,6 @@ impl Entity for NvidiaGpu {
                 ChrFilePermissions::Ioctl,
                 ChrFilePermissions::Map,
             ],
-        )
+        )]
     }
 }

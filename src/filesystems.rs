@@ -10,11 +10,13 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    domains::domain::Domain,
+    domains::domain::Domain as D,
     mls::{Level, LevelRange},
     object::PolicyObject,
     rbac::{roles::Role, users::User},
 };
+
+use self::FilesystemDefinition as Def;
 
 /// A filesystem type, as the kernel names it.
 ///
@@ -244,16 +246,16 @@ impl Display for FsUse {
 pub(crate) struct FilesystemDefinition {
     filesystem: Filesystem,
     /// The labelling behaviour, and the type of the filesystem itself.
-    fs_use: Option<(FsUse, Domain)>,
+    fs_use: Option<(FsUse, D)>,
     /// The type of the files under each path, relative to the filesystem's
     /// root. The longest matching path wins.
-    paths: BTreeMap<&'static str, Domain>,
+    paths: BTreeMap<&'static str, D>,
 }
 
 impl FilesystemDefinition {
     /// `filesystem` labelled by `behaviour`, the filesystem itself being of
     /// type `domain`.
-    fn fs_use(filesystem: Filesystem, behaviour: FsUse, domain: Domain) -> Self {
+    fn fs_use(filesystem: Filesystem, behaviour: FsUse, domain: D) -> Self {
         FilesystemDefinition {
             filesystem,
             fs_use: Some((behaviour, domain)),
@@ -262,7 +264,7 @@ impl FilesystemDefinition {
     }
 
     /// `filesystem` with every file on it of type `domain`.
-    fn genfs(filesystem: Filesystem, domain: Domain) -> Self {
+    fn genfs(filesystem: Filesystem, domain: D) -> Self {
         FilesystemDefinition {
             filesystem,
             fs_use: None,
@@ -271,7 +273,7 @@ impl FilesystemDefinition {
     }
 
     /// Also labels the files under `path` with the type of `domain`.
-    fn path(mut self, path: &'static str, domain: Domain) -> Self {
+    fn path(mut self, path: &'static str, domain: D) -> Self {
         self.paths.insert(path, domain);
         self
     }
@@ -315,62 +317,50 @@ impl PolicyObject for Filesystem {
     type Definition = FilesystemDefinition;
 
     /// How this filesystem is labelled.
-    fn definition(self) -> FilesystemDefinition {
+    fn definition(self) -> Def {
         match self {
-            Filesystem::Devpts => FilesystemDefinition::fs_use(self, FsUse::Trans, Domain::Devpts),
+            Filesystem::Devpts => Def::fs_use(self, FsUse::Trans, D::Devpts),
             Filesystem::Tmpfs | Filesystem::Shm | Filesystem::Mqueue => {
-                FilesystemDefinition::fs_use(self, FsUse::Trans, Domain::Tmpfs)
+                Def::fs_use(self, FsUse::Trans, D::Tmpfs)
             }
-            Filesystem::Ramfs => FilesystemDefinition::fs_use(self, FsUse::Trans, Domain::Ramfs),
-            Filesystem::Hugetlbfs => {
-                FilesystemDefinition::fs_use(self, FsUse::Trans, Domain::Hugetlbfs)
-            }
-            Filesystem::Devtmpfs => {
-                FilesystemDefinition::fs_use(self, FsUse::Trans, Domain::Device)
-            }
+            Filesystem::Ramfs => Def::fs_use(self, FsUse::Trans, D::Ramfs),
+            Filesystem::Hugetlbfs => Def::fs_use(self, FsUse::Trans, D::Hugetlbfs),
+            Filesystem::Devtmpfs => Def::fs_use(self, FsUse::Trans, D::Device),
 
-            Filesystem::Rootfs => FilesystemDefinition::genfs(self, Domain::Rootfs),
-            Filesystem::Sysfs => {
-                FilesystemDefinition::genfs(self, Domain::Sysfs).path("/module", Domain::SysModule)
-            }
-            Filesystem::Bpf => FilesystemDefinition::genfs(self, Domain::Bpf),
-            Filesystem::Debugfs => FilesystemDefinition::genfs(self, Domain::Debugfs),
-            Filesystem::Cgroup | Filesystem::Cgroup2 => {
-                FilesystemDefinition::genfs(self, Domain::Cgroup)
-            }
-            Filesystem::Selinuxfs => FilesystemDefinition::genfs(self, Domain::Selinuxfs),
-            Filesystem::Proc => FilesystemDefinition::genfs(self, Domain::Procfs)
-                .path("/cmdline", Domain::ProcCmdline)
-                .path("/sys", Domain::ProcSysctl)
+            Filesystem::Rootfs => Def::genfs(self, D::Rootfs),
+            Filesystem::Sysfs => Def::genfs(self, D::Sysfs).path("/module", D::SysModule),
+            Filesystem::Bpf => Def::genfs(self, D::Bpf),
+            Filesystem::Debugfs => Def::genfs(self, D::Debugfs),
+            Filesystem::Cgroup | Filesystem::Cgroup2 => Def::genfs(self, D::Cgroup),
+            Filesystem::Selinuxfs => Def::genfs(self, D::Selinuxfs),
+            Filesystem::Proc => Def::genfs(self, D::Procfs)
+                .path("/cmdline", D::ProcCmdline)
+                .path("/sys", D::ProcSysctl)
                 // These start with /sys, yet are not sysctls.
-                .path("/sysrq-trigger", Domain::Procfs)
-                .path("/sysvipc", Domain::Procfs),
-            Filesystem::Securityfs => FilesystemDefinition::genfs(self, Domain::Securityfs),
-            Filesystem::Tracefs => FilesystemDefinition::genfs(self, Domain::Tracefs),
-            Filesystem::Efivarfs => FilesystemDefinition::genfs(self, Domain::Efivarfs),
-            Filesystem::AnonInodefs => FilesystemDefinition::genfs(self, Domain::AnonInodefs),
-            Filesystem::BinfmtMisc => FilesystemDefinition::genfs(self, Domain::BinfmtMisc),
-            Filesystem::Bdev => FilesystemDefinition::genfs(self, Domain::Bdev),
-            Filesystem::Autofs | Filesystem::Automount => {
-                FilesystemDefinition::genfs(self, Domain::Autofs)
-            }
+                .path("/sysrq-trigger", D::Procfs)
+                .path("/sysvipc", D::Procfs),
+            Filesystem::Securityfs => Def::genfs(self, D::Securityfs),
+            Filesystem::Tracefs => Def::genfs(self, D::Tracefs),
+            Filesystem::Efivarfs => Def::genfs(self, D::Efivarfs),
+            Filesystem::AnonInodefs => Def::genfs(self, D::AnonInodefs),
+            Filesystem::BinfmtMisc => Def::genfs(self, D::BinfmtMisc),
+            Filesystem::Bdev => Def::genfs(self, D::Bdev),
+            Filesystem::Autofs | Filesystem::Automount => Def::genfs(self, D::Autofs),
             Filesystem::Fuse | Filesystem::Fuseblk | Filesystem::Fusectl => {
-                FilesystemDefinition::genfs(self, Domain::FuseFs)
+                Def::genfs(self, D::FuseFs)
             }
-            Filesystem::Configfs => FilesystemDefinition::genfs(self, Domain::Configfs),
-            Filesystem::Futexfs => FilesystemDefinition::genfs(self, Domain::Futexfs),
-            Filesystem::Infinibandeventfs => {
-                FilesystemDefinition::genfs(self, Domain::Infinibandeventfs)
-            }
-            Filesystem::Inotifyfs => FilesystemDefinition::genfs(self, Domain::Inotifyfs),
-            Filesystem::Nfsd => FilesystemDefinition::genfs(self, Domain::Nfsd),
-            Filesystem::Nsfs => FilesystemDefinition::genfs(self, Domain::Nsfs),
-            Filesystem::Pstore => FilesystemDefinition::genfs(self, Domain::Pstore),
-            Filesystem::RpcPipefs => FilesystemDefinition::genfs(self, Domain::RpcPipefs),
+            Filesystem::Configfs => Def::genfs(self, D::Configfs),
+            Filesystem::Futexfs => Def::genfs(self, D::Futexfs),
+            Filesystem::Infinibandeventfs => Def::genfs(self, D::Infinibandeventfs),
+            Filesystem::Inotifyfs => Def::genfs(self, D::Inotifyfs),
+            Filesystem::Nfsd => Def::genfs(self, D::Nfsd),
+            Filesystem::Nsfs => Def::genfs(self, D::Nsfs),
+            Filesystem::Pstore => Def::genfs(self, D::Pstore),
+            Filesystem::RpcPipefs => Def::genfs(self, D::RpcPipefs),
             Filesystem::Functionfs
             | Filesystem::Gadgetfs
             | Filesystem::Usbdevfs
-            | Filesystem::Usbfs => FilesystemDefinition::genfs(self, Domain::Usbfs),
+            | Filesystem::Usbfs => Def::genfs(self, D::Usbfs),
 
             Filesystem::Fat
             | Filesystem::Hfs
@@ -378,11 +368,9 @@ impl PolicyObject for Filesystem {
             | Filesystem::Msdos
             | Filesystem::Ntfs
             | Filesystem::Ntfs3g
-            | Filesystem::Vfat => FilesystemDefinition::genfs(self, Domain::ForeignFs),
-            Filesystem::Iso9660 | Filesystem::Udf => {
-                FilesystemDefinition::genfs(self, Domain::IsoFs)
-            }
-            Filesystem::Sysv | Filesystem::V7 => FilesystemDefinition::genfs(self, Domain::SysvFs),
+            | Filesystem::Vfat => Def::genfs(self, D::ForeignFs),
+            Filesystem::Iso9660 | Filesystem::Udf => Def::genfs(self, D::IsoFs),
+            Filesystem::Sysv | Filesystem::V7 => Def::genfs(self, D::SysvFs),
 
             Filesystem::Afs
             | Filesystem::Cifs
@@ -392,20 +380,18 @@ impl PolicyObject for Filesystem {
             | Filesystem::Nfs
             | Filesystem::Nfs4
             | Filesystem::Panfs
-            | Filesystem::Smbfs => FilesystemDefinition::genfs(self, Domain::NetworkFs),
+            | Filesystem::Smbfs => Def::genfs(self, D::NetworkFs),
             // Talos declares both an `fsuse` and a `genfscon` for lustre and
             // virtiofs. The `fsuse` is the one the kernel goes by.
-            Filesystem::Lustre => FilesystemDefinition::fs_use(self, FsUse::Xattr, Domain::Fs)
-                .path("/", Domain::NetworkFs),
+            Filesystem::Lustre => Def::fs_use(self, FsUse::Xattr, D::Fs).path("/", D::NetworkFs),
 
             Filesystem::Vboxsf | Filesystem::Vmblock | Filesystem::Vmhgfs | Filesystem::Xenfs => {
-                FilesystemDefinition::genfs(self, Domain::VmblockFs)
+                Def::genfs(self, D::VmblockFs)
             }
-            Filesystem::Virtiofs => FilesystemDefinition::fs_use(self, FsUse::Xattr, Domain::Fs)
-                .path("/", Domain::VmblockFs),
+            Filesystem::Virtiofs => Def::fs_use(self, FsUse::Xattr, D::Fs).path("/", D::VmblockFs),
 
             Filesystem::Sockfs | Filesystem::Pipefs | Filesystem::Eventpollfs => {
-                FilesystemDefinition::fs_use(self, FsUse::Task, Domain::Fs)
+                Def::fs_use(self, FsUse::Task, D::Fs)
             }
 
             Filesystem::Zfs
@@ -425,7 +411,7 @@ impl PolicyObject for Filesystem {
             | Filesystem::Ext2
             | Filesystem::Erofs
             | Filesystem::Encfs
-            | Filesystem::Btrfs => FilesystemDefinition::fs_use(self, FsUse::Xattr, Domain::Fs),
+            | Filesystem::Btrfs => Def::fs_use(self, FsUse::Xattr, D::Fs),
         }
     }
 }

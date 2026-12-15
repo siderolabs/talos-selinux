@@ -19,6 +19,8 @@ use crate::{
     object::PolicyObject,
 };
 
+use self::DebugEntityDefinition as Def;
+
 /// Permissive access for testing, granted only on development builds while
 /// the [`Debug`](Boolean::Debug) boolean is on.
 ///
@@ -45,7 +47,7 @@ impl PolicyObject for DebugEntity {
     type Definition = DebugEntityDefinition;
 
     /// The statements this debug entity contributes.
-    fn definition(self) -> DebugEntityDefinition {
+    fn definition(self) -> Def {
         match self {}
     }
 }

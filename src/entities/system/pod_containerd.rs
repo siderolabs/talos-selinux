@@ -6,7 +6,7 @@
 
 use crate::{
     classes::{composites::CompositePermission, permissions::process2::Process2Permissions},
-    domains::{composites::CompositeDomain, domain::Domain},
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
         statement::{EntityStatement as ES, ExecInto},
@@ -24,21 +24,21 @@ impl Entity for PodCRIContainerd {
             // containers (etcd, `ContainerConfig` containers) are labeled
             // explicitly, as they share the executable type with pods.
             ES::exec(
-                Domain::PodCRIContainerd,
-                Domain::ContainerdState,
-                ExecInto::Auto(Domain::Pod),
+                D::PodCRIContainerd,
+                D::ContainerdState,
+                ExecInto::Auto(D::Pod),
             ),
             [
-                Domain::PodPrivileged,
-                Domain::Etcd,
-                Domain::Taloscontainer,
-                Domain::TaloscontainerMachined,
+                D::PodPrivileged,
+                D::Etcd,
+                D::Taloscontainer,
+                D::TaloscontainerMachined,
             ]
             .into_iter()
             .flat_map(|domain| {
                 ES::exec(
-                    Domain::PodCRIContainerd,
-                    Domain::ContainerdState,
+                    D::PodCRIContainerd,
+                    D::ContainerdState,
                     ExecInto::Requested(domain),
                 )
             })
@@ -47,20 +47,16 @@ impl Entity for PodCRIContainerd {
             // containerd clears the label of a privileged container, which
             // then enters pod_privileged_t; any other asks for pod_t.
             ES::exec(
-                Domain::PodCRIContainerd,
-                Domain::PodFile,
-                ExecInto::Auto(Domain::PodPrivileged),
+                D::PodCRIContainerd,
+                D::PodFile,
+                ExecInto::Auto(D::PodPrivileged),
             ),
-            ES::exec(
-                Domain::PodCRIContainerd,
-                Domain::PodFile,
-                ExecInto::Requested(Domain::Pod),
-            ),
+            ES::exec(D::PodCRIContainerd, D::PodFile, ExecInto::Requested(D::Pod)),
             // Containers may run with no_new_privs, and their files may be on
             // a nosuid mount.
             vec![ES::allow(
-                Domain::PodCRIContainerd,
-                CompositeDomain::CriContainer,
+                D::PodCRIContainerd,
+                CD::CriContainer,
                 [
                     Process2Permissions::NnpTransition,
                     Process2Permissions::NoSuidTransition,
@@ -68,8 +64,8 @@ impl Entity for PodCRIContainerd {
             )],
             // Signal the containers it runs.
             ES::allow_composite(
-                Domain::PodCRIContainerd,
-                CompositeDomain::CriContainer,
+                D::PodCRIContainerd,
+                CD::CriContainer,
                 CompositePermission::Signal,
             ),
         ]

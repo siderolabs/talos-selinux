@@ -15,7 +15,7 @@ use crate::{
             process::ProcessPermissions, unix_stream_socket::UnixStreamSocketPermissions,
         },
     },
-    domains::{composites::CompositeDomain, domain::Domain},
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
         statement::{EntityStatement as ES, ExecInto},
@@ -29,41 +29,33 @@ impl Entity for Machined {
     fn statements(&self) -> Vec<ES> {
         [
             // Run udevadm and host binaries in machined's own domain.
-            ES::exec(Domain::Init, Domain::UdevExec, ExecInto::Own),
-            ES::exec(Domain::Init, Domain::BinExec, ExecInto::Own),
+            ES::exec(D::Init, D::UdevExec, ExecInto::Own),
+            ES::exec(D::Init, D::BinExec, ExecInto::Own),
             // Start the services, each in the domain machined asks for.
             // Several of them share an executable, and machined runs udevadm
             // in its own domain, so no type transition can pick the domain.
             [
-                (Domain::UdevExec, Domain::Udev),
-                (Domain::InitExec, Domain::Dashboard),
-                (Domain::InitExec, Domain::Sandboxd),
-                (Domain::ContainerdExec, Domain::SystemContainerd),
-                (Domain::ContainerdExec, Domain::PodCRIContainerd),
+                (D::UdevExec, D::Udev),
+                (D::InitExec, D::Dashboard),
+                (D::InitExec, D::Sandboxd),
+                (D::ContainerdExec, D::SystemContainerd),
+                (D::ContainerdExec, D::PodCRIContainerd),
             ]
             .into_iter()
             .flat_map(|(executable, domain)| {
-                ES::exec(Domain::Init, executable, ExecInto::Requested(domain))
+                ES::exec(D::Init, executable, ExecInto::Requested(domain))
             })
             .collect(),
             // Run modprobe to load modules. That modprobe runs in udev_t,
             // which has the module permissions.
-            ES::exec(
-                Domain::Init,
-                Domain::ModprobeExec,
-                ExecInto::Auto(Domain::Udev),
-            ),
+            ES::exec(D::Init, D::ModprobeExec, ExecInto::Auto(D::Udev)),
             vec![
                 // Full control of udevd and that modprobe.
-                ES::allow(
-                    Domain::Init,
-                    Target::Domain(Domain::Udev),
-                    ProcessPermissions::iter(),
-                ),
+                ES::allow(D::Init, Target::Domain(D::Udev), ProcessPermissions::iter()),
                 // udevadm talks to udevd over its control socket.
                 ES::allow(
-                    Domain::Init,
-                    Target::Domain(Domain::Udev),
+                    D::Init,
+                    Target::Domain(D::Udev),
                     [UnixStreamSocketPermissions::ConnectTo],
                 ),
                 // TODO: `(typetransition init_t run_t dir "mdadm"
@@ -73,8 +65,8 @@ impl Entity for Machined {
                 // mdmonitor manages /run/mdadm, and the map, lock and
                 // temporary files in it.
                 ES::allow(
-                    Domain::Init,
-                    Target::Domain(Domain::MdadmRun),
+                    D::Init,
+                    Target::Domain(D::MdadmRun),
                     [
                         DirPermissions::Create,
                         DirPermissions::GetAttr,
@@ -87,8 +79,8 @@ impl Entity for Machined {
                     ],
                 ),
                 ES::allow(
-                    Domain::Init,
-                    Target::Domain(Domain::MdadmRun),
+                    D::Init,
+                    Target::Domain(D::MdadmRun),
                     [
                         FilePermissions::Create,
                         FilePermissions::Read,
@@ -107,8 +99,8 @@ impl Entity for Machined {
                 // Mount the /etc/kubernetes tmpfs with the k8s_conf_t label,
                 // and unmount it (subset: filesystem).
                 ES::allow(
-                    Domain::Init,
-                    Target::Domain(Domain::K8sConf),
+                    D::Init,
+                    Target::Domain(D::K8sConf),
                     [
                         FilesystemPermissions::Mount,
                         FilesystemPermissions::Unmount,
@@ -119,8 +111,8 @@ impl Entity for Machined {
                 // Write the kubelet's configuration, PKI and static pod
                 // manifests under /etc/kubernetes (subset: dir, file).
                 ES::allow(
-                    Domain::Init,
-                    Target::Domain(Domain::K8sConf),
+                    D::Init,
+                    Target::Domain(D::K8sConf),
                     [
                         DirPermissions::AddName,
                         DirPermissions::Create,
@@ -135,8 +127,8 @@ impl Entity for Machined {
                     ],
                 ),
                 ES::allow(
-                    Domain::Init,
-                    Target::Domain(Domain::K8sConf),
+                    D::Init,
+                    Target::Domain(D::K8sConf),
                     [
                         FilePermissions::Create,
                         FilePermissions::GetAttr,
@@ -150,11 +142,7 @@ impl Entity for Machined {
                 ),
             ],
             // Signal every process.
-            ES::allow_composite(
-                Domain::Init,
-                CompositeDomain::AnyProcessDomain,
-                CompositePermission::Signal,
-            ),
+            ES::allow_composite(D::Init, CD::AnyProcessDomain, CompositePermission::Signal),
         ]
         .concat()
     }

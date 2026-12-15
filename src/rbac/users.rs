@@ -15,6 +15,8 @@ use crate::{
     rbac::roles::Role,
 };
 
+use self::UserDefinition as Def;
+
 /// A user in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum User {
@@ -71,9 +73,9 @@ impl PolicyObject for User {
     type Definition = UserDefinition;
 
     /// The roles this user may take on.
-    fn definition(self) -> UserDefinition {
+    fn definition(self) -> Def {
         match self {
-            User::System => UserDefinition {
+            User::System => Def {
                 user: self,
                 roles: HashSet::from([Role::Object, Role::System]),
                 level: Level::SystemLow,

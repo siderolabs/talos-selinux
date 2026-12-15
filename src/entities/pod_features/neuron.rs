@@ -7,7 +7,7 @@
 
 use crate::{
     classes::permissions::chr_file::ChrFilePermissions,
-    domains::domain::Domain,
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{Entity, statement::EntityStatement as ES},
 };
 
@@ -17,8 +17,9 @@ pub(super) struct Neuron;
 impl Entity for Neuron {
     fn statements(&self) -> Vec<ES> {
         // The Neuron runtime maps device memory into the process.
-        super::device_access(
-            Domain::NeuronDevice,
+        vec![ES::allow(
+            CD::Pod,
+            D::NeuronDevice,
             [
                 ChrFilePermissions::GetAttr,
                 ChrFilePermissions::Open,
@@ -27,6 +28,6 @@ impl Entity for Neuron {
                 ChrFilePermissions::Ioctl,
                 ChrFilePermissions::Map,
             ],
-        )
+        )]
     }
 }

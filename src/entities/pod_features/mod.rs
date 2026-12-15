@@ -12,11 +12,11 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    classes::permissions::chr_file::ChrFilePermissions,
-    domains::domain::Domain,
     entities::{Entity, statement::EntityStatement as ES},
     object::PolicyObject,
 };
+
+use self::PodFeatureEntityDefinition as Def;
 
 mod neuron;
 mod nvidia_gpu;
@@ -59,35 +59,17 @@ impl PolicyObject for PodFeatureEntity {
     type Definition = PodFeatureEntityDefinition;
 
     /// The statements this pod feature contributes.
-    fn definition(self) -> PodFeatureEntityDefinition {
+    fn definition(self) -> Def {
         let statements = match self {
             PodFeatureEntity::NvidiaGpu => nvidia_gpu::NvidiaGpu.statements(),
             PodFeatureEntity::Neuron => neuron::Neuron.statements(),
         };
 
-        PodFeatureEntityDefinition {
+        Def {
             entity: self,
             statements,
         }
     }
-}
-
-/// The domains pod features grant access to: regular and privileged pods.
-/// Not `pod_p`, which also holds etcd, the kubelet and Talos containers.
-const POD_DOMAINS: [Domain; 2] = [Domain::Pod, Domain::PodPrivileged];
-
-/// Rules that grant every pod domain `permissions` on the character devices
-/// labelled `device`.
-fn device_access(
-    device: Domain,
-    permissions: impl IntoIterator<Item = ChrFilePermissions>,
-) -> Vec<ES> {
-    let permissions: Vec<ChrFilePermissions> = permissions.into_iter().collect();
-
-    POD_DOMAINS
-        .into_iter()
-        .map(|pod| ES::allow(pod, device, permissions.iter().copied()))
-        .collect()
 }
 
 #[cfg(test)]

@@ -10,9 +10,11 @@ use strum::{EnumIter, IntoEnumIterator};
 
 use crate::{
     cil::{CILStatement, CompileCILRules, Source},
-    domains::{composites::CompositeDomain, domain::Domain},
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     object::PolicyObject,
 };
+
+use self::RoleDefinition as Def;
 
 /// A role in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
@@ -45,9 +47,9 @@ impl CompileCILRules for RoleDefinition {
         let mut rules = vec![CILStatement::Role { role: self.role }];
 
         rules.extend(
-            Domain::iter()
+            D::iter()
                 .map(Source::Domain)
-                .chain(CompositeDomain::iter().map(Source::CompositeDomain))
+                .chain(CD::iter().map(Source::CompositeDomain))
                 .filter(|domain| self.domains.contains(domain))
                 .map(|domain| CILStatement::RoleType {
                     role: self.role,
@@ -63,20 +65,18 @@ impl PolicyObject for Role {
     type Definition = RoleDefinition;
 
     /// The domains this role may be used with.
-    fn definition(self) -> RoleDefinition {
+    fn definition(self) -> Def {
         match self {
-            Role::Object => RoleDefinition {
+            Role::Object => Def {
                 role: self,
                 // Any type can label an object. CIL, unlike the kernel policy
                 // language, does not associate `object_r` with every type on
                 // its own.
-                domains: Domain::iter().map(Source::Domain).collect(),
+                domains: D::iter().map(Source::Domain).collect(),
             },
-            Role::System => RoleDefinition {
+            Role::System => Def {
                 role: self,
-                domains: HashSet::from([Source::CompositeDomain(
-                    CompositeDomain::AnyProcessDomain,
-                )]),
+                domains: HashSet::from([Source::CompositeDomain(CD::AnyProcessDomain)]),
             },
         }
     }
