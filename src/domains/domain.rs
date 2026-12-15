@@ -939,6 +939,7 @@ impl FileContext {
 
 /// The kinds of file a `filecon` can apply to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[allow(unused)]
 pub(crate) enum FileKind {
     /// Regular files.
     File,

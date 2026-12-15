@@ -85,13 +85,6 @@ pub(crate) struct SystemEntityDefinition {
     statements: Vec<ES>,
 }
 
-impl SystemEntityDefinition {
-    /// The system entity this definition belongs to.
-    pub(crate) fn entity(&self) -> SystemEntity {
-        self.entity
-    }
-}
-
 impl CompileCILRules for SystemEntityDefinition {
     /// The statements this service contributes.
     fn rules(&self) -> Vec<CILStatement> {

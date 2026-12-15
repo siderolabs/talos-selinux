@@ -16,7 +16,11 @@ use crate::{
         composites::{CompositeDomain, CompositeDomainDefinition},
         domain::{Domain, DomainDefinition},
     },
-    entities::system::{SystemEntity, SystemEntityDefinition},
+    entities::{
+        extension::{ExtensionEntity, ExtensionEntityDefinition},
+        pod_features::{PodFeatureEntity, PodFeatureEntityDefinition},
+        system::{SystemEntity, SystemEntityDefinition},
+    },
     filesystems::{Filesystem, FilesystemDefinition},
     mls::{Level, LevelDefinition, Sensitivity},
     object::PolicyObject,
@@ -46,11 +50,14 @@ pub(crate) struct Policy {
     sids: Vec<SidDefinition>,
     booleans: Vec<BooleanDefinition>,
     system_entities: Vec<SystemEntityDefinition>,
+    /// The system extension services the policy covers. For now, every one.
+    extension_entities: Vec<ExtensionEntityDefinition>,
+    /// The pod features the policy grants. For now, every one.
+    pod_feature_entities: Vec<PodFeatureEntityDefinition>,
 }
 
 impl Policy {
-    /// The policy made of every defined user, role, composite domain, domain,
-    /// initial SID and system service.
+    /// A complete policy document.
     pub(crate) fn new() -> Self {
         Policy {
             handle_unknown: HandleUnknown::Deny,
@@ -77,6 +84,14 @@ impl Policy {
             sids: Sid::iter().map(Sid::definition).collect(),
             booleans: Boolean::iter().map(Boolean::definition).collect(),
             system_entities: SystemEntity::iter().map(SystemEntity::definition).collect(),
+            // TODO: take the set of extensions from a config input.
+            extension_entities: ExtensionEntity::iter()
+                .map(ExtensionEntity::definition)
+                .collect(),
+            // TODO: take the set of pod features from a config input.
+            pod_feature_entities: PodFeatureEntity::iter()
+                .map(PodFeatureEntity::definition)
+                .collect(),
         }
     }
 }
@@ -134,6 +149,16 @@ impl CompileCILRules for Policy {
         rules.push(CILStatement::SidOrder { sids });
         rules.extend(self.booleans.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.system_entities.iter().flat_map(CompileCILRules::rules));
+        rules.extend(
+            self.extension_entities
+                .iter()
+                .flat_map(CompileCILRules::rules),
+        );
+        rules.extend(
+            self.pod_feature_entities
+                .iter()
+                .flat_map(CompileCILRules::rules),
+        );
 
         rules
     }

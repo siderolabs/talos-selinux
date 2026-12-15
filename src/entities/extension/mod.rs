@@ -119,13 +119,6 @@ pub(crate) struct ExtensionEntityDefinition {
     statements: Vec<ES>,
 }
 
-impl ExtensionEntityDefinition {
-    /// The extension service this definition belongs to.
-    pub(crate) fn entity(&self) -> ExtensionEntity {
-        self.entity
-    }
-}
-
 impl CompileCILRules for ExtensionEntityDefinition {
     /// The statements this extension service contributes.
     fn rules(&self) -> Vec<CILStatement> {

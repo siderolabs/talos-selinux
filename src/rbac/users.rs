@@ -41,13 +41,6 @@ pub(crate) struct UserDefinition {
     range: LevelRange,
 }
 
-impl UserDefinition {
-    /// The roles this user may take on.
-    pub(crate) fn roles(&self) -> &HashSet<Role> {
-        &self.roles
-    }
-}
-
 impl CompileCILRules for UserDefinition {
     /// The statements that declare this user and the roles it may take on.
     fn rules(&self) -> Vec<CILStatement> {

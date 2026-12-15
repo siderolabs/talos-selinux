@@ -39,6 +39,7 @@ pub(crate) enum ExecInto {
 
 /// Enumeration of possible types for an object created in a directory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(unused)]
 pub(crate) enum CreateAs {
     /// The type of the parent directory, by inheritance: no transition.
     Parent,
@@ -55,6 +56,7 @@ pub(crate) enum CreateAs {
 
 /// A statement an entity contributes to the policy. Intentionally a subset of CIL.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(unused)]
 pub(crate) enum EntityStatement {
     /// Grants `source` the `permissions` of `class` on objects of `target`.
     Allow {
@@ -334,6 +336,7 @@ impl EntityStatement {
     ///
     /// When `statements` is empty, or holds another boolean conditional: CIL
     /// does not let them nest.
+    #[allow(unused)]
     pub(crate) fn boolean_if(
         boolean: Boolean,
         statements: impl IntoIterator<Item = EntityStatement>,

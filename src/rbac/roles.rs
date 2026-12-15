@@ -39,13 +39,6 @@ pub(crate) struct RoleDefinition {
     domains: HashSet<Source>,
 }
 
-impl RoleDefinition {
-    /// The domains and composite domains this role may be used with.
-    pub(crate) fn domains(&self) -> &HashSet<Source> {
-        &self.domains
-    }
-}
-
 impl CompileCILRules for RoleDefinition {
     /// The statements that declare this role and the domains it may be used with.
     fn rules(&self) -> Vec<CILStatement> {

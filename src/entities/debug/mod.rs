@@ -24,20 +24,15 @@ use crate::{
 ///
 /// The statements each one contributes are declared in its own module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+#[allow(unused)]
 pub(crate) enum DebugEntity {}
 
 /// The statements a debug entity contributes to the policy.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(unused)]
 pub(crate) struct DebugEntityDefinition {
     entity: DebugEntity,
     statements: Vec<ES>,
-}
-
-impl DebugEntityDefinition {
-    /// The debug entity this definition belongs to.
-    pub(crate) fn entity(&self) -> DebugEntity {
-        self.entity
-    }
 }
 
 impl CompileCILRules for DebugEntityDefinition {

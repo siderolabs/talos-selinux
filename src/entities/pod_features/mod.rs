@@ -38,13 +38,6 @@ pub(crate) struct PodFeatureEntityDefinition {
     statements: Vec<ES>,
 }
 
-impl PodFeatureEntityDefinition {
-    /// The pod feature this definition belongs to.
-    pub(crate) fn entity(&self) -> PodFeatureEntity {
-        self.entity
-    }
-}
-
 impl CompileCILRules for PodFeatureEntityDefinition {
     /// The statements this pod feature contributes.
     fn rules(&self) -> Vec<CILStatement> {
