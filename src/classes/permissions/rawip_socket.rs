@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `rawip_socket` object class.
+///
+/// Covers `AF_INET`/`AF_INET6` raw sockets (`SOCK_RAW`), and is the catch-all for inet sockets
+/// that are not TCP, UDP, SCTP or ping, e.g. UDP-Lite. Without `extended_socket_class`, SCTP and
+/// ping sockets land here as well.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum RawipSocketPermissions {
     /// Issue `ioctl(2)` requests.

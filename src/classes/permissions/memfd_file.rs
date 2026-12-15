@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `memfd_file` object class.
+///
+/// Covers anonymous in-memory files created with `memfd_create(2)`. Only used when the policy
+/// enables the `memfd_class` capability, which also gives memfds a type transition of their own;
+/// otherwise they are checked as tmpfs `file`s.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum MemfdFilePermissions {
     /// Issue `ioctl(2)` requests.

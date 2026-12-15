@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `chr_file` object class.
+///
+/// Covers character device nodes (`S_IFCHR`), e.g. `/dev/null`, `/dev/tty*`, `/dev/kvm`,
+/// `/dev/fuse`, `/dev/net/tun` and GPU devices. As with `blk_file`, the label belongs to the
+/// device node, not the device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum ChrFilePermissions {
     /// Issue `ioctl(2)` requests.

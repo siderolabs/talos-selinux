@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_audit_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_AUDIT`: the audit subsystem's control
+/// channel, used by `auditd` to receive records, by `auditctl` to manage rules, and by userspace
+/// programs that submit their own audit messages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkAuditSocketPermissions {
     /// Issue `ioctl(2)` requests.

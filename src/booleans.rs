@@ -26,10 +26,10 @@ impl Display for Boolean {
     }
 }
 
-/// The state a boolean starts in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BooleanDefinition {
     boolean: Boolean,
+    /// The state a boolean starts in.
     default: bool,
 }
 

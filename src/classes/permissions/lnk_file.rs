@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `lnk_file` object class.
+///
+/// Covers symbolic links themselves. `read` gates both `readlink(2)` and following the link during
+/// path lookup; whatever the link points to is checked separately under its own class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum LnkFilePermissions {
     /// Issue `ioctl(2)` requests.

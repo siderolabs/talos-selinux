@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_rdma_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_RDMA`: querying and configuring RDMA devices
+/// and links, e.g. with `rdma(8)`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkRdmaSocketPermissions {
     /// Issue `ioctl(2)` requests.

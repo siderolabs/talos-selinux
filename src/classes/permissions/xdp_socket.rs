@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `xdp_socket` object class.
+///
+/// Covers `AF_XDP` sockets: high-speed packet I/O bound to a NIC queue, fed by an XDP BPF program
+/// that redirects packets to the socket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum XdpSocketPermissions {
     /// Issue `ioctl(2)` requests.

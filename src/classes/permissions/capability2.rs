@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `capability2` object class.
+///
+/// Covers POSIX capabilities numbered 32 and up (`CAP_MAC_OVERRIDE` onwards, including
+/// `CAP_SYSLOG`, `CAP_BPF`, `CAP_PERFMON` and `CAP_CHECKPOINT_RESTORE`), split out of
+/// `capability` because a class holds at most 32 permissions. Otherwise it works the same: the
+/// target is always `self`, and the check comes on top of holding the capability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Capability2Permissions {
     /// `CAP_MAC_OVERRIDE`: override mandatory access control; not used by SELinux.

@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `user_namespace` object class.
+///
+/// Covers user namespaces. Only creating one is checked, with the creating process's own domain
+/// (`self`) as the target; what a process may then do inside it falls under `cap_userns` and
+/// `cap2_userns`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum UserNamespacePermissions {
     /// Create a user namespace (`unshare(2)` or `clone(2)` with `CLONE_NEWUSER`).

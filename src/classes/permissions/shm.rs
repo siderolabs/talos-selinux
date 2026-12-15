@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `shm` object class.
+///
+/// Covers System V shared memory segments (`shmget(2)`, `shmat(2)`, `shmdt(2)`, `shmctl(2)`).
+/// Other shared memory is not checked here: POSIX shared memory (`shm_open(3)`) is a regular file
+/// on the tmpfs at `/dev/shm` (`file`), `memfd_create(2)` gives a `memfd_file` (or `file`), and
+/// `MAP_SHARED | MAP_ANONYMOUS` mappings have no object to check at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum ShmPermissions {
     /// Create the object (`semget`, `msgget`, `shmget` with `IPC_CREAT`).

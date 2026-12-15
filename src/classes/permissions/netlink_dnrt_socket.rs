@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_dnrt_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_DNRTMSG`: DECnet routing messages, gone along
+/// with DECnet itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkDnrtSocketPermissions {
     /// Issue `ioctl(2)` requests.

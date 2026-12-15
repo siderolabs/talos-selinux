@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `mctp_socket` object class.
+///
+/// Covers `AF_MCTP` sockets: the Management Component Transport Protocol, used to talk to BMCs and
+/// other platform management devices.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum MctpSocketPermissions {
     /// Issue `ioctl(2)` requests.

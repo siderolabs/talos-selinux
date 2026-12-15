@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `filesystem` object class.
+///
+/// Covers mounted filesystems (superblocks) as a whole, rather than the files on them. The target
+/// is the filesystem's own label, set by `fs_use_*`, `genfscon` or a `context=` mount option.
+/// Besides mounting, unmounting, remounting and `statfs(2)`, it holds `associate`, which decides
+/// which file types may exist on the filesystem at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum FilesystemPermissions {
     /// Mount the filesystem (`mount(2)`).

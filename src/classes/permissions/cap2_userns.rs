@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `cap2_userns` object class.
+///
+/// The `capability2` checks for capabilities exercised in a non-initial user namespace, i.e.
+/// capabilities a process holds only relative to a child user namespace, as in rootless or
+/// user-namespaced containers. The target is always the process's own domain (`self`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Cap2UsernsPermissions {
     /// `CAP_MAC_OVERRIDE`: override mandatory access control; not used by SELinux.

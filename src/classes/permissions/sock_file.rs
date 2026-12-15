@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `sock_file` object class.
+///
+/// Covers the filesystem node (`S_IFSOCK`) that `bind(2)` creates for a pathname `AF_UNIX`
+/// socket, e.g. `/run/containerd/containerd.sock`, not the socket itself. Connecting to one takes
+/// `write` on this node plus `connectto` (stream) or `sendto` (datagram) on the listening socket's
+/// domain. Abstract and unnamed unix sockets have no such node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SockFilePermissions {
     /// Issue `ioctl(2)` requests.

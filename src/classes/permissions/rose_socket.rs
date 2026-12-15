@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `rose_socket` object class.
+///
+/// Covers `AF_ROSE` sockets: the ROSE amateur packet radio network layer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum RoseSocketPermissions {
     /// Issue `ioctl(2)` requests.

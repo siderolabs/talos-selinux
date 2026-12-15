@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `appletalk_socket` object class.
+///
+/// Covers `AF_APPLETALK` sockets: the legacy AppleTalk (DDP) networking stack.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum AppletalkSocketPermissions {
     /// Issue `ioctl(2)` requests.

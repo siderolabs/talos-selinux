@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `decnet_socket` object class.
+///
+/// Covers `AF_DECnet` sockets: Digital's DECnet protocol suite, since removed from Linux.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum DecnetSocketPermissions {
     /// Issue `ioctl(2)` requests.

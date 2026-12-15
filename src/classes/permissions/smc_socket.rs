@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `smc_socket` object class.
+///
+/// Covers `AF_SMC` sockets: Shared Memory Communications (SMC-R over RDMA, SMC-D on s390), a
+/// drop-in replacement for TCP between hosts that support it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SmcSocketPermissions {
     /// Issue `ioctl(2)` requests.

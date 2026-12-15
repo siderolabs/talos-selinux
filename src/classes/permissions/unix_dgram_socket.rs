@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `unix_dgram_socket` object class.
+///
+/// Covers `AF_UNIX` datagram sockets (`SOCK_DGRAM`, and `SOCK_RAW`, which the kernel treats the
+/// same), e.g. `/dev/log`, the journald socket and `sd_notify(3)`. Sending to a pathname socket
+/// takes `write` on its `sock_file` plus `sendto` on the receiver's domain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum UnixDgramSocketPermissions {
     /// Issue `ioctl(2)` requests.

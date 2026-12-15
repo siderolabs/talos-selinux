@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `can_socket` object class.
+///
+/// Covers `AF_CAN` sockets: Controller Area Network buses (SocketCAN), used in automotive and
+/// industrial hardware.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum CanSocketPermissions {
     /// Issue `ioctl(2)` requests.

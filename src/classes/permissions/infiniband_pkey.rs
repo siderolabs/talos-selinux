@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `infiniband_pkey` object class.
+///
+/// Covers InfiniBand partition keys, labeled with `ibpkeycon` by subnet prefix and pkey range.
+/// Checked when a queue pair is set up to use a partition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum InfinibandPkeyPermissions {
     /// Use an InfiniBand partition key (pkey) on a subnet.

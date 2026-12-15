@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `pppox_socket` object class.
+///
+/// Covers `AF_PPPOX` sockets: PPP tunneled over other transports (PPPoE, L2TP, PPTP).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PppoxSocketPermissions {
     /// Issue `ioctl(2)` requests.

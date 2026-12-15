@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `dir` object class.
+///
+/// Covers directories. Besides operations on a directory itself, this class gates its entries:
+/// `search` to traverse it during path lookup, `add_name`/`remove_name` to create, link, rename or
+/// delete anything inside it, and `reparent` to move a subdirectory to another parent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum DirPermissions {
     /// Issue `ioctl(2)` requests.

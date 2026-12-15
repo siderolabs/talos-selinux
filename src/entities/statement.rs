@@ -166,15 +166,19 @@ impl EntityStatement {
     /// The rules that let `source` execute files of `executable`, with the
     /// resulting process running in the domain `into` names.
     ///
-    /// Whichever domain the process ends up in, the kernel opens
-    /// `executable` as `source` before the domain changes (`file execute`,
-    /// `read`, `open`, and `getattr` to look it up first), then:
+    /// Whichever domain the process ends up in, the kernel opens `executable`
+    /// as `source` before the domain changes, so `source` always gets
+    /// `file (getattr open read execute)` on it. On top of that:
     ///
-    /// | `into`         | Also granted                                                                                       |
-    /// |----------------|----------------------------------------------------------------------------------------------------|
-    /// | `Own`          | `source` maps it (`file map`), and runs it in place (`file execute_no_trans`)                      |
-    /// | `Auto(d)`      | `source` moves to `d` (`process transition`), `d` is entered through it and maps it (`file entrypoint execute map read`), and a type transition picks `d` |
-    /// | `Requested(d)` | The same as `Auto(d)`, with `process setexec` on `source` for `setexeccon` in place of the type transition |
+    /// - [`Own`](ExecInto::Own): `source` runs it in place and maps it
+    ///   (`file (execute_no_trans map)`).
+    /// - [`Auto(d)`](ExecInto::Auto): `source` may move to `d`
+    ///   (`process transition`), `d` may be entered through `executable` and
+    ///   map it (`file (entrypoint execute map read)`), and a type transition
+    ///   picks `d`.
+    /// - [`Requested(d)`](ExecInto::Requested): the same as `Auto(d)`, but in
+    ///   place of the type transition, `source` gets `process setexec` on
+    ///   itself, to ask for `d` with `setexeccon`.
     ///
     /// # Panics
     ///
@@ -247,14 +251,16 @@ impl EntityStatement {
     /// directories of `parent`, with the type `created` names.
     ///
     /// Whatever type the objects end up with, `creator` adds their entries to
-    /// `parent` (`dir search`, `write`, and `add_name`), and creates them as
-    /// that type (`create` in each of `classes`). Then:
+    /// `parent` (`dir (search write add_name)`), and creates them as that type
+    /// (`create` in each of `classes`). On top of that:
     ///
-    /// | `created`      | Also granted                                                        |
-    /// |----------------|---------------------------------------------------------------------|
-    /// | `Parent`       | Nothing: the objects inherit `parent`'s type                        |
-    /// | `Auto(t)`      | A type transition picks `t`, for each of `classes`                  |
-    /// | `Requested(t)` | `process setfscreate` on `creator`, for `setfscreatecon`            |
+    /// - [`Parent`](CreateAs::Parent): nothing; the objects inherit `parent`'s
+    ///   type.
+    /// - [`Auto(t)`](CreateAs::Auto): a type transition picks `t`, one for
+    ///   each of `classes`.
+    /// - [`Requested(t)`](CreateAs::Requested): `creator` gets
+    ///   `process setfscreate` on itself, to ask for `t` with
+    ///   `setfscreatecon`.
     ///
     /// Whatever else `creator` does with the objects once created (write,
     /// rename, unlink, ...) is still granted separately.

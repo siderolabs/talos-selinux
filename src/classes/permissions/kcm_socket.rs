@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `kcm_socket` object class.
+///
+/// Covers `AF_KCM` sockets: the Kernel Connection Multiplexor, which carries messages over TCP
+/// connections, using a BPF program to find message boundaries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum KcmSocketPermissions {
     /// Issue `ioctl(2)` requests.

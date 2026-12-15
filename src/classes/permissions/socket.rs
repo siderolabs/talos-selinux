@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `socket` object class.
+///
+/// The fallback for sockets no more specific class covers: address families without a class of
+/// their own. Without `extended_socket_class` this includes the many families that otherwise get
+/// one (Bluetooth, CAN, vsock, `AF_ALG`, ...).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SocketPermissions {
     /// Issue `ioctl(2)` requests.

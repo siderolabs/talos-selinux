@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `iucv_socket` object class.
+///
+/// Covers `AF_IUCV` sockets: IBM z/VM Inter-User Communication Vehicle, for talking between guests
+/// on s390.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IucvSocketPermissions {
     /// Issue `ioctl(2)` requests.

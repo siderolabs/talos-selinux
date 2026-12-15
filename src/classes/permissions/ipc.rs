@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `ipc` object class.
+///
+/// A generic System V IPC class that current kernels do not check: every SysV IPC object gets the
+/// more specific `sem`, `msgq` or `shm` class instead. It remains in the class map so existing
+/// policies keep loading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IpcPermissions {
     /// Create the object (`semget`, `msgget`, `shmget` with `IPC_CREAT`).

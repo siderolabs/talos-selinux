@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `caif_socket` object class.
+///
+/// Covers `AF_CAIF` sockets: ST-Ericsson's Communication CPU to Application CPU Interface, for
+/// talking to cellular modems.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum CaifSocketPermissions {
     /// Issue `ioctl(2)` requests.

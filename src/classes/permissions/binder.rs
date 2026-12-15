@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `binder` object class.
+///
+/// Covers Android Binder IPC. There is no separate binder object: both source and target are
+/// process domains, and the checks gate becoming the context manager, making transactions, and
+/// passing binder references and file descriptors between processes. Only relevant on kernels
+/// with the binder driver (binderfs) enabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum BinderPermissions {
     /// Make a binder transaction on behalf of another process; the target is the impersonated process.

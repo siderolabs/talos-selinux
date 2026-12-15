@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `io_uring` object class.
+///
+/// Covers io_uring instances, i.e. what a process may do through the ring: use it at all, spawn a
+/// kernel polling thread, borrow another task's credentials, or pass commands straight to a
+/// driver. The ring's fd itself is an `anon_inode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IoUringPermissions {
     /// Run io_uring requests with another task's registered credentials (personality); the

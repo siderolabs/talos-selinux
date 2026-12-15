@@ -9,6 +9,13 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `anon_inode` object class.
+///
+/// Covers anonymous inodes: file descriptors with no backing path, handed out by the kernel's
+/// anon_inode layer. Only subsystems that ask for a private, labeled inode are checked under this
+/// class, notably `userfaultfd(2)` and, on newer kernels, io_uring; their label comes from a named
+/// `type_transition` on the creating domain (e.g. `"[userfaultfd]"`, `"[io_uring]"`). The common
+/// anon-inode fds (`eventfd`, `signalfd`, `timerfd`, `epoll`) share one inode and are not checked
+/// here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum AnonInodePermissions {
     /// Issue `ioctl(2)` requests.

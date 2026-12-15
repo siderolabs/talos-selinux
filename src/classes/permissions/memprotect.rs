@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `memprotect` object class.
+///
+/// Covers memory-mapping checks that involve no file: mapping the low addresses guarded by
+/// `vm.mmap_min_addr`. The target is the process's own domain (`self`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum MemprotectPermissions {
     /// Map memory below `vm.mmap_min_addr`, e.g. page zero.

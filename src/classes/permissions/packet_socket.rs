@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `packet_socket` object class.
+///
+/// Covers `AF_PACKET` sockets: raw link-layer access to network interfaces, used by e.g.
+/// `tcpdump`, DHCP clients, LLDP agents and `keepalived`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PacketSocketPermissions {
     /// Issue `ioctl(2)` requests.

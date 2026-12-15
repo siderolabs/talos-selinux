@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `rds_socket` object class.
+///
+/// Covers `AF_RDS` sockets: Reliable Datagram Sockets, over InfiniBand/RDMA or TCP.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum RdsSocketPermissions {
     /// Issue `ioctl(2)` requests.

@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `tcp_socket` object class.
+///
+/// Covers `AF_INET`/`AF_INET6` stream sockets using TCP or MPTCP (`SOCK_STREAM` or
+/// `SOCK_SEQPACKET` with the default protocol, `IPPROTO_TCP` or `IPPROTO_MPTCP`). Ports are
+/// checked by label (`portcon`): `name_bind` for binding, `name_connect` for outgoing
+/// connections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum TcpSocketPermissions {
     /// Issue `ioctl(2)` requests.

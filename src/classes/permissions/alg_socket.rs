@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `alg_socket` object class.
+///
+/// Covers `AF_ALG` sockets: the userspace interface to the kernel crypto API (hashes, symmetric
+/// ciphers, AEAD, RNGs), used by e.g. `cryptsetup` and `libkcapi`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum AlgSocketPermissions {
     /// Issue `ioctl(2)` requests.

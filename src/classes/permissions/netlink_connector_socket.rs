@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_connector_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_CONNECTOR`: the kernel connector, best known
+/// for the process events connector (fork/exec/exit notifications).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkConnectorSocketPermissions {
     /// Issue `ioctl(2)` requests.

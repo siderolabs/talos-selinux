@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_generic_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_GENERIC`: generic netlink, the shared
+/// transport for many kernel families, e.g. nl80211 (Wi-Fi), WireGuard, ethtool, devlink, team and
+/// taskstats. All of those share this one class, so it cannot tell them apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkGenericSocketPermissions {
     /// Issue `ioctl(2)` requests.

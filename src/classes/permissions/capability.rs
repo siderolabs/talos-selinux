@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `capability` object class.
+///
+/// Covers the first 32 POSIX capabilities (`CAP_CHOWN` through `CAP_SETFCAP`) when exercised in
+/// the initial user namespace. There is no separate object: the target is always the process's
+/// own domain (`self`). The check comes on top of the capability check, so a process needs both
+/// the capability in its set and this permission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum CapabilityPermissions {
     /// `CAP_CHOWN`: change the owner and group of any file.

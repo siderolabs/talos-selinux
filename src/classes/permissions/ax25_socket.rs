@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `ax25_socket` object class.
+///
+/// Covers `AF_AX25` sockets: AX.25 amateur packet radio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Ax25SocketPermissions {
     /// Issue `ioctl(2)` requests.

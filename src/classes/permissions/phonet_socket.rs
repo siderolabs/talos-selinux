@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `phonet_socket` object class.
+///
+/// Covers `AF_PHONET` sockets: Nokia's Phonet protocol for talking to cellular modems.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PhonetSocketPermissions {
     /// Issue `ioctl(2)` requests.

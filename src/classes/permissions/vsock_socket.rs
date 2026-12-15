@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `vsock_socket` object class.
+///
+/// Covers `AF_VSOCK` sockets: communication between a VM and its host (virtio-vsock, Hyper-V
+/// sockets, VMware VMCI).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum VsockSocketPermissions {
     /// Issue `ioctl(2)` requests.

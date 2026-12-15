@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `llc_socket` object class.
+///
+/// Covers `AF_LLC` sockets: IEEE 802.2 Logical Link Control.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum LlcSocketPermissions {
     /// Issue `ioctl(2)` requests.

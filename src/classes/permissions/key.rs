@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `key` object class.
+///
+/// Covers keys and keyrings in the kernel key retention service (`add_key(2)`, `request_key(2)`,
+/// `keyctl(2)`): session, user and process keyrings, and the keys stored in them. A key takes the
+/// label of the process that created it, or the context written to `/proc/self/attr/keycreate`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum KeyPermissions {
     /// View a key's attributes, e.g. type and description (`keyctl describe`, `/proc/keys`).

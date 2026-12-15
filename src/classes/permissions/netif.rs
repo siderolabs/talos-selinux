@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netif` object class.
+///
+/// Covers network interfaces, labeled by name with `netifcon` (or the `netif` initial SID when no
+/// rule matches). Checked as packets enter or leave an interface, with the packet's peer label as
+/// the source; only active when peer labeling is in use or `always_check_network` is enabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetifPermissions {
     /// Receive packets on this network interface; the source is the packet's peer label

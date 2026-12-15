@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `msg` object class.
+///
+/// Covers individual System V messages, as opposed to the queue (`msgq`) holding them. Each
+/// message is labeled when it is sent, by default with the sender's domain, and the receiver is
+/// checked against that label on `msgrcv(2)`. POSIX message queues are files (`file`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum MsgPermissions {
     /// Enqueue a message on a System V message queue (`msgsnd(2)`).

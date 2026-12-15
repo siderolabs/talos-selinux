@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `association` object class.
+///
+/// Covers labeled IPsec: security associations (SAs) and security policy entries in the kernel's
+/// XFRM framework that carry an SELinux context. Checked when traffic is sent over or matched
+/// against a labeled SA or policy, and when such entries are installed. Nothing is checked unless
+/// labeled IPsec is configured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum AssociationPermissions {
     /// Send packets over a labeled IPsec security association; the target is the SA's type.

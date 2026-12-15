@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `tipc_socket` object class.
+///
+/// Covers `AF_TIPC` sockets: Transparent Inter-Process Communication, a cluster messaging
+/// protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum TipcSocketPermissions {
     /// Issue `ioctl(2)` requests.

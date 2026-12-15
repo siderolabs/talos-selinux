@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `bluetooth_socket` object class.
+///
+/// Covers `AF_BLUETOOTH` sockets of every Bluetooth protocol (HCI, L2CAP, RFCOMM, SCO, ...).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum BluetoothSocketPermissions {
     /// Issue `ioctl(2)` requests.

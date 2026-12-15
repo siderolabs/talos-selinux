@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `tun_socket` object class.
+///
+/// Covers the kernel socket behind a TUN/TAP interface, which is created or attached when a
+/// process issues `TUNSETIFF` on `/dev/net/tun` (opening that device node is `chr_file`). The
+/// socket takes the label of the process that created the interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum TunSocketPermissions {
     /// Issue `ioctl(2)` requests.

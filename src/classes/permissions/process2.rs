@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `process2` object class.
+///
+/// Overflow of `process`, which ran out of room for permissions. Holds the domain transition
+/// checks for processes running under `no_new_privs` or executing from a `nosuid` mount; the
+/// source is the old domain and the target the new one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Process2Permissions {
     /// Transition to a new domain on `execve(2)` even though `no_new_privs` is set; the target is

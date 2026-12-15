@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `key_socket` object class.
+///
+/// Covers `AF_KEY` sockets: the PF_KEYv2 interface for managing IPsec SAs and policies, an older
+/// alternative to `netlink_xfrm_socket`. Unrelated to the `key` class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum KeySocketPermissions {
     /// Issue `ioctl(2)` requests.

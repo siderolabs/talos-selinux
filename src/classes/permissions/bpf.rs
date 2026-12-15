@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `bpf` object class.
+///
+/// Covers eBPF maps, programs and tokens as handled through `bpf(2)`. Maps and programs carry
+/// the label of the process that created them, and are checked again whenever another process
+/// gets hold of their fd (by `BPF_*_GET_FD_BY_ID`, a pinned path, or fd passing).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum BpfPermissions {
     /// Create a BPF map (`bpf(2)` with `BPF_MAP_CREATE`).

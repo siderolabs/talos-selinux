@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `icmp_socket` object class.
+///
+/// Covers ICMP "ping" sockets: `SOCK_DGRAM` sockets with `IPPROTO_ICMP` or `IPPROTO_ICMPV6`, which
+/// let unprivileged processes send echo requests (gated by `net.ipv4.ping_group_range`). Raw ICMP
+/// (`SOCK_RAW`) is `rawip_socket`, and so are ping sockets when the policy does not enable
+/// `extended_socket_class`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IcmpSocketPermissions {
     /// Issue `ioctl(2)` requests.

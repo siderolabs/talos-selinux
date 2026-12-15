@@ -9,6 +9,12 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `file` object class.
+///
+/// Covers regular files (`S_IFREG`). That includes some things that don't look like files: POSIX
+/// shared memory and named semaphores (files on the tmpfs at `/dev/shm`), POSIX message queues
+/// (files on the mqueue filesystem), and `memfd_create(2)` files unless the policy enables
+/// `memfd_class`. It is also the fallback for any inode whose type maps to no other class, such as
+/// the shared anon inode behind `eventfd`, `signalfd`, `timerfd` and `epoll`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum FilePermissions {
     /// Issue `ioctl(2)` requests.

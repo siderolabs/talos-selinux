@@ -9,6 +9,12 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `node` object class.
+///
+/// Covers network nodes, i.e. IP addresses and subnets labeled with `nodecon` (or the `node`
+/// initial SID when no rule matches). Checked as packets arrive from or are sent to an address,
+/// with the packet's peer label as the source; only active when peer labeling is in use or
+/// `always_check_network` is enabled. Binding a socket to a local address is the socket's
+/// `node_bind`, not this class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NodePermissions {
     /// Receive packets from this node (network address); the source is the packet's peer

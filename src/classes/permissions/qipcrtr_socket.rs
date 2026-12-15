@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `qipcrtr_socket` object class.
+///
+/// Covers `AF_QIPCRTR` sockets: the Qualcomm IPC router, for talking to modem and DSP subsystems on
+/// Qualcomm SoCs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum QipcrtrSocketPermissions {
     /// Issue `ioctl(2)` requests.

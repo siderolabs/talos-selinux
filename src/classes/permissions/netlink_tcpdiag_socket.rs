@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_tcpdiag_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_SOCK_DIAG` (formerly `NETLINK_INET_DIAG`):
+/// socket diagnostics, as used by `ss(8)`. Despite the name it lists sockets of every family, not
+/// just TCP, and can also destroy them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkTcpdiagSocketPermissions {
     /// Issue `ioctl(2)` requests.

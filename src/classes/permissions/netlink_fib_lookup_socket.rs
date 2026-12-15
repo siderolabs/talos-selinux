@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_fib_lookup_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_FIB_LOOKUP`: direct lookups in the IPv4
+/// forwarding table, rarely used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkFibLookupSocketPermissions {
     /// Issue `ioctl(2)` requests.

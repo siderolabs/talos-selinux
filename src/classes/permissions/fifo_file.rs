@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `fifo_file` object class.
+///
+/// Covers named pipes (`S_IFIFO`, created with `mkfifo(3)`) and anonymous pipes from `pipe(2)`.
+/// Anonymous pipes live on pipefs and, with the usual `fs_use_task pipefs` rule, are labeled with
+/// the domain of the process that created them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum FifoFilePermissions {
     /// Issue `ioctl(2)` requests.

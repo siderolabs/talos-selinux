@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `security` object class.
+///
+/// Covers the SELinux security server itself, reached through selinuxfs (`/sys/fs/selinux`). The
+/// target is the `security` initial SID. Loading policy, switching enforcing mode, setting
+/// booleans, and asking the kernel to compute access decisions or validate contexts all fall here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SecurityPermissions {
     /// Ask the kernel for an access decision via `/sys/fs/selinux/access` (`security_compute_av(3)`).

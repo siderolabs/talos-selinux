@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `packet` object class.
+///
+/// Covers individual network packets, labeled by SECMARK rules in iptables or nftables. Checked
+/// when a socket sends or receives a packet and when the host forwards one, with the packet's
+/// SECMARK type as the target. Nothing is checked unless SECMARK rules exist or
+/// `always_check_network` is enabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PacketPermissions {
     /// Send a packet; the target is the packet's SECMARK type.

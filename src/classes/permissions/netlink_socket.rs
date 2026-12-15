@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets whose protocol has no class of its own, e.g. `NETLINK_USERSOCK` and
+/// `NETLINK_SMC`. The protocols listed as `netlink_*_socket` classes are checked under those.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkSocketPermissions {
     /// Issue `ioctl(2)` requests.

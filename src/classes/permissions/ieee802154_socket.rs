@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `ieee802154_socket` object class.
+///
+/// Covers `AF_IEEE802154` sockets: IEEE 802.15.4 low-rate wireless networks, the link layer under
+/// 6LoWPAN, Zigbee and Thread.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Ieee802154SocketPermissions {
     /// Issue `ioctl(2)` requests.

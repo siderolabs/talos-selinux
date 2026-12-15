@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `nfc_socket` object class.
+///
+/// Covers `AF_NFC` sockets: Near Field Communication.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NfcSocketPermissions {
     /// Issue `ioctl(2)` requests.

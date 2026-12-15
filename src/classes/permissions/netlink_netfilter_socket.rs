@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_netfilter_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_NETFILTER`: nfnetlink, used by nftables,
+/// conntrack, NFQUEUE, NFLOG, ipset and the nft-based iptables.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkNetfilterSocketPermissions {
     /// Issue `ioctl(2)` requests.

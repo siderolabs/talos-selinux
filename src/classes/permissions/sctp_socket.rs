@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `sctp_socket` object class.
+///
+/// Covers `AF_INET`/`AF_INET6` SCTP sockets (`SOCK_STREAM` or `SOCK_SEQPACKET` with
+/// `IPPROTO_SCTP`). Without `extended_socket_class` they are checked as `rawip_socket` instead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SctpSocketPermissions {
     /// Issue `ioctl(2)` requests.

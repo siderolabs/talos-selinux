@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `udp_socket` object class.
+///
+/// Covers `AF_INET`/`AF_INET6` datagram sockets using UDP (`SOCK_DGRAM` with the default protocol
+/// or `IPPROTO_UDP`). UDP-Lite is `rawip_socket`, and ping sockets are `icmp_socket`. Binding a
+/// port is checked by its label (`portcon`) via `name_bind`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum UdpSocketPermissions {
     /// Issue `ioctl(2)` requests.

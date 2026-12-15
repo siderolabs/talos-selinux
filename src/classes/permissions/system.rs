@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `system` object class.
+///
+/// Covers system-wide operations with no object of their own: System V IPC information queries,
+/// the kernel log (`syslog(2)`, `/proc/kmsg`), requesting module autoloads, and loading things
+/// into the kernel (modules, firmware, kexec images, policy, X.509 certificates). Most checks
+/// target the `kernel` initial SID; the loading checks target the label of the file being loaded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SystemPermissions {
     /// Read system-wide System V IPC information (`IPC_INFO`, `MSG_INFO`, `SEM_INFO`, `SHM_INFO`).

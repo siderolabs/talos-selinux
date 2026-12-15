@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `infiniband_endport` object class.
+///
+/// Covers InfiniBand end ports, labeled with `ibendportcon` by device name and port number.
+/// Checked when a process wants to manage the subnet through a port.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum InfinibandEndportPermissions {
     /// Send subnet management packets on an InfiniBand end port (access to the SMI queue pair).

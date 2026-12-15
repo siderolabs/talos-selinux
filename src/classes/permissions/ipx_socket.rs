@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `ipx_socket` object class.
+///
+/// Covers `AF_IPX` sockets: Novell IPX, since removed from Linux.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IpxSocketPermissions {
     /// Issue `ioctl(2)` requests.

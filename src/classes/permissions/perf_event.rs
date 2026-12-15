@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `perf_event` object class.
+///
+/// Covers perf events created with `perf_event_open(2)`: hardware and software counters,
+/// tracepoints, and the like. An event takes the label of the process that opened it, and later
+/// reads, writes and fd passing are checked against that label.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PerfEventPermissions {
     /// Open a perf event (`perf_event_open(2)`).

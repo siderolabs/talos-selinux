@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_kobject_uevent_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_KOBJECT_UEVENT`: kernel uevents (device
+/// add/remove/change), consumed by udev and anything that listens for hotplug events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkKobjectUeventSocketPermissions {
     /// Issue `ioctl(2)` requests.

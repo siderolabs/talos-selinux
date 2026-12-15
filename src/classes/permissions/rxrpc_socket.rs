@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `rxrpc_socket` object class.
+///
+/// Covers `AF_RXRPC` sockets: RxRPC, the transport under the AFS distributed filesystem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum RxrpcSocketPermissions {
     /// Issue `ioctl(2)` requests.

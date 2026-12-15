@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_iscsi_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_ISCSI`: the channel between open-iscsi's
+/// `iscsid` and the kernel's iSCSI transport.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkIscsiSocketPermissions {
     /// Issue `ioctl(2)` requests.

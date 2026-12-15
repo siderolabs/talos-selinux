@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `msgq` object class.
+///
+/// Covers System V message queues (`msgget(2)`, `msgsnd(2)`, `msgrcv(2)`, `msgctl(2)`); the
+/// messages inside are checked separately as `msg`. Not POSIX message queues (`mq_open(3)`), which
+/// are files on the mqueue filesystem and fall under `file`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum MsgqPermissions {
     /// Create the object (`semget`, `msgget`, `shmget` with `IPC_CREAT`).

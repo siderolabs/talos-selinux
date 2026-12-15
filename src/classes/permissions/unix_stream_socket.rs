@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `unix_stream_socket` object class.
+///
+/// Covers `AF_UNIX` stream and seqpacket sockets (`SOCK_STREAM`, `SOCK_SEQPACKET`), which carry
+/// most local IPC: container runtime and CRI sockets, D-Bus, and so on. Connecting to a pathname
+/// socket takes `write` on its `sock_file` plus `connectto` on the listening socket's domain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum UnixStreamSocketPermissions {
     /// Issue `ioctl(2)` requests.

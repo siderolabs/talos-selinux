@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `irda_socket` object class.
+///
+/// Covers `AF_IRDA` sockets: infrared (IrDA) links, since removed from Linux.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IrdaSocketPermissions {
     /// Issue `ioctl(2)` requests.

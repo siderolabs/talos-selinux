@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `sem` object class.
+///
+/// Covers System V semaphore sets (`semget(2)`, `semop(2)`, `semctl(2)`). Not POSIX semaphores:
+/// named ones (`sem_open(3)`) are files in `/dev/shm` and fall under `file`, and unnamed ones
+/// (`sem_init(3)`) are plain memory with no object to check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum SemPermissions {
     /// Create the object (`semget`, `msgget`, `shmget` with `IPC_CREAT`).

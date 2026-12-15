@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_selinux_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_SELINUX`: notifications of policy reloads
+/// and enforcing-mode changes, used by libselinux's userspace AVC to flush its cache.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkSelinuxSocketPermissions {
     /// Issue `ioctl(2)` requests.

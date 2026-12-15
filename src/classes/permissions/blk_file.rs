@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `blk_file` object class.
+///
+/// Covers block device nodes (`S_IFBLK`), e.g. `/dev/sda`, `/dev/nvme0n1`, `/dev/loop0`,
+/// `/dev/dm-*`. The label belongs to the device node's inode, not the device itself: two nodes
+/// for the same device can carry different labels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum BlkFilePermissions {
     /// Issue `ioctl(2)` requests.

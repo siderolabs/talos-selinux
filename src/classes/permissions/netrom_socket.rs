@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netrom_socket` object class.
+///
+/// Covers `AF_NETROM` sockets: NET/ROM amateur packet radio.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetromSocketPermissions {
     /// Issue `ioctl(2)` requests.

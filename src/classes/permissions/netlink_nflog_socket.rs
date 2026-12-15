@@ -9,6 +9,9 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_nflog_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_NFLOG`: the legacy iptables `ULOG` target.
+/// Modern NFLOG logging goes over nfnetlink (`netlink_netfilter_socket`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkNflogSocketPermissions {
     /// Issue `ioctl(2)` requests.

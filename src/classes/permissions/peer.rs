@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `peer` object class.
+///
+/// Covers the peer label of incoming network traffic, i.e. the context of the remote sender as
+/// carried by NetLabel (CIPSO/CALIPSO) or labeled IPsec. Checked when a socket receives traffic,
+/// with the peer label as the target. Only active when peer labeling is in use or
+/// `always_check_network` is enabled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum PeerPermissions {
     /// Receive packets from a labeled peer (NetLabel or labeled IPsec); the target is the

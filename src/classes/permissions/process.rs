@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `process` object class.
+///
+/// Covers processes (tasks). The target is the domain of the process being acted on, or `self`
+/// for things a process does to itself. That spans signals, `ptrace(2)`, domain transitions,
+/// scheduling and rlimits, writes to `/proc/self/attr/*` (`setexec`, `setfscreate`, ...), and
+/// executable-memory checks (`execmem`, `execstack`, `execheap`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum ProcessPermissions {
     /// Create a child process (`fork(2)`, `clone(2)`).

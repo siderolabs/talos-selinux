@@ -9,6 +9,11 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `netlink_route_socket` object class.
+///
+/// Covers `AF_NETLINK` sockets with protocol `NETLINK_ROUTE`: rtnetlink, the interface for reading
+/// and changing links, addresses, routes, neighbors, rules and qdiscs (`ip(8)`, network managers,
+/// CNI plugins). The kernel sorts each message type into a read or a write permission, so
+/// listing and modifying can be allowed separately.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum NetlinkRouteSocketPermissions {
     /// Issue `ioctl(2)` requests.

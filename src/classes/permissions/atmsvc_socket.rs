@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `atmsvc_socket` object class.
+///
+/// Covers `AF_ATMSVC` sockets: ATM switched virtual circuits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum AtmsvcSocketPermissions {
     /// Issue `ioctl(2)` requests.

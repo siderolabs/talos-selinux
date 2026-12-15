@@ -9,6 +9,10 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `kernel_service` object class.
+///
+/// Covers kernel services that act on a process's behalf under another context, e.g. CacheFiles
+/// (`cachefilesd`). The source is the requesting process and the target is the context the
+/// service will assume, either as its credentials or as the label of the files it creates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum KernelServicePermissions {
     /// Let a kernel service act with the target context as its credentials override.

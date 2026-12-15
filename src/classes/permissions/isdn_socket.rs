@@ -9,6 +9,8 @@ use strum::EnumIter;
 use crate::classes::{ObjectClass, PermissionSet};
 
 /// Permissions of the `isdn_socket` object class.
+///
+/// Covers `AF_ISDN` sockets: mISDN telephony.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum IsdnSocketPermissions {
     /// Issue `ioctl(2)` requests.
