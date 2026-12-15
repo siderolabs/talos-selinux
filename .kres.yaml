@@ -1,0 +1,6 @@
+---
+kind: auto.Rust
+spec:
+  binaries:
+    - name: talos-policy-language
+      disableImage: false
