@@ -28,17 +28,7 @@ mod nvidia_gpu;
 /// In a config manifest, each is named by its variant in kebab-case, such as
 /// `nvidia-gpu`.
 #[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-    EnumIter,
-    Serialize,
-    Deserialize,
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, EnumIter, Serialize, Deserialize,
 )]
 #[serde(rename_all = "kebab-case")]
 pub(crate) enum PodFeatureEntity {

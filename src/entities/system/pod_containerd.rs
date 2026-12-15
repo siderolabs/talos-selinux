@@ -60,16 +60,16 @@ impl Entity for PodCRIContainerd {
             // a nosuid mount.
             vec![ES::allow(
                 Domain::PodCRIContainerd,
-                CompositeDomain::Pod,
+                CompositeDomain::CriContainer,
                 [
                     Process2Permissions::NnpTransition,
                     Process2Permissions::NoSuidTransition,
                 ],
             )],
-            // Signal the pods it runs.
+            // Signal the containers it runs.
             ES::allow_composite(
                 Domain::PodCRIContainerd,
-                CompositeDomain::Pod,
+                CompositeDomain::CriContainer,
                 CompositePermission::Signal,
             ),
         ]

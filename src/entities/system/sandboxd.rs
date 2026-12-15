@@ -20,8 +20,8 @@ use crate::{
 /// sandboxd, PID 1 of the sandbox PID and mount namespace.
 ///
 /// It launches the CRI, the kubelet and the pods into it, so it gets
-/// machined's rights over the service domains, and none of machined's wider
-/// machine management.
+/// machined's rights over the domains it starts (`sandbox_p`), and none of
+/// machined's wider machine management.
 pub(super) struct Sandboxd;
 
 impl Entity for Sandboxd {
@@ -35,7 +35,7 @@ impl Entity for Sandboxd {
             // Start services in their own domains, and stop them.
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 [
                     ProcessPermissions::Transition,
                     ProcessPermissions::Signal,
@@ -45,21 +45,21 @@ impl Entity for Sandboxd {
             // The service binaries are on the NOSUID rootfs squashfs.
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 [Process2Permissions::NoSuidTransition],
             ),
             // Everything else on a service's process but ptrace
             // (`process_classes (full)`).
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 ProcessPermissions::iter()
                     .filter(|permission| *permission != ProcessPermissions::Ptrace),
             ),
             // A launched service inherits sandboxd's file descriptors across
             // execve.
             ES::allow(
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 Domain::Sandboxd,
                 [FdPermissions::Use],
             ),
@@ -67,7 +67,7 @@ impl Entity for Sandboxd {
             // (subset: file, dir, lnk_file).
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 [
                     FilePermissions::GetAttr,
                     FilePermissions::Open,
@@ -77,7 +77,7 @@ impl Entity for Sandboxd {
             ),
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 [
                     DirPermissions::GetAttr,
                     DirPermissions::Open,
@@ -87,19 +87,19 @@ impl Entity for Sandboxd {
             ),
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
             ),
             // Use the file descriptors services hand back.
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 [FdPermissions::Use],
             ),
             // Manage the services' keyrings.
             ES::allow(
                 Domain::Sandboxd,
-                CompositeDomain::Service,
+                CompositeDomain::Sandbox,
                 [
                     KeyPermissions::View,
                     KeyPermissions::Read,
