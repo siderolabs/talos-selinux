@@ -5,7 +5,7 @@
 //! libvirt/qemu virtual machines.
 
 use crate::{
-    classes::permissions::process::ProcessPermissions,
+    classes::permissions::{chr_file::ChrFilePermissions, process::ProcessPermissions},
     domains::domain::Domain as D,
     entities::{
         Entity,
@@ -36,6 +36,22 @@ impl Entity for Virt {
                 ]
                 .concat()
             })
+            .chain([
+                // QEMU creates the VM and its vCPUs with ioctls on /dev/kvm.
+                // Only svirt_t: svirt_tcg_t emulates the CPU in software and
+                // never opens it.
+                ES::allow(
+                    D::Svirt,
+                    D::KvmDevice,
+                    [
+                        ChrFilePermissions::GetAttr,
+                        ChrFilePermissions::Open,
+                        ChrFilePermissions::Read,
+                        ChrFilePermissions::Write,
+                        ChrFilePermissions::Ioctl,
+                    ],
+                ),
+            ])
             .collect()
     }
 }

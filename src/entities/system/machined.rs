@@ -11,8 +11,8 @@ use crate::{
     classes::{
         composites::CompositePermission,
         permissions::{
-            dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-            netlink_audit_socket::NetlinkAuditSocketPermissions,
+            chr_file::ChrFilePermissions, dir::DirPermissions, file::FilePermissions,
+            filesystem::FilesystemPermissions, netlink_audit_socket::NetlinkAuditSocketPermissions,
             netlink_fib_lookup_socket::NetlinkFibLookupSocketPermissions,
             netlink_generic_socket::NetlinkGenericSocketPermissions,
             netlink_netfilter_socket::NetlinkNetfilterSocketPermissions,
@@ -147,6 +147,20 @@ impl Entity for Machined {
                         FilePermissions::SetAttr,
                         FilePermissions::Unlink,
                         FilePermissions::Write,
+                    ],
+                ),
+                // virtqemud runs in machined's domain, and opens /dev/kvm to
+                // probe what KVM supports (KVM_CHECK_EXTENSION and friends)
+                // before it starts a guest.
+                ES::allow(
+                    D::Init,
+                    D::KvmDevice,
+                    [
+                        ChrFilePermissions::GetAttr,
+                        ChrFilePermissions::Open,
+                        ChrFilePermissions::Read,
+                        ChrFilePermissions::Write,
+                        ChrFilePermissions::Ioctl,
                     ],
                 ),
             ],
