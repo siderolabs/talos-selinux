@@ -28,7 +28,7 @@ pub(super) enum TalosSELinuxCommand {
 #[derive(clap::Args, Debug)]
 pub(super) struct GenerateArgs {
     /// Location to write the CIL policy to.
-    #[arg(short, long)]
+    #[arg(short, long, default_value_t = String::from("./policy.cil"))]
     pub(super) output: String,
 
     /// Also compile the policy with secilc, which must be on PATH. The binary
