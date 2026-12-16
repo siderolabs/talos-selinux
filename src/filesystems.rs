@@ -25,102 +25,190 @@ use self::FilesystemDefinition as Def;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
 pub(crate) enum Filesystem {
     // Pseudo-filesystems whose files take a label from their creator.
+    /// Pseudo-terminal devices, at /dev/pts.
     Devpts,
+    /// Memory-backed files, e.g. /run, /tmp and /dev/shm.
     Tmpfs,
+    /// Shared memory, under the shmem filesystem's old name.
     Shm,
+    /// POSIX message queues, at /dev/mqueue.
     Mqueue,
+    /// Memory-backed files, without tmpfs's size limit or swap.
     Ramfs,
+    /// Files backed by huge pages, e.g. /dev/hugepages.
     Hugetlbfs,
+    /// Device nodes the kernel creates, at /dev.
     Devtmpfs,
 
     // Pseudo-filesystems labelled by path.
+    /// The kernel's initial root, which the initramfs is unpacked into.
     Rootfs,
+    /// Devices, drivers and other kernel objects, at /sys.
     Sysfs,
+    /// Pinned BPF programs and maps, at /sys/fs/bpf.
     Bpf,
+    /// Kernel debugging interfaces, at /sys/kernel/debug.
     Debugfs,
+    /// cgroup v1 hierarchies.
     Cgroup,
+    /// The unified cgroup v2 hierarchy, at /sys/fs/cgroup.
     Cgroup2,
+    /// The SELinux interface, at /sys/fs/selinux.
     Selinuxfs,
+    /// Processes and kernel state, at /proc.
     Proc,
+    /// LSM interfaces such as IMA's, at /sys/kernel/security.
     Securityfs,
+    /// The ftrace tracing interface, at /sys/kernel/tracing.
     Tracefs,
+    /// UEFI variables, at /sys/firmware/efi/efivars.
     Efivarfs,
+    /// Kernel-internal: anonymous inodes, behind eventfd, timerfd, signalfd
+    /// and the like.
     AnonInodefs,
+    /// Extra executable formats, at /proc/sys/fs/binfmt_misc.
     BinfmtMisc,
+    /// Kernel-internal: block device inodes.
     Bdev,
+    /// Automounter trigger points.
     Autofs,
+    /// autofs, under an older name.
     Automount,
+    /// Filesystems served by a userspace process (FUSE).
     Fuse,
+    /// FUSE filesystems backed by a block device.
     Fuseblk,
+    /// FUSE connection control, at /sys/fs/fuse/connections.
     Fusectl,
+    /// Kernel objects created from userspace, e.g. USB gadgets, at
+    /// /sys/kernel/config.
     Configfs,
+    /// Kernel-internal: futex file descriptors, on older kernels.
     Futexfs,
+    /// InfiniBand event files, on older kernels.
     Infinibandeventfs,
+    /// Kernel-internal: inotify instances, on older kernels.
     Inotifyfs,
+    /// The NFS server's control interface, at /proc/fs/nfsd.
     Nfsd,
+    /// Kernel-internal: namespace handles, as in /proc/<pid>/ns.
     Nsfs,
+    /// Kernel logs kept across crashes, at /sys/fs/pstore.
     Pstore,
+    /// Sun RPC upcalls to userspace daemons such as rpc.gssd and rpc.idmapd.
     RpcPipefs,
+    /// USB gadget functions implemented in userspace.
     Functionfs,
+    /// USB gadget drivers in userspace, the older interface.
     Gadgetfs,
+    /// usbfs, under an older name.
     Usbdevfs,
+    /// USB devices exposed to userspace, at /proc/bus/usb on older kernels.
     Usbfs,
 
     // Foreign filesystems, which cannot store labels.
+    /// FAT, under its generic name.
     Fat,
+    /// Apple HFS.
     Hfs,
+    /// Apple HFS+.
     Hfsplus,
+    /// FAT with 8.3 file names only.
     Msdos,
+    /// Windows NTFS, through a kernel driver.
     Ntfs,
+    /// Windows NTFS, through the ntfs-3g FUSE driver.
     Ntfs3g,
+    /// FAT with long file names, e.g. the EFI system partition.
     Vfat,
+    /// CD-ROM images.
     Iso9660,
+    /// DVD and Blu-ray images (UDF).
     Udf,
+    /// System V Unix filesystems.
     Sysv,
+    /// Unix Version 7 filesystems.
     V7,
 
     // Network filesystems.
+    /// The Andrew File System.
     Afs,
+    /// SMB shares, through the CIFS client.
     Cifs,
+    /// The Coda distributed filesystem.
     Coda,
+    /// DazukoFS, a stacked filesystem for on-access scanning.
     Dazukofs,
+    /// The Lustre cluster filesystem.
     Lustre,
+    /// Novell NetWare shares.
     Ncpfs,
+    /// NFS v2 and v3 mounts.
     Nfs,
+    /// NFS v4 mounts.
     Nfs4,
+    /// The Panasas PanFS cluster filesystem.
     Panfs,
+    /// SMB shares, through the old smbfs client.
     Smbfs,
 
     // Filesystems shared with a hypervisor.
+    /// VirtualBox shared folders.
     Vboxsf,
+    /// Host directories shared over virtio-fs.
     Virtiofs,
+    /// VMware drag-and-drop staging.
     Vmblock,
+    /// VMware shared folders.
     Vmhgfs,
+    /// The Xen control interface, at /proc/xen.
     Xenfs,
 
     // Kernel-internal filesystems whose objects take their creator's label.
+    /// Kernel-internal: sockets.
     Sockfs,
+    /// Kernel-internal: pipes.
     Pipefs,
+    /// Kernel-internal: epoll instances, on older kernels.
     Eventpollfs,
 
     // Filesystems that store labels in extended attributes.
+    /// OpenZFS.
     Zfs,
+    /// XFS, which Talos formats its STATE and EPHEMERAL partitions with.
     Xfs,
+    /// UBIFS, on raw flash.
     Ubifs,
+    /// Compressed read-only images, e.g. the Talos root filesystem and
+    /// system extensions.
     Squashfs,
+    /// Directories stacked into one, e.g. container root filesystems.
     Overlay,
+    /// IBM JFS.
     Jfs,
+    /// JFFS2, on raw flash.
     Jffs2,
+    /// IBM Spectrum Scale (GPFS).
     Gpfs,
+    /// The GFS2 cluster filesystem.
     Gfs2,
+    /// GFS, GFS2's predecessor.
     Gfs,
+    /// F2FS, built for flash storage.
     F2fs,
+    /// ext4, under its development name.
     Ext4dev,
+    /// ext4.
     Ext4,
+    /// ext3.
     Ext3,
+    /// ext2.
     Ext2,
+    /// EROFS, compressed and read-only.
     Erofs,
+    /// EncFS encrypted directories.
     Encfs,
+    /// Btrfs.
     Btrfs,
 }
 

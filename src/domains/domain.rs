@@ -47,7 +47,7 @@ pub(crate) enum Domain {
     Sandboxd,
     /// Usermode helpers the kernel spawns (modprobe, poweroff), served by machined.
     UsermodeHelper,
-    /// A service machined started without a proper labsel; should not occur.
+    /// A service machined started without a proper label; should not occur.
     UnconfinedService,
 
     // Containers run by the system containerd.
@@ -81,128 +81,234 @@ pub(crate) enum Domain {
     TaloscontainerMachined,
 
     // Rootfs and state directories.
+    /// /system, Talos's own runtime tree.
     System,
+    /// /system/run, runtime files of Talos services.
     SystemRun,
+    /// /system/run/containerd, the system containerd's runtime files.
     SystemRunContainerd,
+    /// /run/containerd, the CRI containerd's runtime files.
     RunContainerd,
+    /// /etc, and the time zone data under /usr/share/zoneinfo.
     Etc,
+    /// /system/var, the system containerd's images and snapshots.
     SystemVar,
+    /// /var, on the EPHEMERAL partition.
     Ephemeral,
+    /// /system/state, the STATE partition holding the machine config.
     SystemState,
+    /// /run.
     Run,
+    /// /opt.
     Opt,
+    /// /usr, where nothing more specific applies.
     Usr,
 
     // Filesystems and pseudo-filesystems.
+    /// Pseudo-terminals, on devpts.
     Devpts,
+    /// tmpfs, shm and mqueue filesystems.
     Tmpfs,
+    /// ramfs filesystems.
     Ramfs,
+    /// hugetlbfs filesystems.
     Hugetlbfs,
+    /// The root of the filesystem, and the kernel's initial rootfs.
     Rootfs,
+    /// sysfs, where nothing more specific applies.
     Sysfs,
+    /// /sys/module, the loaded modules' parameters.
     SysModule,
+    /// The BPF filesystem.
     Bpf,
+    /// debugfs.
     Debugfs,
+    /// cgroup v1 and v2 hierarchies.
     Cgroup,
+    /// selinuxfs, the SELinux interface.
     Selinuxfs,
+    /// procfs, where nothing more specific applies.
     Procfs,
+    /// /proc/cmdline, the kernel command line.
     ProcCmdline,
+    /// Sysctls, under /proc/sys.
     ProcSysctl,
+    /// securityfs.
     Securityfs,
+    /// tracefs.
     Tracefs,
+    /// UEFI variables, on efivarfs.
     Efivarfs,
+    /// Anonymous inodes, behind eventfd, timerfd and the like.
     AnonInodefs,
+    /// binfmt_misc.
     BinfmtMisc,
+    /// Block device inodes, on the kernel-internal bdev filesystem.
     Bdev,
+    /// autofs mounts.
     Autofs,
+    /// FUSE filesystems.
     FuseFs,
+    /// Filesystems that cannot store labels, such as FAT, NTFS and HFS.
     ForeignFs,
+    /// CD-ROM and DVD images (iso9660, UDF).
     IsoFs,
+    /// System V and Version 7 Unix filesystems.
     SysvFs,
+    /// Network filesystems, such as NFS and SMB.
     NetworkFs,
+    /// Filesystems shared with a hypervisor.
     VmblockFs,
+    /// configfs.
     Configfs,
+    /// futexfs, on older kernels.
     Futexfs,
+    /// InfiniBand event files, on older kernels.
     Infinibandeventfs,
+    /// inotifyfs, on older kernels.
     Inotifyfs,
+    /// The NFS server's control filesystem.
     Nfsd,
+    /// Namespace handles, on nsfs.
     Nsfs,
+    /// pstore, kernel logs kept across crashes.
     Pstore,
+    /// rpc_pipefs, Sun RPC upcalls.
     RpcPipefs,
+    /// usbfs, functionfs and gadgetfs.
     Usbfs,
+    /// Device nodes on devtmpfs without a type of their own.
     Device,
 
     // Initial SID objects.
+    /// The null device that replaces descriptors a process may not inherit.
     NullDevice,
+    /// Objects without a valid label.
     Unlabeled,
+    /// Filesystems that store labels in extended attributes, and the
+    /// kernel-internal socket and pipe filesystems.
     Fs,
+    /// Network nodes (addresses).
     Node,
+    /// Peers labelled through NetLabel.
     NetlabelPeer,
+    /// Network interfaces.
     Netif,
+    /// Network ports.
     Port,
+    /// The SELinux security server, for policy queries and changes.
     Security,
 
     // machined.
+    /// machined's executable, /usr/bin/init.
     InitExec,
+    /// machined's API socket.
     MachineSocket,
+    /// The D-Bus socket of machined's logind emulation, service side.
     DbusServiceSocket,
+    /// The D-Bus socket of machined's logind emulation, client side.
     DbusClientSocket,
+    /// Shared libraries.
     Lib,
+    /// Host binaries, under /usr/bin and /usr/sbin.
     BinExec,
 
     // udevd.
+    /// udevd, udevadm and the udev helpers.
     UdevExec,
+    /// The udev rules.
     UdevRules,
+    /// The compiled udev hardware database.
     UdevHwdb,
+    /// Kernel modules, under /usr/lib/modules.
     Module,
+    /// udevd's control socket.
     UdevSocket,
+    /// Real-time clock devices.
     RtcDevice,
+    /// Raw flash (MTD) devices.
     MtdDevice,
+    /// Watchdog devices.
     WdtDevice,
+    /// TPM devices.
     TpmDevice,
+    /// modprobe, /usr/bin/modprobe.
     ModprobeExec,
+    /// udevd's runtime files, under /run/udev.
     UdevRun,
+    /// mdadm's runtime files, under /run/mdadm.
     MdadmRun,
 
     // System containerd.
+    /// containerd, its runc shim and runc.
     ContainerdExec,
+    /// The system containerd's API socket.
     SysContainerdSocket,
+    /// The system containerd's runtime files.
     SysContainerdRun,
 
     // System containers.
+    /// apid's API socket.
     ApidSocket,
+    /// The socket machined serves its resource API to apid on.
     ApidRuntimeSocket,
+    /// The socket machined serves its resource API to trustd on.
     TrustdRuntimeSocket,
 
     // CRI containerd, etcd and Kubernetes.
+    /// The CRI containerd's API socket.
     PodContainerdSocket,
+    /// The CRI containerd's runtime files.
     PodContainerdRun,
+    /// etcd's certificates and keys.
     EtcdPki,
+    /// etcd's data directory, /var/lib/etcd.
     EtcdData,
+    /// CNI configuration, under /etc/cni.
     CniConf,
+    /// CNI plugin binaries, under /opt/cni.
     CniPlugin,
+    /// containerd plugins, under /opt/containerd.
     ContainerdPlugin,
+    /// The CRI containerd's persistent state, /var/lib/containerd.
     ContainerdState,
+    /// kube-apiserver's configuration, e.g. its audit and encryption policies.
     KubeApiserverConfig,
+    /// kube-scheduler's configuration.
     KubeSchedulerConfig,
+    /// kube-apiserver's certificates and keys.
     KubeApiserverSecret,
+    /// kube-controller-manager's certificates and keys.
     KubeControllerManagerSecret,
+    /// kube-scheduler's certificates and keys.
     KubeSchedulerSecret,
+    /// /var/log, where nothing more specific applies.
     VarLog,
+    /// The kube-apiserver audit log.
     AuditLog,
+    /// /var/log/containers, the kubelet's per-container log links.
     ContainersLog,
+    /// /var/log/pods, the pods' container logs.
     PodsLog,
+    /// /var/lock.
     VarLock,
+    /// Seccomp profiles for pods.
     SeccompProfile,
+    /// Logs of the Kubernetes control plane components.
     KubeLog,
+    /// CNI plugins' state, /var/lib/cni.
     CniState,
 
     // kubelet.
+    /// /etc/kubernetes: the kubelet's configuration, PKI and static pods.
     K8sConf,
+    /// The kubelet's image credential provider binaries.
     K8sCredentialproviders,
+    /// The kubelet's state, /var/lib/kubelet.
     KubeletState,
 
     // Pods.
+    /// Files of pods' containers: their root filesystems and volumes.
     PodFile,
 
     // Devices pod features grant pods access to.
@@ -212,8 +318,11 @@ pub(crate) enum Domain {
     NeuronDevice,
 
     // Virtual machines.
+    /// Disk images a virtual machine is using.
     SvirtImage,
+    /// Virtual machine images not in use, e.g. read-only installation media.
     VirtContent,
+    /// TAP network devices, /dev/tap*.
     TapDevice,
 
     // Services shipped by system extensions.
