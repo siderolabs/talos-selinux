@@ -73,6 +73,11 @@ pub(crate) enum CompositeDomain {
     OverlayMounter,
     /// Domains exempt from MCS category checks.
     McsExempt,
+
+    // Objects.
+    /// Device nodes with a type of their own, which udev relabels them to
+    /// from the generic device_t.
+    DeviceFile,
 }
 
 impl Display for CompositeDomain {
@@ -93,6 +98,7 @@ impl Display for CompositeDomain {
             CD::Containerd => write!(f, "containerd_p"),
             CD::OverlayMounter => write!(f, "overlay_mounter_p"),
             CD::McsExempt => write!(f, "mcs_exempt_p"),
+            CD::DeviceFile => write!(f, "device_f"),
         }
     }
 }
@@ -228,6 +234,22 @@ impl PolicyObject for CompositeDomain {
             CD::McsExempt => Def::new(
                 self,
                 [D::Init, D::PodCRIContainerd, D::Kubelet, D::PodPrivileged],
+            ),
+            // Not device_t, which nodes are relabelled away from, nor
+            // null_device_t, the initial SID that is no devtmpfs node.
+            CD::DeviceFile => Def::new(
+                self,
+                [
+                    D::RtcDevice,
+                    D::MtdDevice,
+                    D::WdtDevice,
+                    D::TpmDevice,
+                    D::NvidiaDevice,
+                    D::NeuronDevice,
+                    D::KvmDevice,
+                    D::TapDevice,
+                    D::NullDevice,
+                ],
             ),
         }
     }

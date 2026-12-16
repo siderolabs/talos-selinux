@@ -336,6 +336,55 @@ impl EntityStatement {
         statements
     }
 
+    /// The rules that let `relabeler` change the type of filesystem objects
+    /// (`file`, `dir`, `lnk_file`, `chr_file`, `blk_file`, `sock_file` and
+    /// `fifo_file`) from `from` to `to`.
+    ///
+    /// The kernel checks a relabel twice, with `relabeler` as the source both
+    /// times: `relabelfrom` against the object's current type, and
+    /// `relabelto` against its new one. The two have different targets, so
+    /// this is two allow rules for each class.
+    ///
+    /// The kernel also checks `filesystem associate` with the new type as the
+    /// source and the filesystem's type as the target. This does not grant
+    /// that: it belongs to the type, not to `relabeler`.
+    ///
+    /// Whatever `relabeler` needs to reach the objects (`getattr` on them,
+    /// `search` on the directories above them) is still granted separately.
+    ///
+    /// # Panics
+    ///
+    /// When `from` and `to` are the same: that changes nothing.
+    pub(crate) fn relabel(
+        relabeler: Domain,
+        from: impl Into<Target>,
+        to: impl Into<Target>,
+    ) -> Vec<EntityStatement> {
+        let from = from.into();
+        let to = to.into();
+        assert!(from != to, "{relabeler} relabels {from} to itself");
+
+        relabel_permissions()
+            .into_iter()
+            .flat_map(|(class, relabel_from, relabel_to)| {
+                [
+                    EntityStatement::Allow {
+                        source: relabeler.into(),
+                        target: from,
+                        class,
+                        permissions: BTreeSet::from([relabel_from]),
+                    },
+                    EntityStatement::Allow {
+                        source: relabeler.into(),
+                        target: to,
+                        class,
+                        permissions: BTreeSet::from([relabel_to]),
+                    },
+                ]
+            })
+            .collect()
+    }
+
     /// `statements`, in force only while `boolean` is on.
     ///
     /// # Panics
@@ -415,4 +464,46 @@ fn create_permission(class: ObjectClass) -> Option<Permission> {
         ObjectClass::FifoFile => FifoFilePermissions::Create.into(),
         _ => return None,
     })
+}
+
+/// Each filesystem object class, with its `relabelfrom` and `relabelto`
+/// permissions.
+fn relabel_permissions() -> [(ObjectClass, Permission, Permission); 7] {
+    [
+        (
+            ObjectClass::File,
+            FilePermissions::RelabelFrom.into(),
+            FilePermissions::RelabelTo.into(),
+        ),
+        (
+            ObjectClass::Dir,
+            DirPermissions::RelabelFrom.into(),
+            DirPermissions::RelabelTo.into(),
+        ),
+        (
+            ObjectClass::LnkFile,
+            LnkFilePermissions::RelabelFrom.into(),
+            LnkFilePermissions::RelabelTo.into(),
+        ),
+        (
+            ObjectClass::ChrFile,
+            ChrFilePermissions::RelabelFrom.into(),
+            ChrFilePermissions::RelabelTo.into(),
+        ),
+        (
+            ObjectClass::BlkFile,
+            BlkFilePermissions::RelabelFrom.into(),
+            BlkFilePermissions::RelabelTo.into(),
+        ),
+        (
+            ObjectClass::SockFile,
+            SockFilePermissions::RelabelFrom.into(),
+            SockFilePermissions::RelabelTo.into(),
+        ),
+        (
+            ObjectClass::FifoFile,
+            FifoFilePermissions::RelabelFrom.into(),
+            FifoFilePermissions::RelabelTo.into(),
+        ),
+    ]
 }

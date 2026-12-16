@@ -11,11 +11,10 @@ use crate::{
     classes::{
         ObjectClass,
         permissions::{
-            blk_file::BlkFilePermissions, cap_userns::CapUsernsPermissions,
-            capability::CapabilityPermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
-            fd::FdPermissions, file::FilePermissions, key::KeyPermissions,
-            lnk_file::LnkFilePermissions, sem::SemPermissions, sock_file::SockFilePermissions,
-            system::SystemPermissions,
+            cap_userns::CapUsernsPermissions, capability::CapabilityPermissions,
+            chr_file::ChrFilePermissions, dir::DirPermissions, fd::FdPermissions,
+            file::FilePermissions, key::KeyPermissions, lnk_file::LnkFilePermissions,
+            sem::SemPermissions, sock_file::SockFilePermissions, system::SystemPermissions,
         },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
@@ -57,6 +56,9 @@ impl Entity for Udev {
                 ],
                 CreateAs::Auto(D::UdevRun),
             ),
+            // Relabel device nodes from the generic device_t to their
+            // specific types.
+            ES::relabel(D::Udev, D::Device, CD::DeviceFile),
             vec![
                 // Use the file descriptors the kernel hands modprobe.
                 ES::allow(D::Udev, Target::Domain(D::Kernel), [FdPermissions::Use]),
@@ -158,22 +160,15 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                // Relabel device nodes away from the generic device_t
-                // (subset: chr_file, blk_file).
+                // Apply the owner, group and mode udev rules give /dev/kvm
+                // (typically root:kvm 0660 or 0666).
                 ES::allow(
                     D::Udev,
-                    Target::Domain(D::Device),
-                    [ChrFilePermissions::RelabelFrom],
+                    D::KvmDevice,
+                    [ChrFilePermissions::GetAttr, ChrFilePermissions::SetAttr],
                 ),
-                ES::allow(
-                    D::Udev,
-                    Target::Domain(D::Device),
-                    [BlkFilePermissions::RelabelFrom],
-                ),
-                // TODO: `(allow udev_t device_f (fs_classes (rw relabelto)))`,
-                // which lets udev relabel device nodes to their specific
-                // types, needs the device_f file attribute.
-                //
+            ],
+            vec![
                 // Manage the runtime files (subset: file, dir, lnk_file).
                 ES::allow(
                     D::Udev,
