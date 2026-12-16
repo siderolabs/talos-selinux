@@ -336,8 +336,9 @@ pub(crate) struct FilesystemDefinition {
     /// The labelling behaviour, and the type of the filesystem itself.
     fs_use: Option<(FsUse, D)>,
     /// The type of the files under each path, relative to the filesystem's
-    /// root. The longest matching path wins.
-    paths: BTreeMap<&'static str, D>,
+    /// root. The longest matching path wins. This will create corresponding
+    ///`genfscon` statements for the given filesystem in compiled CIL.
+    genfscon_paths: BTreeMap<&'static str, D>,
 }
 
 impl FilesystemDefinition {
@@ -347,7 +348,7 @@ impl FilesystemDefinition {
         FilesystemDefinition {
             filesystem,
             fs_use: Some((behaviour, domain)),
-            paths: BTreeMap::new(),
+            genfscon_paths: BTreeMap::new(),
         }
     }
 
@@ -356,13 +357,13 @@ impl FilesystemDefinition {
         FilesystemDefinition {
             filesystem,
             fs_use: None,
-            paths: BTreeMap::from([("/", domain)]),
+            genfscon_paths: BTreeMap::from([("/", domain)]),
         }
     }
 
     /// Also labels the files under `path` with the type of `domain`.
     fn path(mut self, path: &'static str, domain: D) -> Self {
-        self.paths.insert(path, domain);
+        self.genfscon_paths.insert(path, domain);
         self
     }
 }
@@ -385,7 +386,7 @@ impl CompileCILRules for FilesystemDefinition {
                 }),
         );
         rules.extend(
-            self.paths
+            self.genfscon_paths
                 .iter()
                 .map(|(&path, &domain)| CILStatement::GenFsCon {
                     filesystem: self.filesystem,

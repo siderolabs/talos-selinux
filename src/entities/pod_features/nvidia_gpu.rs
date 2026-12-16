@@ -4,8 +4,12 @@
 
 //! Access to NVIDIA GPUs, for pods handed them by the NVIDIA device plugin or
 //! container toolkit.
+//!
+//! Everything here is in force only while the
+//! [`PodNvidiaGpu`](Boolean::PodNvidiaGpu) boolean is on.
 
 use crate::{
+    booleans::Boolean,
     classes::permissions::chr_file::ChrFilePermissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{Entity, statement::EntityStatement as ES},
@@ -16,18 +20,21 @@ pub(super) struct NvidiaGpu;
 
 impl Entity for NvidiaGpu {
     fn statements(&self) -> Vec<ES> {
-        // CUDA maps GPU memory and the control nodes into the process.
-        vec![ES::allow(
-            CD::Pod,
-            D::NvidiaDevice,
-            [
-                ChrFilePermissions::GetAttr,
-                ChrFilePermissions::Open,
-                ChrFilePermissions::Read,
-                ChrFilePermissions::Write,
-                ChrFilePermissions::Ioctl,
-                ChrFilePermissions::Map,
-            ],
+        vec![ES::boolean_if(
+            Boolean::PodNvidiaGpu,
+            // CUDA maps GPU memory and the control nodes into the process.
+            [ES::allow(
+                CD::Pod,
+                D::NvidiaDevice,
+                [
+                    ChrFilePermissions::GetAttr,
+                    ChrFilePermissions::Open,
+                    ChrFilePermissions::Read,
+                    ChrFilePermissions::Write,
+                    ChrFilePermissions::Ioctl,
+                    ChrFilePermissions::Map,
+                ],
+            )],
         )]
     }
 }

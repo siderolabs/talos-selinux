@@ -18,11 +18,38 @@ use self::BooleanDefinition as Def;
 
 /// A boolean in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
-pub(crate) enum Boolean {}
+pub(crate) enum Boolean {
+    /// Pods may do what CNI plugins need to set up the node's networking.
+    /// Conditions the [`Cni`](crate::entities::pod_features::PodFeatureEntity::Cni)
+    /// pod feature.
+    PodCni,
+    /// Pods may use the NVIDIA GPU device nodes. Conditions the
+    /// [`NvidiaGpu`](crate::entities::pod_features::PodFeatureEntity::NvidiaGpu)
+    /// pod feature.
+    PodNvidiaGpu,
+    /// Pods may use the AWS Neuron device nodes. Conditions the
+    /// [`Neuron`](crate::entities::pod_features::PodFeatureEntity::Neuron)
+    /// pod feature.
+    PodNeuron,
+    /// Pods may use KVM to run virtual machines. Conditions the
+    /// [`Kvm`](crate::entities::pod_features::PodFeatureEntity::Kvm) pod
+    /// feature.
+    PodKvm,
+    /// Pods may use the node's TPM. Conditions the
+    /// [`Tpm`](crate::entities::pod_features::PodFeatureEntity::Tpm) pod
+    /// feature.
+    PodTpm,
+}
 
 impl Display for Boolean {
-    fn fmt(&self, _f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match *self {}
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Boolean::PodCni => write!(f, "pod_cni"),
+            Boolean::PodNvidiaGpu => write!(f, "pod_nvidia_gpu"),
+            Boolean::PodNeuron => write!(f, "pod_neuron"),
+            Boolean::PodKvm => write!(f, "pod_kvm"),
+            Boolean::PodTpm => write!(f, "pod_tpm"),
+        }
     }
 }
 
@@ -48,6 +75,20 @@ impl PolicyObject for Boolean {
 
     /// The state this boolean starts in.
     fn definition(self) -> Def {
-        match self {}
+        let default = match self {
+            // On: the CNI has to come up at boot, before anyone could flip it.
+            Boolean::PodCni => true,
+            // On: these pod features granted their access unconditionally
+            // before they were behind a boolean.
+            Boolean::PodNvidiaGpu | Boolean::PodNeuron => true,
+            // Off: new access, and the TPM in particular holds the node's
+            // identity. Pods get it only once it is switched on.
+            Boolean::PodKvm | Boolean::PodTpm => false,
+        };
+
+        Def {
+            boolean: self,
+            default,
+        }
     }
 }

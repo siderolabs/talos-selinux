@@ -316,6 +316,8 @@ pub(crate) enum Domain {
     NvidiaDevice,
     /// The AWS Neuron device nodes: `/dev/neuron*`.
     NeuronDevice,
+    /// The KVM device node, `/dev/kvm`.
+    KvmDevice,
 
     // Virtual machines.
     /// Disk images a virtual machine is using.
@@ -465,6 +467,7 @@ impl Display for Domain {
             D::PodFile => write!(f, "pod_file_t"),
             D::NvidiaDevice => write!(f, "nvidia_device_t"),
             D::NeuronDevice => write!(f, "neuron_device_t"),
+            D::KvmDevice => write!(f, "kvm_device_t"),
             D::SvirtImage => write!(f, "svirt_image_t"),
             D::VirtContent => write!(f, "virt_content_t"),
             D::TapDevice => write!(f, "tap_device_t"),
@@ -870,6 +873,11 @@ impl PolicyObject for Domain {
                 domain: self,
                 process: None,
                 files: BTreeSet::from([FileContext::new("/dev/neuron[0-9]+", FileKind::Char)]),
+            },
+            D::KvmDevice => Def {
+                domain: self,
+                process: None,
+                files: BTreeSet::from([FileContext::new("/dev/kvm", FileKind::Char)]),
             },
             D::SvirtImage | D::VirtContent => Def {
                 domain: self,

@@ -4,8 +4,12 @@
 
 //! Access to AWS Neuron devices (Inferentia and Trainium), for pods handed them
 //! by the Neuron device plugin.
+//!
+//! Everything here is in force only while the [`PodNeuron`](Boolean::PodNeuron)
+//! boolean is on.
 
 use crate::{
+    booleans::Boolean,
     classes::permissions::chr_file::ChrFilePermissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{Entity, statement::EntityStatement as ES},
@@ -16,18 +20,21 @@ pub(super) struct Neuron;
 
 impl Entity for Neuron {
     fn statements(&self) -> Vec<ES> {
-        // The Neuron runtime maps device memory into the process.
-        vec![ES::allow(
-            CD::Pod,
-            D::NeuronDevice,
-            [
-                ChrFilePermissions::GetAttr,
-                ChrFilePermissions::Open,
-                ChrFilePermissions::Read,
-                ChrFilePermissions::Write,
-                ChrFilePermissions::Ioctl,
-                ChrFilePermissions::Map,
-            ],
+        vec![ES::boolean_if(
+            Boolean::PodNeuron,
+            // The Neuron runtime maps device memory into the process.
+            [ES::allow(
+                CD::Pod,
+                D::NeuronDevice,
+                [
+                    ChrFilePermissions::GetAttr,
+                    ChrFilePermissions::Open,
+                    ChrFilePermissions::Read,
+                    ChrFilePermissions::Write,
+                    ChrFilePermissions::Ioctl,
+                    ChrFilePermissions::Map,
+                ],
+            )],
         )]
     }
 }

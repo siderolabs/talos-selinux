@@ -342,7 +342,6 @@ impl EntityStatement {
     ///
     /// When `statements` is empty, or holds another boolean conditional: CIL
     /// does not let them nest.
-    #[allow(unused)]
     pub(crate) fn boolean_if(
         boolean: Boolean,
         statements: impl IntoIterator<Item = EntityStatement>,

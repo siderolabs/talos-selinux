@@ -18,8 +18,11 @@ use crate::{
 
 use self::PodFeatureEntityDefinition as Def;
 
+mod cni;
+mod kvm;
 mod neuron;
 mod nvidia_gpu;
+mod tpm;
 
 /// A feature that grants Kubernetes pods access to something on the system.
 ///
@@ -36,6 +39,13 @@ pub(crate) enum PodFeatureEntity {
     NvidiaGpu,
     /// Access to the AWS Neuron device nodes.
     Neuron,
+    /// What CNI plugins need to set up the node's networking, while the
+    /// `pod_cni` boolean is on.
+    Cni,
+    /// Access to the KVM device node.
+    Kvm,
+    /// Access to the TPM device nodes.
+    Tpm,
 }
 
 /// The statements a pod feature contributes to the policy.
@@ -63,6 +73,9 @@ impl PolicyObject for PodFeatureEntity {
         let statements = match self {
             PodFeatureEntity::NvidiaGpu => nvidia_gpu::NvidiaGpu.statements(),
             PodFeatureEntity::Neuron => neuron::Neuron.statements(),
+            PodFeatureEntity::Cni => cni::Cni.statements(),
+            PodFeatureEntity::Kvm => kvm::Kvm.statements(),
+            PodFeatureEntity::Tpm => tpm::Tpm.statements(),
         };
 
         Def {
