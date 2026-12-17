@@ -4,24 +4,20 @@
 
 //! The services that ship with Talos.
 //!
-//! Each one's statements are in a module of their own. Where Talos grants a
+//! Each one's policy is in a module of their own. Where Talos grants a
 //! classmap (`fs_classes`), these grant a subset of its permissions, on the
 //! classes noted, until classmaps are modelled.
 //!
-//! Every service lays its statements out in the same order:
-//!
-//! 1. **Execution**: what it runs, with [`exec`](ES::exec).
-//!    First the binaries it runs in its own domain, then the domains it
-//!    starts, each followed by what it needs on that process (`process`
-//!    control, `nosuid_transition`). A transition is declared by the service
-//!    that starts the process, mostly machined, not by the service entered.
-//! 2. **Everything else** it does.
+//! A transition is declared by the service that starts the process, mostly
+//! machined, not by the service entered: its [`exec`](EntityPolicy::exec)
+//! rule, and what it needs on that process (`process` control,
+//! `nosuid_transition`) in [`processes`](EntityPolicy::processes).
 
 use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{Entity, policy::EntityPolicy, statement::EntityStatement as ES},
     object::PolicyObject,
 };
 
@@ -102,23 +98,24 @@ impl PolicyObject for SystemEntity {
 
     /// The statements this service contributes.
     fn definition(self) -> Def {
-        let statements = match self {
-            SystemEntity::Kernel => kernel::Kernel.statements(),
-            SystemEntity::Machined => machined::Machined.statements(),
-            SystemEntity::Udev => udev::Udev.statements(),
-            SystemEntity::SystemContainerd => system_containerd::SystemContainerd.statements(),
-            SystemEntity::PodCRIContainerd => pod_containerd::PodCRIContainerd.statements(),
-            SystemEntity::SystemContainers => system_containers::SystemContainers.statements(),
-            SystemEntity::Cri => cri::Cri.statements(),
-            SystemEntity::Kubelet => kubelet::Kubelet.statements(),
-            SystemEntity::Pods => pods::Pods.statements(),
-            SystemEntity::TalosContainers => talos_containers::TalosContainers.statements(),
-            SystemEntity::Dashboard => dashboard::Dashboard.statements(),
-            SystemEntity::Sandboxd => sandboxd::Sandboxd.statements(),
-            SystemEntity::UsermodeHelper => usermode_helper::UsermodeHelper.statements(),
-            SystemEntity::Virt => virt::Virt.statements(),
-            SystemEntity::Selinux => selinux::Selinux.statements(),
+        let policy: EntityPolicy = match self {
+            SystemEntity::Kernel => kernel::Kernel.policy(),
+            SystemEntity::Machined => machined::Machined.policy(),
+            SystemEntity::Udev => udev::Udev.policy(),
+            SystemEntity::SystemContainerd => system_containerd::SystemContainerd.policy(),
+            SystemEntity::PodCRIContainerd => pod_containerd::PodCRIContainerd.policy(),
+            SystemEntity::SystemContainers => system_containers::SystemContainers.policy(),
+            SystemEntity::Cri => cri::Cri.policy(),
+            SystemEntity::Kubelet => kubelet::Kubelet.policy(),
+            SystemEntity::Pods => pods::Pods.policy(),
+            SystemEntity::TalosContainers => talos_containers::TalosContainers.policy(),
+            SystemEntity::Dashboard => dashboard::Dashboard.policy(),
+            SystemEntity::Sandboxd => sandboxd::Sandboxd.policy(),
+            SystemEntity::UsermodeHelper => usermode_helper::UsermodeHelper.policy(),
+            SystemEntity::Virt => virt::Virt.policy(),
+            SystemEntity::Selinux => selinux::Selinux.policy(),
         };
+        let statements = policy.statements();
 
         // A service that starts several domains is granted the same rules
         // more than once, e.g. `process setexec` for each `Requested` exec.

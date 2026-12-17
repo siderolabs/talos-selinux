@@ -28,8 +28,9 @@ pub(crate) enum Ipc {
     ///
     /// The kernel checks `sock_file write` on the socket file, then
     /// `unix_stream_socket connectto` on the listening process's domain. The
-    /// `sock_file` rule is a files permission, but it is filed here, with the
-    /// connection it serves.
+    /// client also gets `sock_file getattr`, to stat the socket before it
+    /// connects. The `sock_file` rule is a files permission, but it is filed
+    /// here, with the connection it serves.
     ConnectStream {
         client: Source,
         server: Target,
@@ -75,7 +76,11 @@ impl Rule for Ipc {
                 server,
                 socket_file,
             } => vec![
-                EntityStatement::allow(*client, *socket_file, [SockFilePermissions::Write]),
+                EntityStatement::allow(
+                    *client,
+                    *socket_file,
+                    [SockFilePermissions::GetAttr, SockFilePermissions::Write],
+                ),
                 EntityStatement::allow(*client, *server, [UnixStreamSocketPermissions::ConnectTo]),
             ],
         }

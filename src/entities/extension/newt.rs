@@ -4,13 +4,13 @@
 
 //! newt, from the `newt` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// newt, from the `newt` extension.
 pub(super) struct Newt;
 
 impl Entity for Newt {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

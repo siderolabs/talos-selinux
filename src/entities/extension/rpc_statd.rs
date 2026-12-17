@@ -4,13 +4,13 @@
 
 //! rpc.statd, from the `nfs-utils` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// rpc.statd, from the `nfs-utils` extension.
 pub(super) struct RpcStatd;
 
 impl Entity for RpcStatd {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

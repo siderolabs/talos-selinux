@@ -32,6 +32,7 @@ pub(crate) struct Create {
 impl Create {
     /// `creator` creates objects of `classes` in `parent`, and they inherit
     /// `parent`'s type.
+    #[allow(unused)]
     pub(crate) fn inherit(
         creator: Domain,
         parent: Domain,
@@ -63,6 +64,7 @@ impl Create {
 
     /// `creator` creates objects of `classes` in `parent` as `created`, which
     /// it asks for with `setfscreatecon`.
+    #[allow(unused)]
     pub(crate) fn requested(
         creator: Domain,
         parent: Domain,

@@ -5,45 +5,39 @@
 //! `ContainerConfig` containers.
 
 use crate::{
-    classes::permissions::{
-        dir::DirPermissions, sock_file::SockFilePermissions,
-        unix_stream_socket::UnixStreamSocketPermissions,
-    },
+    classes::permissions::dir::DirPermissions,
     domains::domain::Domain as D,
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{
+        Entity,
+        policy::{EntityPolicy, files::FileAccess, ipc::Ipc},
+    },
 };
 
 /// `ContainerConfig` containers.
 pub(super) struct TalosContainers;
 
 impl Entity for TalosContainers {
-    fn statements(&self) -> Vec<ES> {
-        vec![
-            // Containers that asked for machined access reach the
-            // socket under /system/run (subset: dir).
-            ES::allow(
-                D::TaloscontainerMachined,
-                D::SystemRun,
-                [
-                    DirPermissions::GetAttr,
-                    DirPermissions::Open,
-                    DirPermissions::Read,
-                    DirPermissions::Search,
-                ],
-            ),
-            // Talk to machined: write the socket file (subset:
-            // sock_file)...
-            ES::allow(
-                D::TaloscontainerMachined,
-                D::MachineSocket,
-                [SockFilePermissions::GetAttr, SockFilePermissions::Write],
-            ),
-            // ...and connect to the domain listening on it.
-            ES::allow(
-                D::TaloscontainerMachined,
-                D::Init,
-                [UnixStreamSocketPermissions::ConnectTo],
-            ),
-        ]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            files: vec![
+                // Containers that asked for machined access reach the socket
+                // under /system/run (subset: dir).
+                FileAccess::allow(
+                    D::TaloscontainerMachined,
+                    D::SystemRun,
+                    [
+                        DirPermissions::GetAttr,
+                        DirPermissions::Open,
+                        DirPermissions::Read,
+                        DirPermissions::Search,
+                    ],
+                ),
+            ],
+            ipc: vec![
+                // Talk to machined over its API socket.
+                Ipc::connect_stream(D::TaloscontainerMachined, D::Init, D::MachineSocket),
+            ],
+            ..Default::default()
+        }
     }
 }

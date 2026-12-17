@@ -4,13 +4,13 @@
 
 //! nebula, from the `nebula` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// nebula, from the `nebula` extension.
 pub(super) struct Nebula;
 
 impl Entity for Nebula {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

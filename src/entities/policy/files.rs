@@ -43,6 +43,7 @@ impl FileAccess {
 
     /// `source` walks and lists directories of `target`, reads and maps its
     /// files, and follows its links.
+    #[allow(unused)]
     pub(crate) fn read(source: impl Into<Source>, target: impl Into<Target>) -> FileAccess {
         let permissions: Vec<Permission> = vec![
             DirPermissions::GetAttr.into(),

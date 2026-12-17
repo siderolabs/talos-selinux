@@ -12,29 +12,41 @@ use crate::{
     booleans::Boolean,
     classes::permissions::chr_file::ChrFilePermissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{
+        Entity,
+        policy::{EntityPolicy, conditional::Conditional, devices::DeviceAccess},
+    },
 };
 
 /// Access to the NVIDIA GPU device nodes.
 pub(super) struct NvidiaGpu;
 
 impl Entity for NvidiaGpu {
-    fn statements(&self) -> Vec<ES> {
-        vec![ES::boolean_if(
-            Boolean::PodNvidiaGpu,
-            // CUDA maps GPU memory and the control nodes into the process.
-            [ES::allow(
-                CD::Pod,
-                D::NvidiaDevice,
-                [
-                    ChrFilePermissions::GetAttr,
-                    ChrFilePermissions::Open,
-                    ChrFilePermissions::Read,
-                    ChrFilePermissions::Write,
-                    ChrFilePermissions::Ioctl,
-                    ChrFilePermissions::Map,
-                ],
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            conditional: vec![Conditional::when(
+                Boolean::PodNvidiaGpu,
+                EntityPolicy {
+                    devices: vec![
+                        // CUDA maps GPU memory and the control nodes into the
+                        // process.
+                        DeviceAccess::allow(
+                            CD::Pod,
+                            D::NvidiaDevice,
+                            [
+                                ChrFilePermissions::GetAttr,
+                                ChrFilePermissions::Open,
+                                ChrFilePermissions::Read,
+                                ChrFilePermissions::Write,
+                                ChrFilePermissions::Ioctl,
+                                ChrFilePermissions::Map,
+                            ],
+                        ),
+                    ],
+                    ..Default::default()
+                },
             )],
-        )]
+            ..Default::default()
+        }
     }
 }

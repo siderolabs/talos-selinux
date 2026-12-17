@@ -4,13 +4,13 @@
 
 //! upsmon, from the `nut-client` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// upsmon, from the `nut-client` extension.
 pub(super) struct Upsmon;
 
 impl Entity for Upsmon {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

@@ -5,15 +5,18 @@
 //! Kernel usermode helpers.
 
 use crate::{
-    cil::Target,
     classes::permissions::{
         capability::CapabilityPermissions, capability2::Capability2Permissions,
-        dir::DirPermissions, fd::FdPermissions, file::FilePermissions, key::KeyPermissions,
-        sock_file::SockFilePermissions, system::SystemPermissions,
-        unix_stream_socket::UnixStreamSocketPermissions,
+        dir::DirPermissions, file::FilePermissions, key::KeyPermissions, system::SystemPermissions,
     },
     domains::domain::Domain as D,
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{
+        Entity,
+        policy::{
+            EntityPolicy, files::FileAccess, ipc::Ipc, kernel::KernelAccess, privileges::Privilege,
+            processes::ProcessAccess,
+        },
+    },
 };
 
 /// Kernel usermode helpers.
@@ -24,68 +27,63 @@ use crate::{
 pub(super) struct UsermodeHelper;
 
 impl Entity for UsermodeHelper {
-    fn statements(&self) -> Vec<ES> {
-        vec![
-            // Use the file descriptors the kernel hands the helper.
-            ES::allow(D::UsermodeHelper, D::Kernel, [FdPermissions::Use]),
-            // The modprobe helper checks that a kernel thread spawned it,
-            // through /proc/<ppid>/stat (subset: file, dir).
-            ES::allow(
-                D::UsermodeHelper,
-                D::Kernel,
-                [
-                    FilePermissions::GetAttr,
-                    FilePermissions::Open,
-                    FilePermissions::Read,
-                ],
-            ),
-            ES::allow(
-                D::UsermodeHelper,
-                D::Kernel,
-                [
-                    DirPermissions::GetAttr,
-                    DirPermissions::Open,
-                    DirPermissions::Read,
-                    DirPermissions::Search,
-                ],
-            ),
-            // Talk to machined, for module parameters and shutdown: write
-            // the socket file (subset: sock_file)...
-            ES::allow(
-                D::UsermodeHelper,
-                D::MachineSocket,
-                [SockFilePermissions::GetAttr, SockFilePermissions::Write],
-            ),
-            // ...and connect to the domain listening on it.
-            ES::allow(
-                D::UsermodeHelper,
-                D::Init,
-                [UnixStreamSocketPermissions::ConnectTo],
-            ),
-            // The modprobe helper loads the module itself.
-            ES::allow(
-                D::UsermodeHelper,
-                D::Module,
-                [SystemPermissions::ModuleLoad],
-            ),
-            ES::allow(
-                D::UsermodeHelper,
-                Target::SelfDomain,
-                [CapabilityPermissions::SysModule],
-            ),
-            // Module signature verification searches the kernel's keyrings.
-            ES::allow(D::UsermodeHelper, D::Kernel, [KeyPermissions::Search]),
-            // Log to /dev/kmsg, which is opened read-write.
-            ES::allow(
-                D::UsermodeHelper,
-                Target::SelfDomain,
-                [Capability2Permissions::Syslog],
-            ),
-            ES::allow(
-                D::UsermodeHelper,
-                D::Kernel,
-                [SystemPermissions::SyslogRead],
-            ),
-        ]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            processes: vec![
+                // Use the file descriptors the kernel hands the helper.
+                ProcessAccess::use_fds(D::UsermodeHelper, D::Kernel),
+            ],
+            privileges: vec![
+                // The modprobe helper loads the module itself.
+                Privilege::allow(D::UsermodeHelper, [CapabilityPermissions::SysModule]),
+                // Log to /dev/kmsg, which is opened read-write.
+                Privilege::allow(D::UsermodeHelper, [Capability2Permissions::Syslog]),
+            ],
+            files: vec![
+                // The modprobe helper checks that a kernel thread spawned it,
+                // through /proc/<ppid>/stat (subset: file, dir).
+                FileAccess::allow(
+                    D::UsermodeHelper,
+                    D::Kernel,
+                    [
+                        FilePermissions::GetAttr,
+                        FilePermissions::Open,
+                        FilePermissions::Read,
+                    ],
+                ),
+                FileAccess::allow(
+                    D::UsermodeHelper,
+                    D::Kernel,
+                    [
+                        DirPermissions::GetAttr,
+                        DirPermissions::Open,
+                        DirPermissions::Read,
+                        DirPermissions::Search,
+                    ],
+                ),
+            ],
+            ipc: vec![
+                // Talk to machined, for module parameters and shutdown.
+                Ipc::connect_stream(D::UsermodeHelper, D::Init, D::MachineSocket),
+            ],
+            kernel: vec![
+                // The modprobe helper loads the module itself.
+                KernelAccess::allow(
+                    D::UsermodeHelper,
+                    D::Module,
+                    [SystemPermissions::ModuleLoad],
+                ),
+                // Module signature verification searches the kernel's
+                // keyrings.
+                KernelAccess::allow(D::UsermodeHelper, D::Kernel, [KeyPermissions::Search]),
+                // Log to /dev/kmsg, which is opened read-write.
+                KernelAccess::allow(
+                    D::UsermodeHelper,
+                    D::Kernel,
+                    [SystemPermissions::SyslogRead],
+                ),
+            ],
+            ..Default::default()
+        }
     }
 }

@@ -4,13 +4,13 @@
 
 //! rpcbind, from the `nfs-utils` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// rpcbind, from the `nfs-utils` extension.
 pub(super) struct Rpcbind;
 
 impl Entity for Rpcbind {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

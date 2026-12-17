@@ -4,13 +4,13 @@
 
 //! The kubelet.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// The kubelet.
 pub(super) struct Kubelet;
 
 impl Entity for Kubelet {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

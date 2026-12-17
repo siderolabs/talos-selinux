@@ -4,13 +4,13 @@
 
 //! talos-metal-agent, from the `metal-agent` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// talos-metal-agent, from the `metal-agent` extension.
 pub(super) struct MetalAgent;
 
 impl Entity for MetalAgent {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

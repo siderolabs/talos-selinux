@@ -12,7 +12,10 @@ use crate::{
     booleans::Boolean,
     classes::permissions::chr_file::ChrFilePermissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{
+        Entity,
+        policy::{EntityPolicy, conditional::Conditional, devices::DeviceAccess},
+    },
 };
 
 /// Access to the TPM device nodes, behind the [`PodTpm`](Boolean::PodTpm)
@@ -20,22 +23,30 @@ use crate::{
 pub(super) struct Tpm;
 
 impl Entity for Tpm {
-    fn statements(&self) -> Vec<ES> {
-        vec![ES::boolean_if(
-            Boolean::PodTpm,
-            // TPM commands are written to the node and responses read back,
-            // on either the raw device (tpm*) or the kernel's resource
-            // manager (tpmrm*).
-            [ES::allow(
-                CD::Pod,
-                D::TpmDevice,
-                [
-                    ChrFilePermissions::GetAttr,
-                    ChrFilePermissions::Open,
-                    ChrFilePermissions::Read,
-                    ChrFilePermissions::Write,
-                ],
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            conditional: vec![Conditional::when(
+                Boolean::PodTpm,
+                EntityPolicy {
+                    devices: vec![
+                        // TPM commands are written to the node and responses
+                        // read back, on either the raw device (tpm*) or the
+                        // kernel's resource manager (tpmrm*).
+                        DeviceAccess::allow(
+                            CD::Pod,
+                            D::TpmDevice,
+                            [
+                                ChrFilePermissions::GetAttr,
+                                ChrFilePermissions::Open,
+                                ChrFilePermissions::Read,
+                                ChrFilePermissions::Write,
+                            ],
+                        ),
+                    ],
+                    ..Default::default()
+                },
             )],
-        )]
+            ..Default::default()
+        }
     }
 }

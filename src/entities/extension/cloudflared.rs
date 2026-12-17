@@ -4,13 +4,13 @@
 
 //! cloudflared, from the `cloudflared` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// cloudflared, from the `cloudflared` extension.
 pub(super) struct Cloudflared;
 
 impl Entity for Cloudflared {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

@@ -4,13 +4,13 @@
 
 //! nvidia-persistenced, from the `nvidia-container-toolkit` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// nvidia-persistenced, from the `nvidia-container-toolkit` extension.
 pub(super) struct NvidiaPersistenced;
 
 impl Entity for NvidiaPersistenced {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

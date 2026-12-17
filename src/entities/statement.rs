@@ -116,6 +116,7 @@ impl EntityStatement {
     /// The allow rules granting `source` the permissions of `composite` on
     /// objects of `target`: one rule for each class the composite spans, in
     /// the order the classes are defined.
+    #[allow(unused)]
     pub(crate) fn allow_composite(
         source: impl Into<Source>,
         target: impl Into<Target>,

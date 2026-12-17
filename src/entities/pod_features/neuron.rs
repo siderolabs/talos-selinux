@@ -12,29 +12,41 @@ use crate::{
     booleans::Boolean,
     classes::permissions::chr_file::ChrFilePermissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{
+        Entity,
+        policy::{EntityPolicy, conditional::Conditional, devices::DeviceAccess},
+    },
 };
 
 /// Access to the AWS Neuron device nodes.
 pub(super) struct Neuron;
 
 impl Entity for Neuron {
-    fn statements(&self) -> Vec<ES> {
-        vec![ES::boolean_if(
-            Boolean::PodNeuron,
-            // The Neuron runtime maps device memory into the process.
-            [ES::allow(
-                CD::Pod,
-                D::NeuronDevice,
-                [
-                    ChrFilePermissions::GetAttr,
-                    ChrFilePermissions::Open,
-                    ChrFilePermissions::Read,
-                    ChrFilePermissions::Write,
-                    ChrFilePermissions::Ioctl,
-                    ChrFilePermissions::Map,
-                ],
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            conditional: vec![Conditional::when(
+                Boolean::PodNeuron,
+                EntityPolicy {
+                    devices: vec![
+                        // The Neuron runtime maps device memory into the
+                        // process.
+                        DeviceAccess::allow(
+                            CD::Pod,
+                            D::NeuronDevice,
+                            [
+                                ChrFilePermissions::GetAttr,
+                                ChrFilePermissions::Open,
+                                ChrFilePermissions::Read,
+                                ChrFilePermissions::Write,
+                                ChrFilePermissions::Ioctl,
+                                ChrFilePermissions::Map,
+                            ],
+                        ),
+                    ],
+                    ..Default::default()
+                },
             )],
-        )]
+            ..Default::default()
+        }
     }
 }

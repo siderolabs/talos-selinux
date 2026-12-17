@@ -6,79 +6,68 @@
 
 use crate::{
     classes::permissions::{
-        chr_file::ChrFilePermissions, dir::DirPermissions, file::FilePermissions,
-        lnk_file::LnkFilePermissions, sock_file::SockFilePermissions,
-        unix_stream_socket::UnixStreamSocketPermissions,
+        dir::DirPermissions, file::FilePermissions, lnk_file::LnkFilePermissions,
     },
     domains::domain::Domain as D,
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{
+        Entity,
+        policy::{EntityPolicy, devices::DeviceAccess, files::FileAccess, ipc::Ipc},
+    },
 };
 
 /// The console dashboard.
 pub(super) struct Dashboard;
 
 impl Entity for Dashboard {
-    fn statements(&self) -> Vec<ES> {
-        vec![
-            // The TTY (subset: chr_file, dir).
-            ES::allow(
-                D::Dashboard,
-                D::Device,
-                [
-                    ChrFilePermissions::GetAttr,
-                    ChrFilePermissions::Ioctl,
-                    ChrFilePermissions::Open,
-                    ChrFilePermissions::Read,
-                    ChrFilePermissions::Write,
-                ],
-            ),
-            ES::allow(
-                D::Dashboard,
-                D::Device,
-                [
-                    DirPermissions::GetAttr,
-                    DirPermissions::Open,
-                    DirPermissions::Read,
-                    DirPermissions::Search,
-                ],
-            ),
-            // The machine ID and similar (subset: file, dir, lnk_file).
-            ES::allow(
-                D::Dashboard,
-                D::Etc,
-                [
-                    FilePermissions::GetAttr,
-                    FilePermissions::Open,
-                    FilePermissions::Read,
-                ],
-            ),
-            ES::allow(
-                D::Dashboard,
-                D::Etc,
-                [
-                    DirPermissions::GetAttr,
-                    DirPermissions::Open,
-                    DirPermissions::Read,
-                    DirPermissions::Search,
-                ],
-            ),
-            ES::allow(
-                D::Dashboard,
-                D::Etc,
-                [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
-            ),
-            // Talk to machined: write the socket file (subset: sock_file)...
-            ES::allow(
-                D::Dashboard,
-                D::MachineSocket,
-                [SockFilePermissions::GetAttr, SockFilePermissions::Write],
-            ),
-            // ...and connect to the domain listening on it.
-            ES::allow(
-                D::Dashboard,
-                D::Init,
-                [UnixStreamSocketPermissions::ConnectTo],
-            ),
-        ]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            files: vec![
+                // The TTY's directory (subset: dir).
+                FileAccess::allow(
+                    D::Dashboard,
+                    D::Device,
+                    [
+                        DirPermissions::GetAttr,
+                        DirPermissions::Open,
+                        DirPermissions::Read,
+                        DirPermissions::Search,
+                    ],
+                ),
+                // The machine ID and similar (subset: file, dir, lnk_file).
+                FileAccess::allow(
+                    D::Dashboard,
+                    D::Etc,
+                    [
+                        FilePermissions::GetAttr,
+                        FilePermissions::Open,
+                        FilePermissions::Read,
+                    ],
+                ),
+                FileAccess::allow(
+                    D::Dashboard,
+                    D::Etc,
+                    [
+                        DirPermissions::GetAttr,
+                        DirPermissions::Open,
+                        DirPermissions::Read,
+                        DirPermissions::Search,
+                    ],
+                ),
+                FileAccess::allow(
+                    D::Dashboard,
+                    D::Etc,
+                    [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
+                ),
+            ],
+            devices: vec![
+                // The TTY (subset: chr_file).
+                DeviceAccess::read_write_chr(D::Dashboard, D::Device),
+            ],
+            ipc: vec![
+                // Talk to machined over its API socket.
+                Ipc::connect_stream(D::Dashboard, D::Init, D::MachineSocket),
+            ],
+            ..Default::default()
+        }
     }
 }

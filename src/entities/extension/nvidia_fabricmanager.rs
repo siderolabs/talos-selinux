@@ -4,13 +4,13 @@
 
 //! nvidia-fabricmanager, from the `nvidia-fabricmanager` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// nvidia-fabricmanager, from the `nvidia-fabricmanager` extension.
 pub(super) struct NvidiaFabricmanager;
 
 impl Entity for NvidiaFabricmanager {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

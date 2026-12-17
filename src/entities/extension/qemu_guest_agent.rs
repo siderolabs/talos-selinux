@@ -4,13 +4,13 @@
 
 //! qemu-ga, from the `qemu-guest-agent` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// qemu-ga, from the `qemu-guest-agent` extension.
 pub(super) struct QemuGuestAgent;
 
 impl Entity for QemuGuestAgent {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

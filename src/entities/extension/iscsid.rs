@@ -4,13 +4,13 @@
 
 //! iscsid, from the `iscsi-tools` extension.
 
-use crate::entities::{Entity, statement::EntityStatement as ES};
+use crate::entities::{Entity, policy::EntityPolicy};
 
 /// iscsid, from the `iscsi-tools` extension.
 pub(super) struct Iscsid;
 
 impl Entity for Iscsid {
-    fn statements(&self) -> Vec<ES> {
-        vec![]
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy::default()
     }
 }

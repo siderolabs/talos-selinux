@@ -5,11 +5,11 @@
 //! The pod (CRI) containerd.
 
 use crate::{
-    classes::{composites::CompositePermission, permissions::process2::Process2Permissions},
+    classes::permissions::process2::Process2Permissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        statement::{EntityStatement as ES, ExecInto},
+        policy::{EntityPolicy, exec::Exec, processes::ProcessAccess},
     },
 };
 
@@ -17,58 +17,45 @@ use crate::{
 pub(super) struct PodCRIContainerd;
 
 impl Entity for PodCRIContainerd {
-    fn statements(&self) -> Vec<ES> {
-        [
-            // Start containers from the files of their image. A pod lands in
-            // pod_t unless containerd asks for another domain: the system
-            // containers (etcd, `ContainerConfig` containers) are labeled
-            // explicitly, as they share the executable type with pods.
-            ES::exec(
-                D::PodCRIContainerd,
-                D::ContainerdState,
-                ExecInto::Auto(D::Pod),
-            ),
-            [
-                D::PodPrivileged,
-                D::Etcd,
-                D::Taloscontainer,
-                D::TaloscontainerMachined,
-            ]
-            .into_iter()
-            .flat_map(|domain| {
-                ES::exec(
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            exec: vec![
+                // Start containers from the files of their image. A pod lands
+                // in pod_t unless containerd asks for another domain: the
+                // system containers (etcd, `ContainerConfig` containers) are
+                // labeled explicitly, as they share the executable type with
+                // pods.
+                Exec::auto(D::PodCRIContainerd, D::ContainerdState, D::Pod),
+                Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::PodPrivileged),
+                Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Etcd),
+                Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Taloscontainer),
+                Exec::requested(
                     D::PodCRIContainerd,
                     D::ContainerdState,
-                    ExecInto::Requested(domain),
-                )
-            })
-            .collect(),
-            // Start containers from a rootfs the CRI labeled pod_file_t.
-            // containerd clears the label of a privileged container, which
-            // then enters pod_privileged_t; any other asks for pod_t.
-            ES::exec(
-                D::PodCRIContainerd,
-                D::PodFile,
-                ExecInto::Auto(D::PodPrivileged),
-            ),
-            ES::exec(D::PodCRIContainerd, D::PodFile, ExecInto::Requested(D::Pod)),
-            // Containers may run with no_new_privs, and their files may be on
-            // a nosuid mount.
-            vec![ES::allow(
-                D::PodCRIContainerd,
-                CD::CriContainer,
-                [
-                    Process2Permissions::NnpTransition,
-                    Process2Permissions::NoSuidTransition,
-                ],
-            )],
-            // Signal the containers it runs.
-            ES::allow_composite(
-                D::PodCRIContainerd,
-                CD::CriContainer,
-                CompositePermission::Signal,
-            ),
-        ]
-        .concat()
+                    D::TaloscontainerMachined,
+                ),
+                // Start containers from a rootfs the CRI labeled pod_file_t.
+                // containerd clears the label of a privileged container,
+                // which then enters pod_privileged_t; any other asks for
+                // pod_t.
+                Exec::auto(D::PodCRIContainerd, D::PodFile, D::PodPrivileged),
+                Exec::requested(D::PodCRIContainerd, D::PodFile, D::Pod),
+            ],
+            processes: vec![
+                // Containers may run with no_new_privs, and their files may
+                // be on a nosuid mount.
+                ProcessAccess::allow(
+                    D::PodCRIContainerd,
+                    CD::CriContainer,
+                    [
+                        Process2Permissions::NnpTransition,
+                        Process2Permissions::NoSuidTransition,
+                    ],
+                ),
+                // Signal the containers it runs.
+                ProcessAccess::signal(D::PodCRIContainerd, CD::CriContainer),
+            ],
+            ..Default::default()
+        }
     }
 }

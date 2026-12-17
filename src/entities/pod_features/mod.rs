@@ -70,17 +70,17 @@ impl PolicyObject for PodFeatureEntity {
 
     /// The statements this pod feature contributes.
     fn definition(self) -> Def {
-        let statements = match self {
-            PodFeatureEntity::NvidiaGpu => nvidia_gpu::NvidiaGpu.statements(),
-            PodFeatureEntity::Neuron => neuron::Neuron.statements(),
-            PodFeatureEntity::Cni => cni::Cni.statements(),
-            PodFeatureEntity::Kvm => kvm::Kvm.statements(),
-            PodFeatureEntity::Tpm => tpm::Tpm.statements(),
+        let policy = match self {
+            PodFeatureEntity::NvidiaGpu => nvidia_gpu::NvidiaGpu.policy(),
+            PodFeatureEntity::Neuron => neuron::Neuron.policy(),
+            PodFeatureEntity::Cni => cni::Cni.policy(),
+            PodFeatureEntity::Kvm => kvm::Kvm.policy(),
+            PodFeatureEntity::Tpm => tpm::Tpm.policy(),
         };
 
         Def {
             entity: self,
-            statements,
+            statements: policy.statements(),
         }
     }
 }

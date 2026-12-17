@@ -4,20 +4,13 @@
 
 //! The kernel.
 
-use strum::IntoEnumIterator;
-
 use crate::{
     cil::Target,
-    classes::{
-        composites::CompositePermission,
-        permissions::{
-            process::ProcessPermissions, process2::Process2Permissions, system::SystemPermissions,
-        },
-    },
+    classes::permissions::{process2::Process2Permissions, system::SystemPermissions},
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        statement::{EntityStatement as ES, ExecInto},
+        policy::{EntityPolicy, exec::Exec, kernel::KernelAccess, processes::ProcessAccess},
     },
 };
 
@@ -25,59 +18,54 @@ use crate::{
 pub(super) struct Kernel;
 
 impl Entity for Kernel {
-    fn statements(&self) -> Vec<ES> {
-        [
-            // Run modprobe to load modules on demand. That modprobe runs in
-            // udev_t, which has the module permissions.
-            ES::exec(D::Kernel, D::ModprobeExec, ExecInto::Auto(D::Udev)),
-            vec![
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
+            exec: vec![
+                // Run modprobe to load modules on demand. That modprobe runs
+                // in udev_t, which has the module permissions.
+                Exec::auto(D::Kernel, D::ModprobeExec, D::Udev),
+                // Run the usermode helpers, which are machined dispatching on
+                // argv[0]. The policy is loaded after the kernel has started
+                // init, so the only init_exec_t the kernel executes is a
+                // helper.
+                Exec::auto(D::Kernel, D::InitExec, D::UsermodeHelper),
+            ],
+            processes: vec![
                 // Full control of that modprobe.
-                ES::allow(
-                    D::Kernel,
-                    Target::Domain(D::Udev),
-                    ProcessPermissions::iter(),
-                ),
+                ProcessAccess::control(D::Kernel, D::Udev),
                 // modprobe is on the NOSUID rootfs squashfs, and kernel_t
                 // isn't a service, so it doesn't get this from the service
                 // rules.
-                ES::allow(
-                    D::Kernel,
-                    Target::Domain(D::Udev),
-                    [Process2Permissions::NoSuidTransition],
-                ),
-            ],
-            // Run the usermode helpers, which are machined dispatching on
-            // argv[0]. The policy is loaded after the kernel has started
-            // init, so the only init_exec_t the kernel executes is a helper.
-            ES::exec(D::Kernel, D::InitExec, ExecInto::Auto(D::UsermodeHelper)),
-            vec![
+                ProcessAccess::allow(D::Kernel, D::Udev, [Process2Permissions::NoSuidTransition]),
                 // Full control of the helper.
-                ES::allow(D::Kernel, D::UsermodeHelper, ProcessPermissions::iter()),
+                ProcessAccess::control(D::Kernel, D::UsermodeHelper),
                 // init is on the NOSUID rootfs squashfs too.
-                ES::allow(
+                ProcessAccess::allow(
                     D::Kernel,
                     D::UsermodeHelper,
                     [Process2Permissions::NoSuidTransition],
                 ),
+                // Signal every process.
+                ProcessAccess::signal(D::Kernel, CD::AnyProcessDomain),
+            ],
+            kernel: vec![
                 // Load modules, and request them.
-                ES::allow(
+                KernelAccess::allow(
                     D::Kernel,
-                    Target::Domain(D::Module),
+                    D::Module,
                     [
                         SystemPermissions::ModuleLoad,
                         SystemPermissions::ModuleRequest,
                     ],
                 ),
                 // Request modules on its own behalf.
-                ES::allow(
+                KernelAccess::allow(
                     D::Kernel,
                     Target::SelfDomain,
                     [SystemPermissions::ModuleRequest],
                 ),
             ],
-            // Signal every process.
-            ES::allow_composite(D::Kernel, CD::AnyProcessDomain, CompositePermission::Signal),
-        ]
-        .concat()
+            ..Default::default()
+        }
     }
 }

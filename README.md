@@ -85,8 +85,11 @@ An entity is typically a single process, but can be a class of processes, such a
 | `src/entities/extension/` | Services shipped by system extensions, included when the manifest selects them. |
 | `src/entities/pod_features/` | Opt-in access for Kubernetes pods, each behind a boolean, included when the manifest selects them. |
 | `src/entities/debug/` | Permissive access for testing on development builds. |
-| `src/entities/statement.rs` | `EntityStatement`, the subset of CIL an entity may contribute, and helpers for common patterns (`exec`, `create`, `relabel`). |
-| `src/entities/policy/` | `EntityPolicy`, which sorts an entity's rules into fixed buckets (exec, files, network, ...); not used by any entity yet. |
+| `src/entities/policy/` | `EntityPolicy`, the fixed buckets every entity sorts its rules into: exec, processes, privileges, files, create, relabel, devices, ipc, network, kernel and conditional. |
+| `src/entities/statement.rs` | `EntityStatement`, the subset of CIL the buckets lower to. |
+
+Each entity declares its policy as an `EntityPolicy`, filling only the buckets it needs.
+Each bucket holds rules of its own type, and a rule whose permissions belong in another bucket panics as it is built, so a reader can find everything an entity does to, say, files in one place.
 
 ### Adding an extension service
 

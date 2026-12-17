@@ -143,48 +143,44 @@ impl PolicyObject for ExtensionEntity {
 
     /// The statements this extension service contributes.
     fn definition(self) -> Def {
-        let statements = match self {
-            ExtensionEntity::Tailscaled => tailscaled::Tailscaled.statements(),
-            ExtensionEntity::Cloudflared => cloudflared::Cloudflared.statements(),
-            ExtensionEntity::Nebula => nebula::Nebula.statements(),
-            ExtensionEntity::Zerotier => zerotier::Zerotier.statements(),
-            ExtensionEntity::Netbird => netbird::Netbird.statements(),
-            ExtensionEntity::Newt => newt::Newt.statements(),
-            ExtensionEntity::Bird => bird::Bird.statements(),
-            ExtensionEntity::Lldpd => lldpd::Lldpd.statements(),
-            ExtensionEntity::QemuGuestAgent => qemu_guest_agent::QemuGuestAgent.statements(),
-            ExtensionEntity::Vmtoolsd => vmtoolsd::Vmtoolsd.statements(),
-            ExtensionEntity::MetalAgent => metal_agent::MetalAgent.statements(),
-            ExtensionEntity::XenGuestAgent => xen_guest_agent::XenGuestAgent.statements(),
-            ExtensionEntity::HypervKvp => hyperv_kvp::HypervKvp.statements(),
-            ExtensionEntity::HypervVss => hyperv_vss::HypervVss.statements(),
-            ExtensionEntity::Upsmon => upsmon::Upsmon.statements(),
-            ExtensionEntity::Iscsid => iscsid::Iscsid.statements(),
-            ExtensionEntity::Multipathd => multipathd::Multipathd.statements(),
-            ExtensionEntity::Rpcbind => rpcbind::Rpcbind.statements(),
-            ExtensionEntity::RpcStatd => rpc_statd::RpcStatd.statements(),
-            ExtensionEntity::Cachefilesd => cachefilesd::Cachefilesd.statements(),
-            ExtensionEntity::ZfsService => zfs_service::ZfsService.statements(),
-            ExtensionEntity::NvidiaPersistenced => {
-                nvidia_persistenced::NvidiaPersistenced.statements()
-            }
+        let policy = match self {
+            ExtensionEntity::Tailscaled => tailscaled::Tailscaled.policy(),
+            ExtensionEntity::Cloudflared => cloudflared::Cloudflared.policy(),
+            ExtensionEntity::Nebula => nebula::Nebula.policy(),
+            ExtensionEntity::Zerotier => zerotier::Zerotier.policy(),
+            ExtensionEntity::Netbird => netbird::Netbird.policy(),
+            ExtensionEntity::Newt => newt::Newt.policy(),
+            ExtensionEntity::Bird => bird::Bird.policy(),
+            ExtensionEntity::Lldpd => lldpd::Lldpd.policy(),
+            ExtensionEntity::QemuGuestAgent => qemu_guest_agent::QemuGuestAgent.policy(),
+            ExtensionEntity::Vmtoolsd => vmtoolsd::Vmtoolsd.policy(),
+            ExtensionEntity::MetalAgent => metal_agent::MetalAgent.policy(),
+            ExtensionEntity::XenGuestAgent => xen_guest_agent::XenGuestAgent.policy(),
+            ExtensionEntity::HypervKvp => hyperv_kvp::HypervKvp.policy(),
+            ExtensionEntity::HypervVss => hyperv_vss::HypervVss.policy(),
+            ExtensionEntity::Upsmon => upsmon::Upsmon.policy(),
+            ExtensionEntity::Iscsid => iscsid::Iscsid.policy(),
+            ExtensionEntity::Multipathd => multipathd::Multipathd.policy(),
+            ExtensionEntity::Rpcbind => rpcbind::Rpcbind.policy(),
+            ExtensionEntity::RpcStatd => rpc_statd::RpcStatd.policy(),
+            ExtensionEntity::Cachefilesd => cachefilesd::Cachefilesd.policy(),
+            ExtensionEntity::ZfsService => zfs_service::ZfsService.policy(),
+            ExtensionEntity::NvidiaPersistenced => nvidia_persistenced::NvidiaPersistenced.policy(),
             ExtensionEntity::NvidiaFabricmanager => {
-                nvidia_fabricmanager::NvidiaFabricmanager.statements()
+                nvidia_fabricmanager::NvidiaFabricmanager.policy()
             }
-            ExtensionEntity::SociSnapshotter => soci_snapshotter::SociSnapshotter.statements(),
-            ExtensionEntity::StargzSnapshotter => {
-                stargz_snapshotter::StargzSnapshotter.statements()
-            }
-            ExtensionEntity::Virtlogd => virtlogd::Virtlogd.statements(),
-            ExtensionEntity::Virtlockd => virtlockd::Virtlockd.statements(),
-            ExtensionEntity::Virtqemud => virtqemud::Virtqemud.statements(),
-            ExtensionEntity::Virtstoraged => virtstoraged::Virtstoraged.statements(),
-            ExtensionEntity::NfsServer => nfs_server::NfsServer.statements(),
+            ExtensionEntity::SociSnapshotter => soci_snapshotter::SociSnapshotter.policy(),
+            ExtensionEntity::StargzSnapshotter => stargz_snapshotter::StargzSnapshotter.policy(),
+            ExtensionEntity::Virtlogd => virtlogd::Virtlogd.policy(),
+            ExtensionEntity::Virtlockd => virtlockd::Virtlockd.policy(),
+            ExtensionEntity::Virtqemud => virtqemud::Virtqemud.policy(),
+            ExtensionEntity::Virtstoraged => virtstoraged::Virtstoraged.policy(),
+            ExtensionEntity::NfsServer => nfs_server::NfsServer.policy(),
         };
 
         Def {
             entity: self,
-            statements,
+            statements: policy.statements(),
         }
     }
 }

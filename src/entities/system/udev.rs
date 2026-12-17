@@ -7,20 +7,23 @@
 use strum::IntoEnumIterator;
 
 use crate::{
-    cil::Target,
     classes::{
         ObjectClass,
         permissions::{
             cap_userns::CapUsernsPermissions, capability::CapabilityPermissions,
-            chr_file::ChrFilePermissions, dir::DirPermissions, fd::FdPermissions,
-            file::FilePermissions, key::KeyPermissions, lnk_file::LnkFilePermissions,
-            sem::SemPermissions, sock_file::SockFilePermissions, system::SystemPermissions,
+            chr_file::ChrFilePermissions, dir::DirPermissions, file::FilePermissions,
+            key::KeyPermissions, lnk_file::LnkFilePermissions, sem::SemPermissions,
+            sock_file::SockFilePermissions, system::SystemPermissions,
         },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        statement::{CreateAs, EntityStatement as ES, ExecInto},
+        policy::{
+            EntityPolicy, create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
+            ipc::Ipc, kernel::KernelAccess, privileges::Privilege, processes::ProcessAccess,
+            relabel::Relabel,
+        },
     },
 };
 
@@ -28,46 +31,33 @@ use crate::{
 pub(super) struct Udev;
 
 impl Entity for Udev {
-    fn statements(&self) -> Vec<ES> {
-        [
+    fn policy(&self) -> EntityPolicy {
+        EntityPolicy {
             // Run udevadm, modprobe, dmsetup and other host binaries in
             // udev_t. machined starts udevd, and the kernel and machined
             // start modprobe, in udev_t.
-            ES::exec(D::Udev, D::UdevExec, ExecInto::Own),
-            ES::exec(D::Udev, D::ModprobeExec, ExecInto::Own),
-            ES::exec(D::Udev, D::BinExec, ExecInto::Own),
-            // What udev creates in /run is udev_run_t. Sockets are left out:
-            // the control socket should be udev_socket_t wherever udev
-            // creates it.
-            //
-            // TODO: `(typetransition udev_t not_udev_socket_t sock_file
-            // udev_socket_t)` needs an attribute for every type but
-            // udev_socket_t.
-            ES::create(
-                D::Udev,
-                D::Run,
-                [
-                    ObjectClass::File,
-                    ObjectClass::Dir,
-                    ObjectClass::LnkFile,
-                    ObjectClass::ChrFile,
-                    ObjectClass::BlkFile,
-                    ObjectClass::FifoFile,
-                ],
-                CreateAs::Auto(D::UdevRun),
-            ),
-            // Relabel device nodes from the generic device_t to their
-            // specific types.
-            ES::relabel(D::Udev, D::Device, CD::DeviceFile),
-            vec![
+            exec: vec![
+                Exec::own(D::Udev, D::UdevExec),
+                Exec::own(D::Udev, D::ModprobeExec),
+                Exec::own(D::Udev, D::BinExec),
+            ],
+            processes: vec![
                 // Use the file descriptors the kernel hands modprobe.
-                ES::allow(D::Udev, Target::Domain(D::Kernel), [FdPermissions::Use]),
+                ProcessAccess::use_fds(D::Udev, D::Kernel),
+            ],
+            privileges: vec![
+                // CAP_SYS_MODULE, in the initial user namespace...
+                Privilege::allow(D::Udev, [CapabilityPermissions::SysModule]),
+                // ...and in any other.
+                Privilege::allow(D::Udev, [CapUsernsPermissions::SysModule]),
+            ],
+            files: vec![
                 // ioctl on libraries (subset: file).
-                ES::allow(D::Udev, Target::Domain(D::Lib), [FilePermissions::Ioctl]),
+                FileAccess::allow(D::Udev, D::Lib, [FilePermissions::Ioctl]),
                 // Read the modules (subset: file, dir).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Module),
+                    D::Module,
                     [
                         FilePermissions::GetAttr,
                         FilePermissions::Map,
@@ -75,9 +65,9 @@ impl Entity for Udev {
                         FilePermissions::Read,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Module),
+                    D::Module,
                     [
                         DirPermissions::GetAttr,
                         DirPermissions::Open,
@@ -85,41 +75,10 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                // Load the modules, and request them.
-                ES::allow(
-                    D::Udev,
-                    Target::Domain(D::Module),
-                    [
-                        SystemPermissions::ModuleLoad,
-                        SystemPermissions::ModuleRequest,
-                    ],
-                ),
-                // CAP_SYS_MODULE, in the initial user namespace...
-                ES::allow(
-                    D::Udev,
-                    Target::SelfDomain,
-                    [CapabilityPermissions::SysModule],
-                ),
-                // ...and in any other.
-                ES::allow(
-                    D::Udev,
-                    Target::SelfDomain,
-                    [CapUsernsPermissions::SysModule],
-                ),
-                // Loading a module from memory rather than a file, and
-                // requesting one, are checked against the kernel's label.
-                ES::allow(
-                    D::Udev,
-                    Target::Domain(D::Kernel),
-                    [
-                        SystemPermissions::ModuleLoad,
-                        SystemPermissions::ModuleRequest,
-                    ],
-                ),
                 // Read the rules files (subset: file, dir).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::UdevRules),
+                    D::UdevRules,
                     [
                         FilePermissions::GetAttr,
                         FilePermissions::Ioctl,
@@ -128,9 +87,9 @@ impl Entity for Udev {
                         FilePermissions::Read,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::UdevRules),
+                    D::UdevRules,
                     [
                         DirPermissions::GetAttr,
                         DirPermissions::Ioctl,
@@ -140,9 +99,9 @@ impl Entity for Udev {
                     ],
                 ),
                 // Rules can set module parameters (subset: file, dir).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::SysModule),
+                    D::SysModule,
                     [
                         FilePermissions::GetAttr,
                         FilePermissions::Open,
@@ -150,9 +109,9 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::SysModule),
+                    D::SysModule,
                     [
                         DirPermissions::GetAttr,
                         DirPermissions::Open,
@@ -160,19 +119,10 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                // Apply the owner, group and mode udev rules give /dev/kvm
-                // (typically root:kvm 0660 or 0666).
-                ES::allow(
-                    D::Udev,
-                    D::KvmDevice,
-                    [ChrFilePermissions::GetAttr, ChrFilePermissions::SetAttr],
-                ),
-            ],
-            vec![
                 // Manage the runtime files (subset: file, dir, lnk_file).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::UdevRun),
+                    D::UdevRun,
                     [
                         FilePermissions::Create,
                         FilePermissions::GetAttr,
@@ -184,9 +134,9 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::UdevRun),
+                    D::UdevRun,
                     [
                         DirPermissions::AddName,
                         DirPermissions::Create,
@@ -198,9 +148,9 @@ impl Entity for Udev {
                         DirPermissions::Write,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::UdevRun),
+                    D::UdevRun,
                     [
                         LnkFilePermissions::Create,
                         LnkFilePermissions::GetAttr,
@@ -209,9 +159,9 @@ impl Entity for Udev {
                     ],
                 ),
                 // Manage the control socket (subset: sock_file).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::UdevSocket),
+                    D::UdevSocket,
                     [
                         SockFilePermissions::Create,
                         SockFilePermissions::GetAttr,
@@ -227,9 +177,9 @@ impl Entity for Udev {
                 //
                 // mdadm manages /run/mdadm, and the map, lock and temporary
                 // files in it.
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::MdadmRun),
+                    D::MdadmRun,
                     [
                         DirPermissions::Create,
                         DirPermissions::GetAttr,
@@ -241,9 +191,9 @@ impl Entity for Udev {
                         DirPermissions::RemoveName,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::MdadmRun),
+                    D::MdadmRun,
                     [
                         FilePermissions::Create,
                         FilePermissions::Read,
@@ -257,9 +207,9 @@ impl Entity for Udev {
                 ),
                 // Manage device properties from rules (subset: file, dir,
                 // lnk_file).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Sysfs),
+                    D::Sysfs,
                     [
                         FilePermissions::GetAttr,
                         FilePermissions::Open,
@@ -267,9 +217,9 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Sysfs),
+                    D::Sysfs,
                     [
                         DirPermissions::GetAttr,
                         DirPermissions::Open,
@@ -277,16 +227,16 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Sysfs),
+                    D::Sysfs,
                     [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
                 ),
                 // Detect containers through machined's /proc/1 entries
                 // (subset: file, dir, lnk_file).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Init),
+                    D::Init,
                     [
                         FilePermissions::GetAttr,
                         FilePermissions::Ioctl,
@@ -294,9 +244,9 @@ impl Entity for Udev {
                         FilePermissions::Read,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Init),
+                    D::Init,
                     [
                         DirPermissions::GetAttr,
                         DirPermissions::Open,
@@ -304,16 +254,16 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Init),
+                    D::Init,
                     [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
                 ),
                 // Manage the cgroups of the commands udev runs (subset: file,
                 // dir).
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Cgroup),
+                    D::Cgroup,
                     [
                         FilePermissions::GetAttr,
                         FilePermissions::Ioctl,
@@ -322,9 +272,9 @@ impl Entity for Udev {
                         FilePermissions::Write,
                     ],
                 ),
-                ES::allow(
+                FileAccess::allow(
                     D::Udev,
-                    Target::Domain(D::Cgroup),
+                    D::Cgroup,
                     [
                         DirPermissions::AddName,
                         DirPermissions::Create,
@@ -338,27 +288,78 @@ impl Entity for Udev {
                         DirPermissions::Write,
                     ],
                 ),
-                // Search the kernel's keyrings.
-                ES::allow(D::Udev, Target::Domain(D::Kernel), [KeyPermissions::Search]),
-                // dmsetup reads the system's IPC limits.
-                ES::allow(
+            ],
+            create: vec![
+                // What udev creates in /run is udev_run_t. Sockets are left
+                // out: the control socket should be udev_socket_t wherever
+                // udev creates it.
+                //
+                // TODO: `(typetransition udev_t not_udev_socket_t sock_file
+                // udev_socket_t)` needs an attribute for every type but
+                // udev_socket_t.
+                Create::auto(
                     D::Udev,
-                    Target::Domain(D::Kernel),
-                    [SystemPermissions::IpcInfo],
+                    D::Run,
+                    [
+                        ObjectClass::File,
+                        ObjectClass::Dir,
+                        ObjectClass::LnkFile,
+                        ObjectClass::ChrFile,
+                        ObjectClass::BlkFile,
+                        ObjectClass::FifoFile,
+                    ],
+                    D::UdevRun,
                 ),
+            ],
+            relabel: vec![
+                // Relabel device nodes from the generic device_t to their
+                // specific types.
+                Relabel::between(D::Udev, D::Device, CD::DeviceFile),
+            ],
+            devices: vec![
+                // Apply the owner, group and mode udev rules give /dev/kvm
+                // (typically root:kvm 0660 or 0666).
+                DeviceAccess::allow(
+                    D::Udev,
+                    D::KvmDevice,
+                    [ChrFilePermissions::GetAttr, ChrFilePermissions::SetAttr],
+                ),
+            ],
+            ipc: vec![
                 // dmsetup synchronises over semaphores, including ones other
                 // processes created.
-                ES::allow(
+                Ipc::allow(D::Udev, CD::AnyProcessDomain, SemPermissions::iter()),
+            ],
+            kernel: vec![
+                // Load the modules, and request them.
+                KernelAccess::allow(
                     D::Udev,
-                    Target::CompositeDomain(CD::AnyProcessDomain),
-                    SemPermissions::iter(),
+                    D::Module,
+                    [
+                        SystemPermissions::ModuleLoad,
+                        SystemPermissions::ModuleRequest,
+                    ],
                 ),
+                // Loading a module from memory rather than a file, and
+                // requesting one, are checked against the kernel's label.
+                KernelAccess::allow(
+                    D::Udev,
+                    D::Kernel,
+                    [
+                        SystemPermissions::ModuleLoad,
+                        SystemPermissions::ModuleRequest,
+                    ],
+                ),
+                // Search the kernel's keyrings.
+                KernelAccess::allow(D::Udev, D::Kernel, [KeyPermissions::Search]),
+                // dmsetup reads the system's IPC limits.
+                KernelAccess::allow(D::Udev, D::Kernel, [SystemPermissions::IpcInfo]),
                 // TODO: udev.cil also lets udev_rules_t, udev_hwdb_t,
                 // udev_run_t and mdadm_run_t associate with tmpfs_t (and
                 // udev_rules_t with itself). Those describe objects rather
                 // than an entity's access, so they need a home of their own.
             ],
-        ]
-        .concat()
+            ..Default::default()
+        }
     }
 }
