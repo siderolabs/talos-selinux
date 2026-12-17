@@ -23,7 +23,6 @@ use crate::{
 use self::{Domain as D, DomainDefinition as Def};
 
 /// Enumeration of the domains in Talos SELinux policy.
-/// A process domain in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum Domain {
     // Core system domains.
@@ -332,6 +331,62 @@ pub(crate) enum Domain {
     Tailscaled,
     /// cloudflared, from the `cloudflared` extension.
     Cloudflared,
+    /// nebula, from the `nebula` extension.
+    Nebula,
+    /// zerotier-one, from the `zerotier` extension.
+    Zerotier,
+    /// netbird, from the `netbird` extension.
+    Netbird,
+    /// newt, from the `newt` extension.
+    Newt,
+    /// bird, from the `bird2` extension.
+    Bird,
+    /// lldpd, from the `lldpd` extension.
+    Lldpd,
+    /// qemu-ga, from the `qemu-guest-agent` extension.
+    QemuGuestAgent,
+    /// talos-vmtoolsd, from the `vmtoolsd-guest-agent` extension.
+    Vmtoolsd,
+    /// talos-metal-agent, from the `metal-agent` extension.
+    MetalAgent,
+    /// xen-guest-agent, from the `xen-guest-agent` extension.
+    XenGuestAgent,
+    /// hv_kvp_daemon, from the `hyperv-guest-agent` extension.
+    HypervKvp,
+    /// hv_vss_daemon, from the `hyperv-guest-agent` extension.
+    HypervVss,
+    /// upsmon, from the `nut-client` extension.
+    Upsmon,
+    /// iscsid, from the `iscsi-tools` extension.
+    Iscsid,
+    /// multipathd, from the `multipath-tools` extension.
+    Multipathd,
+    /// rpcbind, from the `nfs-utils` extension.
+    Rpcbind,
+    /// rpc.statd, from the `nfs-utils` extension.
+    RpcStatd,
+    /// cachefilesd, from the `cachefilesd` extension.
+    Cachefilesd,
+    /// zfs-service, from the `zfs` extension.
+    ZfsService,
+    /// nvidia-persistenced, from the `nvidia-container-toolkit` extension.
+    NvidiaPersistenced,
+    /// nvidia-fabricmanager, from the `nvidia-fabricmanager` extension.
+    NvidiaFabricmanager,
+    /// soci-snapshotter-grpc, from the `soci-snapshotter` extension.
+    SociSnapshotter,
+    /// containerd-stargz-grpc, from the `stargz-snapshotter` extension.
+    StargzSnapshotter,
+    /// virtlogd, from the `libvirtd` extension.
+    Virtlogd,
+    /// virtlockd, from the `libvirtd` extension.
+    Virtlockd,
+    /// virtqemud, from the `libvirtd` extension.
+    Virtqemud,
+    /// virtstoraged, from the `libvirtd` extension.
+    Virtstoraged,
+    /// nfs-server, from the `nfs-server` extension.
+    NfsServer,
 }
 
 impl Display for Domain {
@@ -473,6 +528,34 @@ impl Display for Domain {
             D::TapDevice => write!(f, "tap_device_t"),
             D::Tailscaled => write!(f, "tailscaled_t"),
             D::Cloudflared => write!(f, "cloudflared_t"),
+            D::Nebula => write!(f, "nebula_t"),
+            D::Zerotier => write!(f, "zerotier_t"),
+            D::Netbird => write!(f, "netbird_t"),
+            D::Newt => write!(f, "newt_t"),
+            D::Bird => write!(f, "bird_t"),
+            D::Lldpd => write!(f, "lldpd_t"),
+            D::QemuGuestAgent => write!(f, "qemu_guest_agent_t"),
+            D::Vmtoolsd => write!(f, "vmtoolsd_t"),
+            D::MetalAgent => write!(f, "metal_agent_t"),
+            D::XenGuestAgent => write!(f, "xen_guest_agent_t"),
+            D::HypervKvp => write!(f, "hyperv_kvp_t"),
+            D::HypervVss => write!(f, "hyperv_vss_t"),
+            D::Upsmon => write!(f, "upsmon_t"),
+            D::Iscsid => write!(f, "iscsid_t"),
+            D::Multipathd => write!(f, "multipathd_t"),
+            D::Rpcbind => write!(f, "rpcbind_t"),
+            D::RpcStatd => write!(f, "rpc_statd_t"),
+            D::Cachefilesd => write!(f, "cachefilesd_t"),
+            D::ZfsService => write!(f, "zfs_service_t"),
+            D::NvidiaPersistenced => write!(f, "nvidia_persistenced_t"),
+            D::NvidiaFabricmanager => write!(f, "nvidia_fabricmanager_t"),
+            D::SociSnapshotter => write!(f, "soci_snapshotter_t"),
+            D::StargzSnapshotter => write!(f, "stargz_snapshotter_t"),
+            D::Virtlogd => write!(f, "virtlogd_t"),
+            D::Virtlockd => write!(f, "virtlockd_t"),
+            D::Virtqemud => write!(f, "virtqemud_t"),
+            D::Virtstoraged => write!(f, "virtstoraged_t"),
+            D::NfsServer => write!(f, "nfs_server_t"),
         }
     }
 }
@@ -891,12 +974,36 @@ impl PolicyObject for Domain {
             },
 
             // Services shipped by system extensions.
-            D::Tailscaled => Def {
-                domain: self,
-                process: Some(default_process()),
-                files: BTreeSet::new(),
-            },
-            D::Cloudflared => Def {
+            D::Tailscaled
+            | D::Cloudflared
+            | D::Nebula
+            | D::Zerotier
+            | D::Netbird
+            | D::Newt
+            | D::Bird
+            | D::Lldpd
+            | D::QemuGuestAgent
+            | D::Vmtoolsd
+            | D::MetalAgent
+            | D::XenGuestAgent
+            | D::HypervKvp
+            | D::HypervVss
+            | D::Upsmon
+            | D::Iscsid
+            | D::Multipathd
+            | D::Rpcbind
+            | D::RpcStatd
+            | D::Cachefilesd
+            | D::ZfsService
+            | D::NvidiaPersistenced
+            | D::NvidiaFabricmanager
+            | D::SociSnapshotter
+            | D::StargzSnapshotter
+            | D::Virtlogd
+            | D::Virtlockd
+            | D::Virtqemud
+            | D::Virtstoraged
+            | D::NfsServer => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
