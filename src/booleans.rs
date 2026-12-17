@@ -18,6 +18,7 @@ use self::BooleanDefinition as Def;
 
 /// A boolean in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
+#[allow(clippy::enum_variant_names)]
 pub(crate) enum Boolean {
     /// Pods may do what CNI plugins need to set up the node's networking.
     /// Conditions the [`Cni`](crate::entities::pod_features::PodFeatureEntity::Cni)
