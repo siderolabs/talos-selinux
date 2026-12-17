@@ -226,13 +226,16 @@ pub(crate) enum CILStatement {
     SidOrder { sids: Vec<Sid> },
     /// Declares `boolean`, starting in the `default` state.
     Boolean { boolean: Boolean, default: bool },
-    /// Puts `statements` in force only while `boolean` is on.
+    /// Puts `true_statements` in force while `boolean` is on, and
+    /// `false_statements` while it is off. An empty `false_statements` leaves
+    /// out the false branch.
     ///
     /// CIL limits what these may be (allow and type transition rules among
     /// them) and does not let them nest.
     BooleanIf {
         boolean: Boolean,
-        statements: Vec<CILStatement>,
+        true_statements: Vec<CILStatement>,
+        false_statements: Vec<CILStatement>,
     },
 }
 
@@ -385,16 +388,28 @@ impl Display for CILStatement {
             }
             CILStatement::BooleanIf {
                 boolean,
-                statements,
-            } => write!(
-                f,
-                "(booleanif {boolean} (true {}))",
-                statements
-                    .iter()
-                    .map(|statement| statement.to_string())
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            ),
+                true_statements,
+                false_statements,
+            } => {
+                write!(
+                    f,
+                    "(booleanif {boolean} (true {})",
+                    statement_list(true_statements)
+                )?;
+                if !false_statements.is_empty() {
+                    write!(f, " (false {})", statement_list(false_statements))?;
+                }
+                write!(f, ")")
+            }
         }
     }
+}
+
+/// `statements` in CIL, space separated.
+fn statement_list(statements: &[CILStatement]) -> String {
+    statements
+        .iter()
+        .map(|statement| statement.to_string())
+        .collect::<Vec<_>>()
+        .join(" ")
 }

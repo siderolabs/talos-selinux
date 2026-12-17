@@ -74,9 +74,13 @@ pub(crate) enum EntityStatement {
         class: ObjectClass,
         result: Domain,
     },
+    /// `true_statements` in force while `boolean` is on, and
+    /// `false_statements` while it is off. An empty `false_statements` leaves
+    /// out the false branch.
     BooleanIf {
         boolean: Boolean,
-        statements: Vec<EntityStatement>,
+        true_statements: Vec<EntityStatement>,
+        false_statements: Vec<EntityStatement>,
     },
 }
 
@@ -433,23 +437,63 @@ impl EntityStatement {
         boolean: Boolean,
         statements: impl IntoIterator<Item = EntityStatement>,
     ) -> EntityStatement {
-        let statements: Vec<EntityStatement> = statements.into_iter().collect();
+        let true_statements: Vec<EntityStatement> = statements.into_iter().collect();
         assert!(
-            !statements.is_empty(),
+            !true_statements.is_empty(),
             "booleanif {boolean} conditions no statements"
         );
-        assert!(
-            !statements
-                .iter()
-                .any(|statement| matches!(statement, EntityStatement::BooleanIf { .. })),
-            "booleanif {boolean} nests another booleanif"
-        );
+        assert_no_nested_boolean_if(boolean, &true_statements);
 
         EntityStatement::BooleanIf {
             boolean,
-            statements,
+            true_statements,
+            false_statements: vec![],
         }
     }
+
+    /// `true_statements` in force while `boolean` is on, and
+    /// `false_statements` while it is off.
+    ///
+    /// # Panics
+    ///
+    /// When either branch is empty (use [`EntityStatement::boolean_if`] for a
+    /// conditional with no false branch), or holds another boolean
+    /// conditional: CIL does not let them nest.
+    pub(crate) fn boolean_if_else(
+        boolean: Boolean,
+        true_statements: impl IntoIterator<Item = EntityStatement>,
+        false_statements: impl IntoIterator<Item = EntityStatement>,
+    ) -> EntityStatement {
+        let true_statements: Vec<EntityStatement> = true_statements.into_iter().collect();
+        let false_statements: Vec<EntityStatement> = false_statements.into_iter().collect();
+        assert!(
+            !true_statements.is_empty(),
+            "booleanif {boolean} conditions no statements while on"
+        );
+        assert!(
+            !false_statements.is_empty(),
+            "booleanif {boolean} conditions no statements while off"
+        );
+        assert_no_nested_boolean_if(boolean, &true_statements);
+        assert_no_nested_boolean_if(boolean, &false_statements);
+
+        EntityStatement::BooleanIf {
+            boolean,
+            true_statements,
+            false_statements,
+        }
+    }
+}
+
+/// Panics when `statements`, a branch of a conditional on `boolean`, holds
+/// another boolean conditional: CIL does not let them nest.
+fn assert_no_nested_boolean_if(boolean: Boolean, statements: &[EntityStatement]) {
+    assert!(
+        !statements
+            .iter()
+            .any(|statement| matches!(statement, EntityStatement::BooleanIf { .. })),
+        "booleanif {boolean} nests another booleanif"
+    );
 }
 
 impl CompileCILRules for EntityStatement {
@@ -480,10 +524,18 @@ impl CompileCILRules for EntityStatement {
             }],
             EntityStatement::BooleanIf {
                 boolean,
-                statements,
+                true_statements,
+                false_statements,
             } => vec![CILStatement::BooleanIf {
                 boolean: *boolean,
-                statements: statements.iter().flat_map(CompileCILRules::rules).collect(),
+                true_statements: true_statements
+                    .iter()
+                    .flat_map(CompileCILRules::rules)
+                    .collect(),
+                false_statements: false_statements
+                    .iter()
+                    .flat_map(CompileCILRules::rules)
+                    .collect(),
             }],
         }
     }
