@@ -26,6 +26,7 @@ use self::SystemEntityDefinition as Def;
 mod apid;
 mod cri_containerd;
 mod dashboard;
+mod debug_container;
 mod installer;
 mod kernel;
 mod kubelet;
@@ -35,7 +36,6 @@ mod pods;
 mod sandboxd;
 mod selinux;
 mod system_containerd;
-mod system_containers;
 mod talos_containers;
 mod trustd;
 mod udev;
@@ -57,14 +57,14 @@ pub(crate) enum SystemEntity {
     SystemContainerd,
     /// The pod (CRI) containerd.
     PodCRIContainerd,
-    /// The debug container.
-    SystemContainers,
     /// apid, the Talos API server.
     Apid,
     /// trustd, which issues certificates to other nodes.
     Trustd,
     /// The Talos installer.
     Installer,
+    /// The `talosctl debug` container.
+    DebugContainer,
     /// The CRI containerd, etcd and the Kubernetes control plane files.
     Cri,
     /// The kubelet.
@@ -113,10 +113,10 @@ impl PolicyObject for SystemEntity {
             SystemEntity::Udev => udev::Udev.policy(),
             SystemEntity::SystemContainerd => system_containerd::SystemContainerd.policy(),
             SystemEntity::PodCRIContainerd => pod_containerd::PodCRIContainerd.policy(),
-            SystemEntity::SystemContainers => system_containers::SystemContainers.policy(),
             SystemEntity::Apid => apid::Apid.policy(),
             SystemEntity::Trustd => trustd::Trustd.policy(),
             SystemEntity::Installer => installer::Installer.policy(),
+            SystemEntity::DebugContainer => debug_container::DebugContainer.policy(),
             SystemEntity::Cri => cri_containerd::CriContainerd.policy(),
             SystemEntity::Kubelet => kubelet::Kubelet.policy(),
             SystemEntity::Pods => pods::Pods.policy(),
