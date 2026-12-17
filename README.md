@@ -29,8 +29,9 @@ These are the rules the codebase tries to keep.
    There are no other inputs: no environment, no network, no state on the build host.
 2. **If it compiles, the policy it generates is valid.**
    Domains, classes, permissions, roles and users are Rust enums, so a typo is a compile error, not a policy that fails to load.
+   Keeping items as enums also allows the compiler to enforce exhaustive matching over such sets, which additionally helps to ensure correctness.
    Where the type system cannot rule something out, a constructor panics as the policy is generated, so `generate` fails instead of writing a broken policy.
-   This cannot be guaranteed in every case, but it is the goal regardless.
+   This cannot be guaranteed in every case, but it is the goal regardless. Incorrect configurations should be unpresentable.
 
 ## Map of the codebase
 
