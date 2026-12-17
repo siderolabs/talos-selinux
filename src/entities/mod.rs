@@ -7,6 +7,9 @@ use crate::entities::statement::EntityStatement;
 pub(crate) mod debug;
 pub(crate) mod extension;
 pub(crate) mod pod_features;
+// No entity builds its statements from an EntityPolicy yet.
+#[allow(unused)]
+pub(crate) mod policy;
 pub(crate) mod statement;
 pub(crate) mod system;
 

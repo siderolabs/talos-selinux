@@ -1,0 +1,429 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+//! An entity's policy, sorted into fixed buckets by what each rule lets the
+//! entity do.
+//!
+//! Each bucket holds rules of a type of its own, defined in a module of its
+//! own, which lower to [`EntityStatement`]s through [`Rule`]. The
+//! allow-style buckets check, as each rule is built, that its permissions
+//! are of classes that belong in that bucket (see [`Bucket::of`]).
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::{
+    cil::{Source, Target},
+    classes::{ObjectClass, Permission},
+    entities::statement::EntityStatement,
+};
+
+use self::{
+    conditional::Conditional, create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
+    ipc::Ipc, kernel::KernelAccess, network::Network, privileges::Privilege,
+    processes::ProcessAccess, relabel::Relabel,
+};
+
+pub(crate) mod conditional;
+pub(crate) mod create;
+pub(crate) mod devices;
+pub(crate) mod exec;
+pub(crate) mod files;
+pub(crate) mod ipc;
+pub(crate) mod kernel;
+pub(crate) mod network;
+pub(crate) mod privileges;
+pub(crate) mod processes;
+pub(crate) mod relabel;
+
+/// A rule of an [`EntityPolicy`] bucket.
+pub(crate) trait Rule {
+    /// The statements this rule lowers to.
+    fn statements(&self) -> Vec<EntityStatement>;
+}
+
+impl Rule for EntityStatement {
+    /// The statement itself.
+    fn statements(&self) -> Vec<EntityStatement> {
+        vec![self.clone()]
+    }
+}
+
+/// The statements an entity contributes, by what they let it do.
+///
+/// Fill in the buckets the entity needs, and leave the rest to
+/// [`Default`]:
+///
+/// ```ignore
+/// EntityPolicy {
+///     exec: vec![Exec::own(D::Udev, D::UdevExec)],
+///     ..Default::default()
+/// }
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct EntityPolicy {
+    /// What it runs, and the domain each runs in.
+    pub(crate) exec: Vec<Exec>,
+    /// What it does to processes: signals, ptrace, transitions, file
+    /// descriptors.
+    pub(crate) processes: Vec<ProcessAccess>,
+    /// The capabilities it holds.
+    pub(crate) privileges: Vec<Privilege>,
+    /// What it does with files, directories and links that already exist.
+    pub(crate) files: Vec<FileAccess>,
+    /// The filesystem objects it creates, and the types they get.
+    pub(crate) create: Vec<Create>,
+    /// The type changes it makes to filesystem objects.
+    pub(crate) relabel: Vec<Relabel>,
+    /// The device nodes it uses.
+    pub(crate) devices: Vec<DeviceAccess>,
+    /// Who it talks to on the node: unix sockets, System V IPC, binder.
+    pub(crate) ipc: Vec<Ipc>,
+    /// Its network and netlink sockets.
+    pub(crate) network: Vec<Network>,
+    /// What it asks of the kernel itself: modules, mounts, the security
+    /// server, BPF.
+    pub(crate) kernel: Vec<KernelAccess>,
+    /// Policy in force only while a boolean is on (or off).
+    pub(crate) conditional: Vec<Conditional>,
+    /// Statements that fit no bucket. Keep this rare: things that end up
+    /// here probably mean a new bucket is needed.
+    pub(crate) other: Vec<EntityStatement>,
+}
+
+impl EntityPolicy {
+    /// Every statement of the policy, bucket by bucket, in the order the
+    /// buckets are declared.
+    pub(crate) fn statements(&self) -> Vec<EntityStatement> {
+        // No `..`: a new bucket has to be added here too.
+        let EntityPolicy {
+            exec,
+            processes,
+            privileges,
+            files,
+            create,
+            relabel,
+            devices,
+            ipc,
+            network,
+            kernel,
+            conditional,
+            other,
+        } = self;
+
+        /// The statements of each of `rules`, in order.
+        fn lower<R: Rule>(rules: &[R]) -> Vec<EntityStatement> {
+            rules.iter().flat_map(Rule::statements).collect()
+        }
+
+        [
+            lower(exec),
+            lower(processes),
+            lower(privileges),
+            lower(files),
+            lower(create),
+            lower(relabel),
+            lower(devices),
+            lower(ipc),
+            lower(network),
+            lower(kernel),
+            lower(conditional),
+            lower(other),
+        ]
+        .concat()
+    }
+}
+
+/// The bucket that allow rules of a class belong in.
+///
+/// Exec, create and relabel rules are built only by their buckets' types,
+/// out of classes that belong elsewhere (`file`, `dir`, `process`, ...), so no
+/// class maps to them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Bucket {
+    Processes,
+    Privileges,
+    Files,
+    Devices,
+    Ipc,
+    Network,
+    Kernel,
+}
+
+impl Bucket {
+    /// The bucket allow rules of `class` belong in.
+    ///
+    /// There is no wildcard arm: a new class has to be given a bucket here.
+    pub(crate) fn of(class: ObjectClass) -> Bucket {
+        use ObjectClass as C;
+
+        match class {
+            C::Process | C::Process2 | C::Fd => Bucket::Processes,
+
+            C::Capability | C::Capability2 | C::CapUserns | C::Cap2Userns | C::UserNamespace => {
+                Bucket::Privileges
+            }
+
+            C::File
+            | C::Dir
+            | C::LnkFile
+            | C::SockFile
+            | C::FifoFile
+            | C::AnonInode
+            | C::MemfdFile => Bucket::Files,
+
+            C::ChrFile | C::BlkFile => Bucket::Devices,
+
+            C::UnixStreamSocket
+            | C::UnixDgramSocket
+            | C::Sem
+            | C::Msg
+            | C::Msgq
+            | C::Shm
+            | C::Ipc
+            | C::Binder => Bucket::Ipc,
+
+            C::Socket
+            | C::TcpSocket
+            | C::UdpSocket
+            | C::RawipSocket
+            | C::Node
+            | C::Netif
+            | C::NetlinkSocket
+            | C::PacketSocket
+            | C::KeySocket
+            | C::NetlinkRouteSocket
+            | C::NetlinkTcpdiagSocket
+            | C::NetlinkNflogSocket
+            | C::NetlinkXfrmSocket
+            | C::NetlinkSelinuxSocket
+            | C::NetlinkIscsiSocket
+            | C::NetlinkAuditSocket
+            | C::NetlinkFibLookupSocket
+            | C::NetlinkConnectorSocket
+            | C::NetlinkNetfilterSocket
+            | C::NetlinkDnrtSocket
+            | C::Association
+            | C::NetlinkKobjectUeventSocket
+            | C::NetlinkGenericSocket
+            | C::NetlinkScsitransportSocket
+            | C::NetlinkRdmaSocket
+            | C::NetlinkCryptoSocket
+            | C::AppletalkSocket
+            | C::Packet
+            | C::Peer
+            | C::TunSocket
+            | C::SctpSocket
+            | C::IcmpSocket
+            | C::Ax25Socket
+            | C::IpxSocket
+            | C::NetromSocket
+            | C::AtmpvcSocket
+            | C::X25Socket
+            | C::RoseSocket
+            | C::DecnetSocket
+            | C::AtmsvcSocket
+            | C::RdsSocket
+            | C::IrdaSocket
+            | C::PppoxSocket
+            | C::LlcSocket
+            | C::CanSocket
+            | C::TipcSocket
+            | C::BluetoothSocket
+            | C::IucvSocket
+            | C::RxrpcSocket
+            | C::IsdnSocket
+            | C::PhonetSocket
+            | C::Ieee802154Socket
+            | C::CaifSocket
+            | C::AlgSocket
+            | C::NfcSocket
+            | C::VsockSocket
+            | C::KcmSocket
+            | C::QipcrtrSocket
+            | C::SmcSocket
+            | C::InfinibandPkey
+            | C::InfinibandEndport
+            | C::XdpSocket
+            | C::MctpSocket => Bucket::Network,
+
+            C::Security
+            | C::System
+            | C::Filesystem
+            | C::Key
+            | C::Memprotect
+            | C::KernelService
+            | C::Bpf
+            | C::PerfEvent
+            | C::IoUring => Bucket::Kernel,
+        }
+    }
+}
+
+/// Permissions granted to `source` on objects of `target`, of any classes
+/// that belong in one bucket. The body of the allow-style bucket types.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Grant {
+    source: Source,
+    target: Target,
+    permissions: BTreeSet<Permission>,
+}
+
+impl Grant {
+    /// `source` granted `permissions` on objects of `target`, for `bucket`.
+    ///
+    /// # Panics
+    ///
+    /// When `permissions` is empty, or holds a permission of a class that
+    /// belongs in another bucket.
+    fn new(
+        bucket: Bucket,
+        source: impl Into<Source>,
+        target: impl Into<Target>,
+        permissions: impl IntoIterator<Item = impl Into<Permission>>,
+    ) -> Grant {
+        let source = source.into();
+        let target = target.into();
+        let permissions: BTreeSet<Permission> = permissions.into_iter().map(Into::into).collect();
+        assert!(
+            !permissions.is_empty(),
+            "grant of {source} on {target} under {bucket:?} grants no permissions"
+        );
+        for permission in &permissions {
+            let class = permission.class();
+            let belongs = Bucket::of(class);
+            assert!(
+                belongs == bucket,
+                "grant of {source} on {target} ({class} {permission}) is filed under {bucket:?}, \
+                 but {class} belongs under {belongs:?}",
+            );
+        }
+
+        Grant {
+            source,
+            target,
+            permissions,
+        }
+    }
+}
+
+impl Rule for Grant {
+    /// One allow rule for each class the permissions span, in the order the
+    /// classes are defined.
+    fn statements(&self) -> Vec<EntityStatement> {
+        let mut by_class: BTreeMap<ObjectClass, BTreeSet<Permission>> = BTreeMap::new();
+        for permission in &self.permissions {
+            by_class
+                .entry(permission.class())
+                .or_default()
+                .insert(*permission);
+        }
+
+        by_class
+            .into_iter()
+            .map(|(class, permissions)| EntityStatement::Allow {
+                source: self.source,
+                target: self.target,
+                class,
+                permissions,
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EntityPolicy, Rule, conditional::Conditional, exec::Exec, files::FileAccess};
+    use crate::{
+        booleans::Boolean,
+        classes::{
+            ObjectClass,
+            permissions::{chr_file::ChrFilePermissions, file::FilePermissions},
+        },
+        domains::domain::Domain as D,
+        entities::statement::{EntityStatement as ES, ExecInto},
+    };
+
+    #[test]
+    fn statements_follow_bucket_order() {
+        let files = FileAccess::allow(D::Udev, D::UdevRules, [FilePermissions::Read]);
+        let exec = Exec::own(D::Udev, D::UdevExec);
+        let policy = EntityPolicy {
+            // Declared after exec, but filled in first.
+            files: vec![files.clone()],
+            exec: vec![exec],
+            ..Default::default()
+        };
+
+        assert_eq!(
+            policy.statements(),
+            [exec.statements(), files.statements()].concat()
+        );
+    }
+
+    #[test]
+    fn exec_matches_the_statement_helper() {
+        assert_eq!(
+            Exec::auto(D::Init, D::ModprobeExec, D::Udev).statements(),
+            ES::exec(D::Init, D::ModprobeExec, ExecInto::Auto(D::Udev)),
+        );
+    }
+
+    #[test]
+    fn grant_lowers_to_one_allow_per_class() {
+        let classes: Vec<ObjectClass> = FileAccess::read(D::Udev, D::UdevRules)
+            .statements()
+            .into_iter()
+            .map(|statement| match statement {
+                ES::Allow { class, .. } => class,
+                other => panic!("expected an allow rule, got {other:?}"),
+            })
+            .collect();
+
+        assert_eq!(
+            classes,
+            [ObjectClass::File, ObjectClass::Dir, ObjectClass::LnkFile]
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "belongs under Devices")]
+    fn misfiled_grant_panics() {
+        FileAccess::allow(D::Init, D::KvmDevice, [ChrFilePermissions::Open]);
+    }
+
+    #[test]
+    fn conditional_wraps_the_whole_policy() {
+        let exec = Exec::own(D::Udev, D::UdevExec);
+        let conditional = Conditional::when(
+            Boolean::PodKvm,
+            EntityPolicy {
+                exec: vec![exec],
+                ..Default::default()
+            },
+        );
+
+        assert_eq!(
+            conditional.statements(),
+            vec![ES::boolean_if(Boolean::PodKvm, exec.statements())]
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "nests another conditional")]
+    fn nested_conditional_panics() {
+        Conditional::when(
+            Boolean::PodKvm,
+            EntityPolicy {
+                conditional: vec![Conditional::when(
+                    Boolean::PodTpm,
+                    EntityPolicy {
+                        exec: vec![Exec::own(D::Udev, D::UdevExec)],
+                        ..Default::default()
+                    },
+                )],
+                ..Default::default()
+            },
+        );
+    }
+}
