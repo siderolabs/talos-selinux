@@ -78,6 +78,9 @@ pub(crate) enum CompositeDomain {
     /// Device nodes with a type of their own, which udev relabels them to
     /// from the generic device_t.
     DeviceFile,
+    /// Where executables come from: every type a process may be executed
+    /// from.
+    Executable,
 }
 
 impl Display for CompositeDomain {
@@ -99,6 +102,7 @@ impl Display for CompositeDomain {
             CD::OverlayMounter => write!(f, "overlay_mounter_p"),
             CD::McsExempt => write!(f, "mcs_exempt_p"),
             CD::DeviceFile => write!(f, "device_f"),
+            CD::Executable => write!(f, "executable_f"),
         }
     }
 }
@@ -339,6 +343,30 @@ impl PolicyObject for CompositeDomain {
                     D::KvmDevice,
                     D::TapDevice,
                     D::NullDevice,
+                ],
+            ),
+            // Not lib_t: shared libraries are mapped into a process, not
+            // executed as one.
+            CD::Executable => Def::new(
+                self,
+                [
+                    // The executables of Talos itself and its host binaries.
+                    D::InitExec,
+                    D::BinExec,
+                    D::UdevExec,
+                    D::ModprobeExec,
+                    D::ContainerdExec,
+                    // Plugins, under /opt.
+                    D::CniPlugin,
+                    D::ContainerdPlugin,
+                    // Container images: the system containerd's, the CRI
+                    // containerd's, and rootfses the CRI labeled.
+                    D::SystemVar,
+                    D::ContainerdState,
+                    D::PodFile,
+                    // Binaries extensions put under /usr/local/bin, such as
+                    // QEMU.
+                    D::Usr,
                 ],
             ),
         }
