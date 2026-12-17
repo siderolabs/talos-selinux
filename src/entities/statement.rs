@@ -364,7 +364,45 @@ impl EntityStatement {
         let to = to.into();
         assert!(from != to, "{relabeler} relabels {from} to itself");
 
-        relabel_permissions()
+        let classes: [(ObjectClass, Permission, Permission); 7] = [
+            (
+                ObjectClass::File,
+                FilePermissions::RelabelFrom.into(),
+                FilePermissions::RelabelTo.into(),
+            ),
+            (
+                ObjectClass::Dir,
+                DirPermissions::RelabelFrom.into(),
+                DirPermissions::RelabelTo.into(),
+            ),
+            (
+                ObjectClass::LnkFile,
+                LnkFilePermissions::RelabelFrom.into(),
+                LnkFilePermissions::RelabelTo.into(),
+            ),
+            (
+                ObjectClass::ChrFile,
+                ChrFilePermissions::RelabelFrom.into(),
+                ChrFilePermissions::RelabelTo.into(),
+            ),
+            (
+                ObjectClass::BlkFile,
+                BlkFilePermissions::RelabelFrom.into(),
+                BlkFilePermissions::RelabelTo.into(),
+            ),
+            (
+                ObjectClass::SockFile,
+                SockFilePermissions::RelabelFrom.into(),
+                SockFilePermissions::RelabelTo.into(),
+            ),
+            (
+                ObjectClass::FifoFile,
+                FifoFilePermissions::RelabelFrom.into(),
+                FifoFilePermissions::RelabelTo.into(),
+            ),
+        ];
+
+        classes
             .into_iter()
             .flat_map(|(class, relabel_from, relabel_to)| {
                 [
@@ -464,46 +502,4 @@ fn create_permission(class: ObjectClass) -> Option<Permission> {
         ObjectClass::FifoFile => FifoFilePermissions::Create.into(),
         _ => return None,
     })
-}
-
-/// Each filesystem object class, with its `relabelfrom` and `relabelto`
-/// permissions.
-fn relabel_permissions() -> [(ObjectClass, Permission, Permission); 7] {
-    [
-        (
-            ObjectClass::File,
-            FilePermissions::RelabelFrom.into(),
-            FilePermissions::RelabelTo.into(),
-        ),
-        (
-            ObjectClass::Dir,
-            DirPermissions::RelabelFrom.into(),
-            DirPermissions::RelabelTo.into(),
-        ),
-        (
-            ObjectClass::LnkFile,
-            LnkFilePermissions::RelabelFrom.into(),
-            LnkFilePermissions::RelabelTo.into(),
-        ),
-        (
-            ObjectClass::ChrFile,
-            ChrFilePermissions::RelabelFrom.into(),
-            ChrFilePermissions::RelabelTo.into(),
-        ),
-        (
-            ObjectClass::BlkFile,
-            BlkFilePermissions::RelabelFrom.into(),
-            BlkFilePermissions::RelabelTo.into(),
-        ),
-        (
-            ObjectClass::SockFile,
-            SockFilePermissions::RelabelFrom.into(),
-            SockFilePermissions::RelabelTo.into(),
-        ),
-        (
-            ObjectClass::FifoFile,
-            FifoFilePermissions::RelabelFrom.into(),
-            FifoFilePermissions::RelabelTo.into(),
-        ),
-    ]
 }

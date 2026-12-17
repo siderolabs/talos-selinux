@@ -58,6 +58,74 @@ impl Entity for Machined {
             // Run modprobe to load modules. That modprobe runs in udev_t,
             // which has the module permissions.
             ES::exec(D::Init, D::ModprobeExec, ExecInto::Auto(D::Udev)),
+            // Label the paths machined sets up. Talos does that with
+            // lsetxattr (selinux.SetLabel and friends), which the kernel
+            // checks as a relabel. Each pair is the type the object has
+            // before, which is the type of its parent directory, the root of
+            // a tmpfs, or unlabeled_t for an xattr filesystem that was never
+            // labelled, and the type Talos gives it.
+            //
+            // Where the object already has its parent's label (the /etc
+            // files, the udev rules, the lvm lock directory), Talos skips
+            // the relabel, so those need no pair.
+            [
+                // The /run and /system tmpfs roots (mount/v3 PseudoLate).
+                (D::Tmpfs, D::Run),
+                (D::Tmpfs, D::System),
+                // The udev hwdb, copied into a fresh tmpfs.
+                (D::Tmpfs, D::UdevHwdb),
+                // The system directories (SetupSystemDirectories).
+                (D::System, D::Etc),
+                (D::System, D::SystemVar),
+                (D::System, D::SystemRun),
+                (D::SystemRun, D::SysContainerdRun),
+                (D::Run, D::PodContainerdRun),
+                // etcd's PKI, and the secrets and configuration of the
+                // static pods, under /system/secrets and /system/config.
+                (D::System, D::EtcdPki),
+                (D::System, D::KubeApiserverSecret),
+                (D::System, D::KubeControllerManagerSecret),
+                (D::System, D::KubeSchedulerSecret),
+                (D::System, D::KubeApiserverConfig),
+                (D::System, D::KubeSchedulerConfig),
+                // The sockets machined listens on: its API, the runtime
+                // sockets of apid and trustd, and the D-Bus sockets of its
+                // logind emulation.
+                (D::SystemRun, D::MachineSocket),
+                (D::SystemRun, D::ApidRuntimeSocket),
+                (D::SystemRun, D::TrustdRuntimeSocket),
+                (D::SystemRun, D::DbusServiceSocket),
+                (D::Run, D::DbusClientSocket),
+                // STATE, relabelled recursively on every read-write mount.
+                // Talos 1.9 to 1.11 left the files in it unlabeled.
+                (D::Unlabeled, D::SystemState),
+                // The roots of EPHEMERAL and of user volumes.
+                (D::Unlabeled, D::Ephemeral),
+                // The promotable volumes: a directory under EPHEMERAL by
+                // default, a filesystem of their own once promoted.
+                (D::Ephemeral, D::EtcdData),
+                (D::Unlabeled, D::EtcdData),
+                (D::Ephemeral, D::ContainerdState),
+                (D::Unlabeled, D::ContainerdState),
+                (D::Ephemeral, D::KubeletState),
+                (D::Unlabeled, D::KubeletState),
+                (D::Ephemeral, D::VarLog),
+                (D::Unlabeled, D::VarLog),
+                // The directories under them.
+                (D::VarLog, D::AuditLog),
+                (D::AuditLog, D::KubeLog),
+                (D::VarLog, D::ContainersLog),
+                (D::VarLog, D::PodsLog),
+                (D::Ephemeral, D::CniState),
+                (D::KubeletState, D::SeccompProfile),
+                // /var/run/lock, through the /var/run symlink to /run.
+                (D::Run, D::VarLock),
+                // The /opt overlay, whose upper directory is on EPHEMERAL.
+                (D::Ephemeral, D::Opt),
+            ]
+            .into_iter()
+            .flat_map(|(from, to)| ES::relabel(D::Init, from, to))
+            .collect(),
             vec![
                 // Full control of udevd and that modprobe.
                 ES::allow(D::Init, Target::Domain(D::Udev), ProcessPermissions::iter()),
