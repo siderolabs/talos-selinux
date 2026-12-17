@@ -13,9 +13,9 @@ use crate::{
 };
 
 /// The CRI containerd, etcd and the Kubernetes control plane files.
-pub(super) struct Cri;
+pub(super) struct CriContainerd;
 
-impl Entity for Cri {
+impl Entity for CriContainerd {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             exec: vec![

@@ -24,7 +24,7 @@ use crate::{
 use self::SystemEntityDefinition as Def;
 
 mod apid;
-mod cri;
+mod cri_containerd;
 mod dashboard;
 mod installer;
 mod kernel;
@@ -117,7 +117,7 @@ impl PolicyObject for SystemEntity {
             SystemEntity::Apid => apid::Apid.policy(),
             SystemEntity::Trustd => trustd::Trustd.policy(),
             SystemEntity::Installer => installer::Installer.policy(),
-            SystemEntity::Cri => cri::Cri.policy(),
+            SystemEntity::Cri => cri_containerd::CriContainerd.policy(),
             SystemEntity::Kubelet => kubelet::Kubelet.policy(),
             SystemEntity::Pods => pods::Pods.policy(),
             SystemEntity::TalosContainers => talos_containers::TalosContainers.policy(),
