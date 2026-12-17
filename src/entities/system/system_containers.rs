@@ -2,11 +2,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-//! apid, trustd, the installer and the debug container.
+//! The debug container.
 
 use crate::entities::{Entity, policy::EntityPolicy};
 
-/// apid, trustd, the installer and the debug container.
+/// The `talosctl debug` container.
 pub(super) struct SystemContainers;
 
 impl Entity for SystemContainers {

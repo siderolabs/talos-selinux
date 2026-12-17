@@ -23,8 +23,10 @@ use crate::{
 
 use self::SystemEntityDefinition as Def;
 
+mod apid;
 mod cri;
 mod dashboard;
+mod installer;
 mod kernel;
 mod kubelet;
 mod machined;
@@ -35,6 +37,7 @@ mod selinux;
 mod system_containerd;
 mod system_containers;
 mod talos_containers;
+mod trustd;
 mod udev;
 mod usermode_helper;
 mod virt;
@@ -54,8 +57,14 @@ pub(crate) enum SystemEntity {
     SystemContainerd,
     /// The pod (CRI) containerd.
     PodCRIContainerd,
-    /// apid, trustd, the installer and the debug container.
+    /// The debug container.
     SystemContainers,
+    /// apid, the Talos API server.
+    Apid,
+    /// trustd, which issues certificates to other nodes.
+    Trustd,
+    /// The Talos installer.
+    Installer,
     /// The CRI containerd, etcd and the Kubernetes control plane files.
     Cri,
     /// The kubelet.
@@ -105,6 +114,9 @@ impl PolicyObject for SystemEntity {
             SystemEntity::SystemContainerd => system_containerd::SystemContainerd.policy(),
             SystemEntity::PodCRIContainerd => pod_containerd::PodCRIContainerd.policy(),
             SystemEntity::SystemContainers => system_containers::SystemContainers.policy(),
+            SystemEntity::Apid => apid::Apid.policy(),
+            SystemEntity::Trustd => trustd::Trustd.policy(),
+            SystemEntity::Installer => installer::Installer.policy(),
             SystemEntity::Cri => cri::Cri.policy(),
             SystemEntity::Kubelet => kubelet::Kubelet.policy(),
             SystemEntity::Pods => pods::Pods.policy(),

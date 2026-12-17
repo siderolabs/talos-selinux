@@ -179,6 +179,8 @@ impl Entity for Machined {
             ipc: vec![
                 // udevadm talks to udevd over its control socket.
                 Ipc::allow(D::Init, D::Udev, [UnixStreamSocketPermissions::ConnectTo]),
+                // Connect to the sockets apid listens on.
+                Ipc::allow(D::Init, D::Apid, [UnixStreamSocketPermissions::ConnectTo]),
             ],
             network: vec![
                 // Own audit netlink socket: read audit records, manage the
