@@ -17,7 +17,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, policy::EntityPolicy, statement::EntityStatement as ES},
+    entities::{Entity, policy::EntityPolicy},
     object::PolicyObject,
 };
 
@@ -85,29 +85,26 @@ pub(crate) enum SystemEntity {
     Selinux,
 }
 
-/// The statements a system service contributes to the policy.
+/// The policy a system service contributes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SystemEntityDefinition {
     entity: SystemEntity,
-    statements: Vec<ES>,
+    policy: EntityPolicy,
 }
 
 impl CompileCILRules for SystemEntityDefinition {
     /// The statements this service contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.statements
-            .iter()
-            .flat_map(CompileCILRules::rules)
-            .collect()
+        self.policy.rules()
     }
 }
 
 impl PolicyObject for SystemEntity {
     type Definition = SystemEntityDefinition;
 
-    /// The statements this service contributes.
+    /// The policy this service contributes.
     fn definition(self) -> Def {
-        let policy: EntityPolicy = match self {
+        let policy = match self {
             SystemEntity::Kernel => kernel::Kernel.policy(),
             SystemEntity::Machined => machined::Machined.policy(),
             SystemEntity::Udev => udev::Udev.policy(),
@@ -127,21 +124,10 @@ impl PolicyObject for SystemEntity {
             SystemEntity::Virt => virt::Virt.policy(),
             SystemEntity::Selinux => selinux::Selinux.policy(),
         };
-        let statements = policy.statements();
-
-        // A service that starts several domains is granted the same rules
-        // more than once, e.g. `process setexec` for each `Requested` exec.
-        // Keep the first of each.
-        let mut unique = Vec::with_capacity(statements.len());
-        for statement in statements {
-            if !unique.contains(&statement) {
-                unique.push(statement);
-            }
-        }
 
         Def {
             entity: self,
-            statements: unique,
+            policy,
         }
     }
 }

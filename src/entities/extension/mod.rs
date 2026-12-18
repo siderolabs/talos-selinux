@@ -11,7 +11,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{Entity, policy::EntityPolicy},
     object::PolicyObject,
 };
 
@@ -121,20 +121,17 @@ pub(crate) enum ExtensionEntity {
     NfsServer,
 }
 
-/// The statements an extension service contributes to the policy.
+/// The policy an extension service contributes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ExtensionEntityDefinition {
     entity: ExtensionEntity,
-    statements: Vec<ES>,
+    policy: EntityPolicy,
 }
 
 impl CompileCILRules for ExtensionEntityDefinition {
     /// The statements this extension service contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.statements
-            .iter()
-            .flat_map(CompileCILRules::rules)
-            .collect()
+        self.policy.rules()
     }
 }
 
@@ -180,7 +177,7 @@ impl PolicyObject for ExtensionEntity {
 
         Def {
             entity: self,
-            statements: policy.statements(),
+            policy,
         }
     }
 }

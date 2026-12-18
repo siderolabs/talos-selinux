@@ -8,12 +8,13 @@
 //! Each bucket holds rules of a type of its own, defined in a module of its
 //! own, which lower to [`EntityStatement`]s through [`Rule`]. The
 //! allow-style buckets check, as each rule is built, that its permissions
-//! are of classes that belong in that bucket (see [`Bucket::of`]).
+//! are of classes that belong in that bucket (see [`Bucket::of`]). An
+//! [`EntityPolicy`] compiles to CIL through [`CompileCILRules`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    cil::{Source, Target},
+    cil::{CILStatement, CompileCILRules, Source, Target},
     classes::{ObjectClass, Permission},
     entities::statement::EntityStatement,
 };
@@ -91,10 +92,29 @@ pub(crate) struct EntityPolicy {
     pub(crate) other: Vec<EntityStatement>,
 }
 
+impl CompileCILRules for EntityPolicy {
+    /// The CIL statements of every rule, bucket by bucket, in the order the
+    /// buckets are declared.
+    ///
+    /// Rules may lower to the same statement more than once, e.g. `process
+    /// setexec` for each `Requested` exec of an entity that starts several
+    /// domains. Those are kept.
+    fn rules(&self) -> Vec<CILStatement> {
+        self.entity_statements()
+            .iter()
+            .flat_map(CompileCILRules::rules)
+            .collect()
+    }
+}
+
 impl EntityPolicy {
     /// Every statement of the policy, bucket by bucket, in the order the
     /// buckets are declared.
-    pub(crate) fn statements(&self) -> Vec<EntityStatement> {
+    ///
+    /// Private to the policy module: a [`Conditional`] builds its boolean
+    /// conditional out of these. Everything else compiles a policy through
+    /// [`CompileCILRules`].
+    fn entity_statements(&self) -> Vec<EntityStatement> {
         // No `..`: a new bucket has to be added here too.
         let EntityPolicy {
             exec,
@@ -336,6 +356,7 @@ mod tests {
     use super::{EntityPolicy, Rule, conditional::Conditional, exec::Exec, files::FileAccess};
     use crate::{
         booleans::Boolean,
+        cil::{CILStatement, CompileCILRules},
         classes::{
             ObjectClass,
             permissions::{chr_file::ChrFilePermissions, file::FilePermissions},
@@ -344,8 +365,13 @@ mod tests {
         entities::statement::{EntityStatement as ES, ExecInto},
     };
 
+    /// The CIL statements `statements` compile to.
+    fn compile(statements: &[ES]) -> Vec<CILStatement> {
+        statements.iter().flat_map(CompileCILRules::rules).collect()
+    }
+
     #[test]
-    fn statements_follow_bucket_order() {
+    fn rules_follow_bucket_order() {
         let files = FileAccess::allow(D::Udev, D::UdevRules, [FilePermissions::Read]);
         let exec = Exec::own(D::Udev, D::UdevExec);
         let policy = EntityPolicy {
@@ -356,8 +382,8 @@ mod tests {
         };
 
         assert_eq!(
-            policy.statements(),
-            [exec.statements(), files.statements()].concat()
+            policy.rules(),
+            compile(&[exec.statements(), files.statements()].concat())
         );
     }
 

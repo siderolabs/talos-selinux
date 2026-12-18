@@ -14,6 +14,6 @@ pub(crate) mod system;
 /// Something that contributes rules to the policy.
 pub(crate) trait Entity {
     /// The rules this entity contributes, sorted into buckets by what they
-    /// let it do. Lower them with [`EntityPolicy::statements`].
+    /// let it do.
     fn policy(&self) -> EntityPolicy;
 }

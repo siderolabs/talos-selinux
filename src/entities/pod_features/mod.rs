@@ -12,7 +12,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, statement::EntityStatement as ES},
+    entities::{Entity, policy::EntityPolicy},
     object::PolicyObject,
 };
 
@@ -48,20 +48,17 @@ pub(crate) enum PodFeatureEntity {
     Tpm,
 }
 
-/// The statements a pod feature contributes to the policy.
+/// The policy a pod feature contributes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct PodFeatureEntityDefinition {
     entity: PodFeatureEntity,
-    statements: Vec<ES>,
+    policy: EntityPolicy,
 }
 
 impl CompileCILRules for PodFeatureEntityDefinition {
     /// The statements this pod feature contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.statements
-            .iter()
-            .flat_map(CompileCILRules::rules)
-            .collect()
+        self.policy.rules()
     }
 }
 
@@ -80,7 +77,7 @@ impl PolicyObject for PodFeatureEntity {
 
         Def {
             entity: self,
-            statements: policy.statements(),
+            policy,
         }
     }
 }

@@ -50,8 +50,8 @@ impl Conditional {
 
 impl Rule for Conditional {
     fn statements(&self) -> Vec<EntityStatement> {
-        let on = self.on.statements();
-        let off = self.off.statements();
+        let on = self.on.entity_statements();
+        let off = self.off.entity_statements();
 
         vec![if off.is_empty() {
             EntityStatement::boolean_if(self.boolean, on)
