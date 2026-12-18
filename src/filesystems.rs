@@ -504,3 +504,26 @@ impl PolicyObject for Filesystem {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every filesystem's definition builds without panicking.
+    #[test]
+    fn every_filesystem_builds() {
+        for filesystem in Filesystem::iter() {
+            filesystem.definition();
+        }
+    }
+
+    /// Every filesystem's definition compiles to CIL without panicking.
+    #[test]
+    fn every_filesystem_compiles() {
+        for filesystem in Filesystem::iter() {
+            filesystem.definition().rules();
+        }
+    }
+}

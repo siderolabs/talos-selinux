@@ -93,3 +93,26 @@ impl PolicyObject for Boolean {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every boolean's definition builds without panicking.
+    #[test]
+    fn every_boolean_builds() {
+        for boolean in Boolean::iter() {
+            boolean.definition();
+        }
+    }
+
+    /// Every boolean's definition compiles to CIL without panicking.
+    #[test]
+    fn every_boolean_compiles() {
+        for boolean in Boolean::iter() {
+            boolean.definition().rules();
+        }
+    }
+}

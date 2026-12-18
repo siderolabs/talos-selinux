@@ -109,3 +109,26 @@ impl Display for LevelRange {
         write!(f, "({} {})", self.low, self.high)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every level's definition builds without panicking.
+    #[test]
+    fn every_level_builds() {
+        for level in Level::iter() {
+            level.definition();
+        }
+    }
+
+    /// Every level's definition compiles to CIL without panicking.
+    #[test]
+    fn every_level_compiles() {
+        for level in Level::iter() {
+            level.definition().rules();
+        }
+    }
+}

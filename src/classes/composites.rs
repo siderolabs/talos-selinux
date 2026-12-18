@@ -72,3 +72,18 @@ impl PolicyObject for CompositePermission {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every composite permission's definition builds without panicking.
+    #[test]
+    fn every_composite_permission_builds() {
+        for composite in CompositePermission::iter() {
+            composite.definition();
+        }
+    }
+}

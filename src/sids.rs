@@ -259,4 +259,20 @@ mod tests {
 
         assert_eq!(numbers, (1..=numbers.len() as u32).collect::<Vec<_>>());
     }
+
+    /// Every SID's definition builds without panicking.
+    #[test]
+    fn every_sid_builds() {
+        for sid in Sid::iter() {
+            sid.definition();
+        }
+    }
+
+    /// Every SID's definition compiles to CIL without panicking.
+    #[test]
+    fn every_sid_compiles() {
+        for sid in Sid::iter() {
+            sid.definition().rules();
+        }
+    }
 }

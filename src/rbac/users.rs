@@ -84,3 +84,24 @@ impl PolicyObject for User {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every user's definition builds without panicking.
+    #[test]
+    fn every_user_builds() {
+        for user in User::iter() {
+            user.definition();
+        }
+    }
+
+    /// Every user's definition compiles to CIL without panicking.
+    #[test]
+    fn every_user_compiles() {
+        for user in User::iter() {
+            user.definition().rules();
+        }
+    }
+}

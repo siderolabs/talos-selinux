@@ -1195,3 +1195,26 @@ impl Display for FileKind {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every domain's definition builds without panicking.
+    #[test]
+    fn every_domain_builds() {
+        for domain in Domain::iter() {
+            domain.definition();
+        }
+    }
+
+    /// Every domain's definition compiles to CIL without panicking.
+    #[test]
+    fn every_domain_compiles() {
+        for domain in Domain::iter() {
+            domain.definition().rules();
+        }
+    }
+}

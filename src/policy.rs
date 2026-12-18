@@ -169,3 +169,27 @@ impl CompileCILRules for SELinuxPolicy {
         rules
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The policy with every extension service and pod feature compiles to
+    /// CIL without panicking.
+    #[test]
+    fn full_policy_compiles() {
+        assert!(!SELinuxPolicy::default().rules().is_empty());
+    }
+
+    /// The policy with no extension services or pod features compiles to CIL
+    /// without panicking.
+    #[test]
+    fn minimal_policy_compiles() {
+        let config = PolicyConfig {
+            extensions: BTreeSet::new(),
+            pod_features: BTreeSet::new(),
+        };
+
+        assert!(!SELinuxPolicy::new(&config).rules().is_empty());
+    }
+}

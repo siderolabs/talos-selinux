@@ -81,3 +81,24 @@ impl PolicyObject for Role {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every role's definition builds without panicking.
+    #[test]
+    fn every_role_builds() {
+        for role in Role::iter() {
+            role.definition();
+        }
+    }
+
+    /// Every role's definition compiles to CIL without panicking.
+    #[test]
+    fn every_role_compiles() {
+        for role in Role::iter() {
+            role.definition().rules();
+        }
+    }
+}

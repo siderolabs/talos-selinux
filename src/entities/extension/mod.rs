@@ -184,3 +184,27 @@ impl PolicyObject for ExtensionEntity {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every extension service's definition builds without panicking.
+    #[test]
+    fn every_extension_builds() {
+        for entity in ExtensionEntity::iter() {
+            entity.definition();
+        }
+    }
+
+    /// Every extension service's definition compiles to CIL without
+    /// panicking.
+    #[test]
+    fn every_extension_compiles() {
+        for entity in ExtensionEntity::iter() {
+            entity.definition().rules();
+        }
+    }
+}

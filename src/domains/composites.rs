@@ -389,4 +389,20 @@ mod tests {
             CD::AnyProcessDomain.definition().domains
         );
     }
+
+    /// Every composite domain's definition builds without panicking.
+    #[test]
+    fn every_composite_domain_builds() {
+        for composite in CD::iter() {
+            composite.definition();
+        }
+    }
+
+    /// Every composite domain's definition compiles to CIL without panicking.
+    #[test]
+    fn every_composite_domain_compiles() {
+        for composite in CD::iter() {
+            composite.definition().rules();
+        }
+    }
 }

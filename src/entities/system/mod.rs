@@ -145,3 +145,26 @@ impl PolicyObject for SystemEntity {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every service's definition builds without panicking.
+    #[test]
+    fn every_service_builds() {
+        for entity in SystemEntity::iter() {
+            entity.definition();
+        }
+    }
+
+    /// Every service's definition compiles to CIL without panicking.
+    #[test]
+    fn every_service_compiles() {
+        for entity in SystemEntity::iter() {
+            entity.definition().rules();
+        }
+    }
+}

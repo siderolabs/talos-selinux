@@ -51,3 +51,27 @@ impl PolicyObject for DebugEntity {
         match self {}
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use strum::IntoEnumIterator;
+
+    use super::*;
+
+    /// Every debug entity's definition builds without panicking.
+    #[test]
+    fn every_debug_entity_builds() {
+        for entity in DebugEntity::iter() {
+            entity.definition();
+        }
+    }
+
+    /// Every debug entity's definition compiles to CIL without panicking.
+    #[test]
+    fn every_debug_entity_compiles() {
+        for entity in DebugEntity::iter() {
+            #[allow(unused)]
+            entity.definition().rules();
+        }
+    }
+}
