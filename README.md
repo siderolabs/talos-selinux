@@ -26,13 +26,19 @@ These are the rules the codebase tries to keep.
 
 1. **The program is a pure function.**
    One binary and one config produce one output policy.
-   There are no other inputs: no environment, no network, no state on the build host.
+   There are no other inputs: no environment, no network, etc.
 2. **If it compiles, the policy it generates is valid.**
    Domains, classes, permissions, roles and users are Rust enums, so a typo is a compile error, not a policy that fails to load.
    Keeping items as enums also allows the compiler to enforce exhaustive matching over such sets, which additionally helps to ensure correctness.
    Where the type system cannot rule something out, a constructor panics as the policy is generated, so `generate` fails instead of writing a broken policy.
    This cannot be guaranteed in every case, but it is the goal regardless.
    Incorrect configurations should be unrepresentable.
+3. **The codebase grows along a fixed set of dimensions.**
+   Most change over time should be additions along a few known axes: a new `Domain` variant, a new entity with corresponding `EntityPolicy`, a new rule in an existing bucket, etc.
+   Each addition should look like its neighbors, and touch little outside its own dimension (see [Adding an extension service](#adding-an-extension-service)).
+   The core (`src/cil.rs`, `src/object.rs`, the `EntityPolicy` buckets, permissions, RBAC) should rarely change.
+   When a change does not fit an existing dimension, treat that as a design question: either rework it to fit, or deliberately add a new dimension, rather than adding a one-off special case.
+   This way the codebase gets bigger over time without getting proportionally harder to understand, and its entropy grows at a sustainable rate.
 
 ## Map of the codebase
 
