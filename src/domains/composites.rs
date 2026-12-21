@@ -18,9 +18,10 @@
 //!     │   ├── extension_p     extension services
 //!     │   └── svirt_p         virtual machines
 //!     └── cri_container_p     started by the CRI containerd
-//!         ├── talos_cri_p     etcd and the kubelet
 //!         ├── pod_p           Kubernetes pods
-//!         └── taloscontainer_p `ContainerConfig` containers
+//!         └── cri_system_container_p  everything but pods
+//!             ├── talos_cri_p         etcd and the kubelet
+//!             └── taloscontainer_p    `ContainerConfig` containers
 //! ```
 //!
 //! The rest group domains by what they do, across the tree.
@@ -59,6 +60,9 @@ pub(crate) enum CompositeDomain {
     Svirt,
     /// Containers run by the CRI containerd.
     CriContainer,
+    /// Containers the CRI containerd runs for Talos rather than for
+    /// Kubernetes: everything but pods.
+    CriSystemContainer,
     /// The Talos services run by the CRI containerd: etcd and the kubelet.
     TalosCri,
     /// Kubernetes pods, which the kubelet asks the CRI containerd for.
@@ -73,6 +77,8 @@ pub(crate) enum CompositeDomain {
     OverlayMounter,
     /// Domains exempt from MCS category checks.
     McsExempt,
+    /// libvirt's daemons and the virtual machines they run.
+    Hypervisor,
 
     // Objects.
     /// Device nodes with a type of their own, which udev relabels them to
@@ -95,12 +101,14 @@ impl Display for CompositeDomain {
             CD::Extension => write!(f, "extension_p"),
             CD::Svirt => write!(f, "svirt_p"),
             CD::CriContainer => write!(f, "cri_container_p"),
+            CD::CriSystemContainer => write!(f, "cri_system_container_p"),
             CD::TalosCri => write!(f, "talos_cri_p"),
             CD::Pod => write!(f, "pod_p"),
             CD::Taloscontainer => write!(f, "taloscontainer_p"),
             CD::Containerd => write!(f, "containerd_p"),
             CD::OverlayMounter => write!(f, "overlay_mounter_p"),
             CD::McsExempt => write!(f, "mcs_exempt_p"),
+            CD::Hypervisor => write!(f, "hypervisor_p"),
             CD::DeviceFile => write!(f, "device_f"),
             CD::Executable => write!(f, "executable_f"),
         }
@@ -320,6 +328,15 @@ impl PolicyObject for CompositeDomain {
                     D::TaloscontainerMachined,
                 ],
             ),
+            CD::CriSystemContainer => Def::new(
+                self,
+                [
+                    D::Etcd,
+                    D::Kubelet,
+                    D::Taloscontainer,
+                    D::TaloscontainerMachined,
+                ],
+            ),
             CD::TalosCri => Def::new(self, [D::Etcd, D::Kubelet]),
             CD::Pod => Def::new(self, [D::Pod, D::PodPrivileged]),
             CD::Taloscontainer => Def::new(self, [D::Taloscontainer, D::TaloscontainerMachined]),
@@ -328,6 +345,17 @@ impl PolicyObject for CompositeDomain {
             CD::McsExempt => Def::new(
                 self,
                 [D::Init, D::PodCRIContainerd, D::Kubelet, D::PodPrivileged],
+            ),
+            CD::Hypervisor => Def::new(
+                self,
+                [
+                    D::Virtlogd,
+                    D::Virtlockd,
+                    D::Virtqemud,
+                    D::Virtstoraged,
+                    D::Svirt,
+                    D::SvirtTcg,
+                ],
             ),
             // Not device_t, which nodes are relabelled away from, nor
             // null_device_t, the initial SID that is no devtmpfs node.
@@ -387,6 +415,48 @@ mod tests {
         assert_eq!(
             host.union(&container).copied().collect::<HashSet<_>>(),
             CD::AnyProcessDomain.definition().domains
+        );
+    }
+
+    /// Every CRI container is a pod or a CRI system container, and none is
+    /// both.
+    #[test]
+    fn pod_and_cri_system_container_split_cri_container_p() {
+        let pod = CD::Pod.definition().domains;
+        let system = CD::CriSystemContainer.definition().domains;
+
+        assert!(pod.is_disjoint(&system));
+        assert_eq!(
+            pod.union(&system).copied().collect::<HashSet<_>>(),
+            CD::CriContainer.definition().domains
+        );
+    }
+
+    /// Every CRI system container is part of Talos itself or a
+    /// `ContainerConfig` container, and none is both.
+    #[test]
+    fn talos_cri_and_taloscontainer_split_cri_system_container_p() {
+        let talos_cri = CD::TalosCri.definition().domains;
+        let taloscontainer = CD::Taloscontainer.definition().domains;
+
+        assert!(talos_cri.is_disjoint(&taloscontainer));
+        assert_eq!(
+            talos_cri
+                .union(&taloscontainer)
+                .copied()
+                .collect::<HashSet<_>>(),
+            CD::CriSystemContainer.definition().domains
+        );
+    }
+
+    /// The hypervisor holds every virtual machine.
+    #[test]
+    fn hypervisor_holds_svirt_p() {
+        assert!(
+            CD::Svirt
+                .definition()
+                .domains
+                .is_subset(&CD::Hypervisor.definition().domains)
         );
     }
 
