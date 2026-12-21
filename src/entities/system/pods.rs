@@ -5,10 +5,11 @@
 //! Kubernetes pods.
 
 use crate::{
+    cil::Target,
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec},
+        policy::{EntityPolicy, exec::Exec, filesystem::FilesystemAccess},
     },
 };
 
@@ -31,6 +32,12 @@ impl Entity for Pods {
             .into_iter()
             .map(|domain| Exec::own(domain, D::PodFile))
             .collect(),
+            filesystem: vec![
+                // Container files may be on a filesystem mounted with
+                // context=pod_file_t, or on tmpfs.
+                FilesystemAccess::associate(D::PodFile, Target::SelfDomain),
+                FilesystemAccess::associate(D::PodFile, D::Tmpfs),
+            ],
             ..Default::default()
         }
     }

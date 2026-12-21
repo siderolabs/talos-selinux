@@ -22,8 +22,9 @@ use crate::{
     entities::{
         Entity,
         policy::{
-            EntityPolicy, devices::DeviceAccess, exec::Exec, files::FileAccess, ipc::Ipc,
-            kernel::KernelAccess, network::Network, processes::ProcessAccess, relabel::Relabel,
+            EntityPolicy, devices::DeviceAccess, exec::Exec, files::FileAccess,
+            filesystem::FilesystemAccess, ipc::Ipc, network::Network, processes::ProcessAccess,
+            relabel::Relabel,
         },
     },
 };
@@ -176,6 +177,24 @@ impl Entity for Machined {
                 // before it starts a guest.
                 DeviceAccess::read_write_chr(D::Init, D::KvmDevice),
             ],
+            filesystem: vec![
+                // Talos grants this through the `any_f` file attribute, which
+                // k8s_conf_t is in. It stands in for it until file attributes
+                // are modelled.
+                //
+                // Mount the /etc/kubernetes tmpfs with the k8s_conf_t label,
+                // and unmount it (subset: filesystem).
+                FilesystemAccess::allow(
+                    D::Init,
+                    D::K8sConf,
+                    [
+                        FilesystemPermissions::Mount,
+                        FilesystemPermissions::Unmount,
+                        FilesystemPermissions::GetAttr,
+                        FilesystemPermissions::RelabelTo,
+                    ],
+                ),
+            ],
             ipc: vec![
                 // udevadm talks to udevd over its control socket.
                 Ipc::allow(D::Init, D::Udev, [UnixStreamSocketPermissions::ConnectTo]),
@@ -206,24 +225,6 @@ impl Entity for Machined {
                 Network::own_sockets::<NetlinkNflogSocketPermissions>(D::Init),
                 // Netlink protocols without a class of their own.
                 Network::own_sockets::<NetlinkSocketPermissions>(D::Init),
-            ],
-            kernel: vec![
-                // Talos grants this through the `any_f` file attribute, which
-                // k8s_conf_t is in. It stands in for it until file attributes
-                // are modelled.
-                //
-                // Mount the /etc/kubernetes tmpfs with the k8s_conf_t label,
-                // and unmount it (subset: filesystem).
-                KernelAccess::allow(
-                    D::Init,
-                    D::K8sConf,
-                    [
-                        FilesystemPermissions::Mount,
-                        FilesystemPermissions::Unmount,
-                        FilesystemPermissions::GetAttr,
-                        FilesystemPermissions::RelabelTo,
-                    ],
-                ),
             ],
             ..Default::default()
         }

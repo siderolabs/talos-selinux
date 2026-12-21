@@ -9,7 +9,10 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, devices::DeviceAccess, exec::Exec, processes::ProcessAccess},
+        policy::{
+            EntityPolicy, devices::DeviceAccess, exec::Exec, filesystem::FilesystemAccess,
+            processes::ProcessAccess,
+        },
     },
 };
 
@@ -37,6 +40,11 @@ impl Entity for Virt {
                 // Only svirt_t: svirt_tcg_t emulates the CPU in software and
                 // never opens it.
                 DeviceAccess::read_write_chr(D::Svirt, D::KvmDevice),
+            ],
+            filesystem: vec![
+                // When libvirt gives QEMU a private /dev, it creates the node
+                // on tmpfs and copies the label of the host node onto it.
+                FilesystemAccess::associate(D::KvmDevice, D::Tmpfs),
             ],
             ..Default::default()
         }

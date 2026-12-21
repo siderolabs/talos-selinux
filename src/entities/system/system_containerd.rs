@@ -9,7 +9,9 @@ use crate::{
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, processes::ProcessAccess},
+        policy::{
+            EntityPolicy, exec::Exec, filesystem::FilesystemAccess, processes::ProcessAccess,
+        },
     },
 };
 
@@ -43,6 +45,10 @@ impl Entity for SystemContainerd {
                 ),
                 // Signal the containers it runs.
                 ProcessAccess::signal(D::SystemContainerd, CD::SystemContainer),
+            ],
+            filesystem: vec![
+                // Its runtime files live in /run, a tmpfs.
+                FilesystemAccess::associate(D::SysContainerdRun, D::Tmpfs),
             ],
             ..Default::default()
         }

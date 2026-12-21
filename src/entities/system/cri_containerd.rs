@@ -8,7 +8,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec},
+        policy::{EntityPolicy, exec::Exec, filesystem::FilesystemAccess},
     },
 };
 
@@ -23,6 +23,20 @@ impl Entity for CriContainerd {
                 // `process setexec` also lets containerd start containers in
                 // the domain they ask for.
                 Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Kubelet),
+            ],
+            filesystem: vec![
+                // etcd's PKI, the control plane's configuration and secrets,
+                // and /var/lock are written to tmpfs.
+                FilesystemAccess::associate(D::EtcdPki, D::Tmpfs),
+                FilesystemAccess::associate(D::KubeApiserverConfig, D::Tmpfs),
+                FilesystemAccess::associate(D::KubeSchedulerConfig, D::Tmpfs),
+                FilesystemAccess::associate(D::KubeApiserverSecret, D::Tmpfs),
+                FilesystemAccess::associate(D::KubeControllerManagerSecret, D::Tmpfs),
+                FilesystemAccess::associate(D::KubeSchedulerSecret, D::Tmpfs),
+                FilesystemAccess::associate(D::VarLock, D::Tmpfs),
+                // /etc/cni is a tmpfs mounted with context=cni_conf_t, which
+                // labels its superblock cni_conf_t too.
+                FilesystemAccess::associate(D::CniConf, D::CniConf),
             ],
             ..Default::default()
         }

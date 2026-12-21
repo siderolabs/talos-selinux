@@ -21,8 +21,8 @@ use crate::{
 
 use self::{
     conditional::Conditional, create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
-    ipc::Ipc, kernel::KernelAccess, network::Network, privileges::Privilege,
-    processes::ProcessAccess, relabel::Relabel,
+    filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, network::Network,
+    privileges::Privilege, processes::ProcessAccess, relabel::Relabel,
 };
 
 pub(crate) mod conditional;
@@ -30,6 +30,7 @@ pub(crate) mod create;
 pub(crate) mod devices;
 pub(crate) mod exec;
 pub(crate) mod files;
+pub(crate) mod filesystem;
 pub(crate) mod ipc;
 pub(crate) mod kernel;
 pub(crate) mod network;
@@ -78,12 +79,15 @@ pub(crate) struct EntityPolicy {
     pub(crate) relabel: Vec<Relabel>,
     /// The device nodes it uses.
     pub(crate) devices: Vec<DeviceAccess>,
+    /// What it does to whole filesystems (mounting, statfs, quotas), and
+    /// the filesystems file types may live on (`associate`).
+    pub(crate) filesystem: Vec<FilesystemAccess>,
     /// Who it talks to on the node: unix sockets, System V IPC, binder.
     pub(crate) ipc: Vec<Ipc>,
     /// Its network and netlink sockets.
     pub(crate) network: Vec<Network>,
-    /// What it asks of the kernel itself: modules, mounts, the security
-    /// server, BPF.
+    /// What it asks of the kernel itself: modules, the security server,
+    /// keys, BPF.
     pub(crate) kernel: Vec<KernelAccess>,
     /// Policy in force only while a boolean is on (or off).
     pub(crate) conditional: Vec<Conditional>,
@@ -124,6 +128,7 @@ impl EntityPolicy {
             create,
             relabel,
             devices,
+            filesystem,
             ipc,
             network,
             kernel,
@@ -144,6 +149,7 @@ impl EntityPolicy {
             lower(create),
             lower(relabel),
             lower(devices),
+            lower(filesystem),
             lower(ipc),
             lower(network),
             lower(kernel),
@@ -165,6 +171,7 @@ pub(crate) enum Bucket {
     Privileges,
     Files,
     Devices,
+    Filesystem,
     Ipc,
     Network,
     Kernel,
@@ -193,6 +200,8 @@ impl Bucket {
             | C::MemfdFile => Bucket::Files,
 
             C::ChrFile | C::BlkFile => Bucket::Devices,
+
+            C::Filesystem => Bucket::Filesystem,
 
             C::UnixStreamSocket
             | C::UnixDgramSocket
@@ -269,7 +278,6 @@ impl Bucket {
 
             C::Security
             | C::System
-            | C::Filesystem
             | C::Key
             | C::Memprotect
             | C::KernelService
@@ -353,13 +361,19 @@ impl Rule for Grant {
 
 #[cfg(test)]
 mod tests {
-    use super::{EntityPolicy, Rule, conditional::Conditional, exec::Exec, files::FileAccess};
+    use super::{
+        EntityPolicy, Rule, conditional::Conditional, exec::Exec, files::FileAccess,
+        filesystem::FilesystemAccess, kernel::KernelAccess,
+    };
     use crate::{
         booleans::Boolean,
         cil::{CILStatement, CompileCILRules},
         classes::{
             ObjectClass,
-            permissions::{chr_file::ChrFilePermissions, file::FilePermissions},
+            permissions::{
+                chr_file::ChrFilePermissions, file::FilePermissions,
+                filesystem::FilesystemPermissions,
+            },
         },
         domains::domain::Domain as D,
         entities::statement::{EntityStatement as ES, ExecInto},
@@ -416,6 +430,25 @@ mod tests {
     #[should_panic(expected = "belongs under Devices")]
     fn misfiled_grant_panics() {
         FileAccess::allow(D::Init, D::KvmDevice, [ChrFilePermissions::Open]);
+    }
+
+    #[test]
+    #[should_panic(expected = "belongs under Filesystem")]
+    fn filesystem_permissions_belong_in_their_own_bucket() {
+        KernelAccess::allow(D::Init, D::Fs, [FilesystemPermissions::Mount]);
+    }
+
+    #[test]
+    fn associate_lowers_to_one_filesystem_allow() {
+        assert_eq!(
+            FilesystemAccess::associate(D::Ephemeral, D::Fs).statements(),
+            vec![ES::Allow {
+                source: D::Ephemeral.into(),
+                target: D::Fs.into(),
+                class: ObjectClass::Filesystem,
+                permissions: [FilesystemPermissions::Associate.into()].into(),
+            }]
+        );
     }
 
     #[test]

@@ -19,8 +19,8 @@ pub(crate) struct KernelAccess(Grant);
 
 impl KernelAccess {
     /// `source` granted `permissions` on objects of `target`: modules and
-    /// other `system` operations, mounting filesystems, the security server,
-    /// keys, BPF, perf events, io_uring.
+    /// other `system` operations, the security server, keys, BPF, perf
+    /// events, io_uring.
     ///
     /// # Panics
     ///

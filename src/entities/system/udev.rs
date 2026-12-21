@@ -21,8 +21,8 @@ use crate::{
         Entity,
         policy::{
             EntityPolicy, create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
-            ipc::Ipc, kernel::KernelAccess, privileges::Privilege, processes::ProcessAccess,
-            relabel::Relabel,
+            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, privileges::Privilege,
+            processes::ProcessAccess, relabel::Relabel,
         },
     },
 };
@@ -354,10 +354,15 @@ impl Entity for Udev {
                 KernelAccess::allow(D::Udev, D::Kernel, [KeyPermissions::Search]),
                 // dmsetup reads the system's IPC limits.
                 KernelAccess::allow(D::Udev, D::Kernel, [SystemPermissions::IpcInfo]),
-                // TODO: udev.cil also lets udev_rules_t, udev_hwdb_t,
-                // udev_run_t and mdadm_run_t associate with tmpfs_t (and
-                // udev_rules_t with itself). Those describe objects rather
-                // than an entity's access, so they need a home of their own.
+            ],
+            filesystem: vec![
+                // Some rules and hwdb files are on tmpfs, as is /run, where
+                // udev and mdadm keep their runtime files.
+                FilesystemAccess::associate(D::UdevRules, D::Tmpfs),
+                FilesystemAccess::associate(D::UdevRules, D::UdevRules),
+                FilesystemAccess::associate(D::UdevHwdb, D::Tmpfs),
+                FilesystemAccess::associate(D::UdevRun, D::Tmpfs),
+                FilesystemAccess::associate(D::MdadmRun, D::Tmpfs),
             ],
             ..Default::default()
         }

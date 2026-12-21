@@ -8,16 +8,16 @@ use strum::IntoEnumIterator;
 
 use crate::{
     classes::permissions::{
-        dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-        key::KeyPermissions, lnk_file::LnkFilePermissions, process::ProcessPermissions,
-        process2::Process2Permissions, unix_stream_socket::UnixStreamSocketPermissions,
+        dir::DirPermissions, file::FilePermissions, key::KeyPermissions,
+        lnk_file::LnkFilePermissions, process::ProcessPermissions, process2::Process2Permissions,
+        unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
         policy::{
-            EntityPolicy, files::FileAccess, ipc::Ipc, kernel::KernelAccess,
-            processes::ProcessAccess,
+            EntityPolicy, files::FileAccess, filesystem::FilesystemAccess, ipc::Ipc,
+            kernel::KernelAccess, processes::ProcessAccess,
         },
     },
 };
@@ -134,17 +134,11 @@ impl Entity for Sandboxd {
                         KeyPermissions::Create,
                     ],
                 ),
+            ],
+            filesystem: vec![
                 // Anchor the namespace: replace the host procfs with one
                 // scoped to the new PID namespace.
-                KernelAccess::allow(
-                    D::Sandboxd,
-                    D::Procfs,
-                    [
-                        FilesystemPermissions::Mount,
-                        FilesystemPermissions::Remount,
-                        FilesystemPermissions::Unmount,
-                    ],
-                ),
+                FilesystemAccess::mount(D::Sandboxd, D::Procfs),
             ],
             ..Default::default()
         }

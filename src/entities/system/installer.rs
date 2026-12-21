@@ -9,7 +9,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, ipc::Ipc, kernel::KernelAccess},
+        policy::{EntityPolicy, exec::Exec, filesystem::FilesystemAccess, ipc::Ipc},
     },
 };
 
@@ -32,17 +32,17 @@ impl Entity for Installer {
                 // system containerd's exec.
                 Exec::own(D::Installer, D::SystemVar),
             ],
-            ipc: vec![
-                // Talk to machined over its API socket.
-                Ipc::connect_stream(D::Installer, D::Init, D::MachineSocket),
-            ],
-            kernel: vec![
+            filesystem: vec![
                 // Mount and unmount /boot and the ESP.
-                KernelAccess::allow(
+                FilesystemAccess::allow(
                     D::Installer,
                     D::Fs,
                     [FilesystemPermissions::Mount, FilesystemPermissions::Unmount],
                 ),
+            ],
+            ipc: vec![
+                // Talk to machined over its API socket.
+                Ipc::connect_stream(D::Installer, D::Init, D::MachineSocket),
             ],
             ..Default::default()
         }

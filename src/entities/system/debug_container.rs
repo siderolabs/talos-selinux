@@ -15,7 +15,10 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, kernel::KernelAccess, privileges::Privilege},
+        policy::{
+            EntityPolicy, exec::Exec, filesystem::FilesystemAccess, kernel::KernelAccess,
+            privileges::Privilege,
+        },
     },
 };
 
@@ -42,10 +45,10 @@ impl Entity for DebugContainer {
                 // Read the kernel log.
                 Privilege::allow(D::Debug, [Capability2Permissions::Syslog]),
             ],
-            kernel: vec![
+            filesystem: vec![
                 // Mount, inspect and watch filesystems, and manage their
                 // quotas.
-                KernelAccess::allow(
+                FilesystemAccess::allow(
                     D::Debug,
                     D::Fs,
                     [
@@ -58,6 +61,8 @@ impl Entity for DebugContainer {
                         FilesystemPermissions::Watch,
                     ],
                 ),
+            ],
+            kernel: vec![
                 // Everything on its own keyrings.
                 KernelAccess::allow(D::Debug, Target::SelfDomain, KeyPermissions::iter()),
                 // Read the kernel log.

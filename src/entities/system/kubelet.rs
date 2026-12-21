@@ -4,13 +4,26 @@
 
 //! The kubelet.
 
-use crate::entities::{Entity, policy::EntityPolicy};
+use crate::{
+    domains::domain::Domain as D,
+    entities::{
+        Entity,
+        policy::{EntityPolicy, filesystem::FilesystemAccess},
+    },
+};
 
 /// The kubelet.
 pub(super) struct Kubelet;
 
 impl Entity for Kubelet {
     fn policy(&self) -> EntityPolicy {
-        EntityPolicy::default()
+        EntityPolicy {
+            filesystem: vec![
+                // /etc/kubernetes is a tmpfs mounted with context=k8s_conf_t,
+                // which labels its superblock k8s_conf_t too.
+                FilesystemAccess::associate(D::K8sConf, D::K8sConf),
+            ],
+            ..Default::default()
+        }
     }
 }
