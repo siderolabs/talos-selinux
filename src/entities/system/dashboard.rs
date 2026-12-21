@@ -5,9 +5,7 @@
 //! The console dashboard.
 
 use crate::{
-    classes::permissions::{
-        dir::DirPermissions, file::FilePermissions, lnk_file::LnkFilePermissions,
-    },
+    classes::permissions::dir::DirPermissions,
     domains::domain::Domain as D,
     entities::{
         Entity,
@@ -32,31 +30,6 @@ impl Entity for Dashboard {
                         DirPermissions::Read,
                         DirPermissions::Search,
                     ],
-                ),
-                // The machine ID and similar (subset: file, dir, lnk_file).
-                FileAccess::allow(
-                    D::Dashboard,
-                    D::Etc,
-                    [
-                        FilePermissions::GetAttr,
-                        FilePermissions::Open,
-                        FilePermissions::Read,
-                    ],
-                ),
-                FileAccess::allow(
-                    D::Dashboard,
-                    D::Etc,
-                    [
-                        DirPermissions::GetAttr,
-                        DirPermissions::Open,
-                        DirPermissions::Read,
-                        DirPermissions::Search,
-                    ],
-                ),
-                FileAccess::allow(
-                    D::Dashboard,
-                    D::Etc,
-                    [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
                 ),
             ],
             devices: vec![

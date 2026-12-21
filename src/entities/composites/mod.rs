@@ -14,20 +14,23 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::policy::EntityPolicy,
+    entities::{Entity, policy::EntityPolicy},
     object::PolicyObject,
 };
 
 use self::CompositeEntityDefinition as Def;
 
+mod all_processes;
+
 /// Rules shared by every domain of a composite domain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
-#[allow(unused)]
-pub(crate) enum CompositeEntity {}
+pub(crate) enum CompositeEntity {
+    /// Every process (`any_p`).
+    AllProcesses,
+}
 
 /// The policy a composite entity contributes.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(unused)]
 pub(crate) struct CompositeEntityDefinition {
     entity: CompositeEntity,
     policy: EntityPolicy,
@@ -44,7 +47,14 @@ impl PolicyObject for CompositeEntity {
 
     /// The policy this composite entity contributes.
     fn definition(self) -> Def {
-        match self {}
+        let policy = match self {
+            CompositeEntity::AllProcesses => all_processes::AllProcesses.policy(),
+        };
+
+        Def {
+            entity: self,
+            policy,
+        }
     }
 }
 
@@ -67,7 +77,6 @@ mod tests {
     #[test]
     fn every_composite_entity_compiles() {
         for entity in CompositeEntity::iter() {
-            #[allow(unused)]
             entity.definition().rules();
         }
     }
