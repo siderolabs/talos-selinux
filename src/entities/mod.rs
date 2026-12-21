@@ -4,6 +4,7 @@
 
 use crate::entities::policy::EntityPolicy;
 
+pub(crate) mod composites;
 pub(crate) mod debug;
 pub(crate) mod extension;
 pub(crate) mod pod_features;

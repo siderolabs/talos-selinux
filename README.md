@@ -84,6 +84,7 @@ An entity is typically a single process, but can be a class of processes, such a
 | Path | Entities |
 | --- | --- |
 | `src/entities/system/` | The services that ship with Talos: machined, udevd, the containerds, kubelet, and so on. |
+| `src/entities/composites/` | Rules shared by every domain of a composite domain, such as every process (`any_p`) or every pod (`pod_p`). |
 | `src/entities/extension/` | Services shipped by system extensions, included when the manifest selects them. |
 | `src/entities/pod_features/` | Opt-in access for Kubernetes pods, each behind a boolean, included when the manifest selects them. |
 | `src/entities/debug/` | Permissive access for testing on development builds. |

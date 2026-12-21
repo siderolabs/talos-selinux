@@ -18,6 +18,7 @@ use crate::{
         domain::{Domain, DomainDefinition},
     },
     entities::{
+        composites::{CompositeEntity, CompositeEntityDefinition},
         extension::{ExtensionEntity, ExtensionEntityDefinition},
         pod_features::{PodFeatureEntity, PodFeatureEntityDefinition},
         system::{SystemEntity, SystemEntityDefinition},
@@ -50,6 +51,9 @@ pub(crate) struct SELinuxPolicy {
     filesystems: Vec<FilesystemDefinition>,
     sids: Vec<SidDefinition>,
     booleans: Vec<BooleanDefinition>,
+    /// Rules shared by every domain of a composite domain.
+    composite_entities: Vec<CompositeEntityDefinition>,
+    /// Rules defining behavior for internal Talos services.
     system_entities: Vec<SystemEntityDefinition>,
     /// The system extension services the policy covers, as configured.
     extension_entities: Vec<ExtensionEntityDefinition>,
@@ -84,6 +88,9 @@ impl SELinuxPolicy {
             filesystems: Filesystem::iter().map(Filesystem::definition).collect(),
             sids: Sid::iter().map(Sid::definition).collect(),
             booleans: Boolean::iter().map(Boolean::definition).collect(),
+            composite_entities: CompositeEntity::iter()
+                .map(CompositeEntity::definition)
+                .collect(),
             system_entities: SystemEntity::iter().map(SystemEntity::definition).collect(),
             extension_entities: config
                 .extensions
@@ -154,6 +161,11 @@ impl CompileCILRules for SELinuxPolicy {
         sids.sort_by_key(|sid| sid.number());
         rules.push(CILStatement::SidOrder { sids });
         rules.extend(self.booleans.iter().flat_map(CompileCILRules::rules));
+        rules.extend(
+            self.composite_entities
+                .iter()
+                .flat_map(CompileCILRules::rules),
+        );
         rules.extend(self.system_entities.iter().flat_map(CompileCILRules::rules));
         rules.extend(
             self.extension_entities
