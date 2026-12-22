@@ -22,6 +22,8 @@ mod policy;
 mod policycaps;
 mod rbac;
 mod sids;
+#[cfg(test)]
+mod tests;
 
 fn main() -> ExitCode {
     match TalosSELinuxArgs::parse().run() {

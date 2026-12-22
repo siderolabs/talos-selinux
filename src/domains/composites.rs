@@ -130,6 +130,11 @@ impl CompositeDomainDefinition {
             domains: domains.into_iter().collect(),
         }
     }
+
+    #[allow(unused)]
+    pub(crate) fn domains(&self) -> &HashSet<D> {
+        &self.domains
+    }
 }
 
 impl CompileCILRules for CompositeDomainDefinition {
