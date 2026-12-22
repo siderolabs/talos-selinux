@@ -16,8 +16,8 @@ A manifest selects the optional parts of the policy:
 extensions:
   - tailscaled
   - iscsid
-podFeatures:
-  - nvidia-gpu
+policyFeatures:
+  - pod-nvidia-gpu-access
 ```
 
 ## Principles
@@ -92,7 +92,7 @@ An entity is typically a single process, but can be a class of processes, such a
 | `src/entities/system/` | The services that ship with Talos: machined, udevd, the containerds, kubelet, and so on. |
 | `src/entities/composites/` | Rules shared by every domain of a composite domain, such as every process (`any_p`) or every pod (`pod_p`). |
 | `src/entities/extension/` | Services shipped by system extensions, included when the manifest selects them. |
-| `src/entities/pod_features/` | Opt-in access for Kubernetes pods, each behind a boolean, included when the manifest selects them. |
+| `src/entities/policy_features/` | Opt-in access beyond the base policy, such as Kubernetes pods' access to devices, each behind a boolean, included when the manifest selects them. |
 | `src/entities/debug/` | Permissive access for testing on development builds. |
 | `src/entities/policy/` | `EntityPolicy`, the fixed buckets every entity sorts its rules into: exec, processes, privileges, files, create, relabel, devices, ipc, network, kernel and conditional. |
 | `src/entities/statement.rs` | `EntityStatement`, the subset of CIL the buckets lower to. |

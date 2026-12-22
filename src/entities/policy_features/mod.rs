@@ -2,8 +2,8 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-//! Pod features: opt-in policy that lets Kubernetes pods reach things on the
-//! system they otherwise could not.
+//! Policy features: opt-in policy that grants access the base policy does
+//! not, such as letting Kubernetes pods reach devices on the system.
 //!
 //! Each one's statements are in a module of their own.
 
@@ -16,7 +16,7 @@ use crate::{
     object::PolicyObject,
 };
 
-use self::PodFeatureEntityDefinition as Def;
+use self::PolicyFeatureEntityDefinition as Def;
 
 mod cni;
 mod kvm;
@@ -24,55 +24,57 @@ mod neuron;
 mod nvidia_gpu;
 mod tpm;
 
-/// A feature that grants Kubernetes pods access to something on the system.
+/// An optional feature of the policy, granting access the base policy does not.
+/// Each variant is prefixed with what it grants access to, such as `Pod` for
+/// Kubernetes pods.
 ///
 /// The statements each one contributes are declared in its own module.
 ///
 /// In a config manifest, each is named by its variant in kebab-case, such as
-/// `nvidia-gpu`.
+/// `pod-nvidia-gpu-access`.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, EnumIter, Serialize, Deserialize,
 )]
 #[serde(rename_all = "kebab-case")]
-pub(crate) enum PodFeatureEntity {
+pub(crate) enum PolicyFeatureEntity {
     /// Access to the NVIDIA GPU device nodes.
-    NvidiaGpu,
+    PodNvidiaGpuAccess,
     /// Access to the AWS Neuron device nodes.
-    Neuron,
+    PodNeuronAccess,
     /// What CNI plugins need to set up the node's networking, while the
     /// `pod_cni` boolean is on.
-    Cni,
+    PodCni,
     /// Access to the KVM device node.
-    Kvm,
+    PodKvmAccess,
     /// Access to the TPM device nodes.
-    Tpm,
+    PodTpmAccess,
 }
 
-/// The policy a pod feature contributes.
+/// The policy a policy feature contributes.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct PodFeatureEntityDefinition {
-    entity: PodFeatureEntity,
+pub(crate) struct PolicyFeatureEntityDefinition {
+    entity: PolicyFeatureEntity,
     policy: EntityPolicy,
 }
 
-impl CompileCILRules for PodFeatureEntityDefinition {
-    /// The statements this pod feature contributes.
+impl CompileCILRules for PolicyFeatureEntityDefinition {
+    /// The statements this policy feature contributes.
     fn rules(&self) -> Vec<CILStatement> {
         self.policy.rules()
     }
 }
 
-impl PolicyObject for PodFeatureEntity {
-    type Definition = PodFeatureEntityDefinition;
+impl PolicyObject for PolicyFeatureEntity {
+    type Definition = PolicyFeatureEntityDefinition;
 
-    /// The statements this pod feature contributes.
+    /// The statements this policy feature contributes.
     fn definition(self) -> Def {
         let policy = match self {
-            PodFeatureEntity::NvidiaGpu => nvidia_gpu::NvidiaGpu.policy(),
-            PodFeatureEntity::Neuron => neuron::Neuron.policy(),
-            PodFeatureEntity::Cni => cni::Cni.policy(),
-            PodFeatureEntity::Kvm => kvm::Kvm.policy(),
-            PodFeatureEntity::Tpm => tpm::Tpm.policy(),
+            PolicyFeatureEntity::PodNvidiaGpuAccess => nvidia_gpu::NvidiaGpu.policy(),
+            PolicyFeatureEntity::PodNeuronAccess => neuron::Neuron.policy(),
+            PolicyFeatureEntity::PodCni => cni::Cni.policy(),
+            PolicyFeatureEntity::PodKvmAccess => kvm::Kvm.policy(),
+            PolicyFeatureEntity::PodTpmAccess => tpm::Tpm.policy(),
         };
 
         Def {
@@ -92,7 +94,7 @@ mod tests {
     /// grants something.
     #[test]
     fn every_feature_contributes_rules() {
-        for feature in PodFeatureEntity::iter() {
+        for feature in PolicyFeatureEntity::iter() {
             assert!(
                 !feature.definition().rules().is_empty(),
                 "{feature:?} contributes no rules"

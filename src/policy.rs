@@ -20,7 +20,7 @@ use crate::{
     entities::{
         composites::{CompositeEntity, CompositeEntityDefinition},
         extension::{ExtensionEntity, ExtensionEntityDefinition},
-        pod_features::{PodFeatureEntity, PodFeatureEntityDefinition},
+        policy_features::{PolicyFeatureEntity, PolicyFeatureEntityDefinition},
         system::{SystemEntity, SystemEntityDefinition},
     },
     filesystems::{Filesystem, FilesystemDefinition},
@@ -57,8 +57,8 @@ pub(crate) struct SELinuxPolicy {
     system_entities: Vec<SystemEntityDefinition>,
     /// The system extension services the policy covers, as configured.
     extension_entities: Vec<ExtensionEntityDefinition>,
-    /// The pod features the policy grants, as configured.
-    pod_feature_entities: Vec<PodFeatureEntityDefinition>,
+    /// The policy features the policy grants, as configured.
+    policy_feature_entities: Vec<PolicyFeatureEntityDefinition>,
 }
 
 impl SELinuxPolicy {
@@ -98,18 +98,18 @@ impl SELinuxPolicy {
                 .copied()
                 .map(ExtensionEntity::definition)
                 .collect(),
-            pod_feature_entities: config
-                .pod_features
+            policy_feature_entities: config
+                .policy_features
                 .iter()
                 .copied()
-                .map(PodFeatureEntity::definition)
+                .map(PolicyFeatureEntity::definition)
                 .collect(),
         }
     }
 }
 
 impl Default for SELinuxPolicy {
-    /// A policy with every extension service and pod feature.
+    /// A policy with every extension service and policy feature.
     fn default() -> Self {
         SELinuxPolicy::new(&PolicyConfig::default())
     }
@@ -173,7 +173,7 @@ impl CompileCILRules for SELinuxPolicy {
                 .flat_map(CompileCILRules::rules),
         );
         rules.extend(
-            self.pod_feature_entities
+            self.policy_feature_entities
                 .iter()
                 .flat_map(CompileCILRules::rules),
         );
@@ -186,20 +186,20 @@ impl CompileCILRules for SELinuxPolicy {
 mod tests {
     use super::*;
 
-    /// The policy with every extension service and pod feature compiles to
+    /// The policy with every extension service and policy feature compiles to
     /// CIL without panicking.
     #[test]
     fn full_policy_compiles() {
         assert!(!SELinuxPolicy::default().rules().is_empty());
     }
 
-    /// The policy with no extension services or pod features compiles to CIL
-    /// without panicking.
+    /// The policy with no extension services or policy features compiles to
+    /// CIL without panicking.
     #[test]
     fn minimal_policy_compiles() {
         let config = PolicyConfig {
             extensions: BTreeSet::new(),
-            pod_features: BTreeSet::new(),
+            policy_features: BTreeSet::new(),
         };
 
         assert!(!SELinuxPolicy::new(&config).rules().is_empty());

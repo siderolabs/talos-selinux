@@ -10,19 +10,19 @@
 //! extensions:
 //!   - tailscaled
 //!   - iscsid
-//! podFeatures:
-//!   - nvidia-gpu
+//! policyFeatures:
+//!   - pod-nvidia-gpu-access
 //! ```
 //!
 //! A list left out is empty, so a manifest with neither list generates a policy
-//! with no extension services and no pod features.
+//! with no extension services and no policy features.
 
 use std::{collections::BTreeSet, fs::File, io, path::Path};
 
 use serde::{Deserialize, Serialize};
 use strum::IntoEnumIterator;
 
-use crate::entities::{extension::ExtensionEntity, pod_features::PodFeatureEntity};
+use crate::entities::{extension::ExtensionEntity, policy_features::PolicyFeatureEntity};
 
 /// Configuration for the policy to generate.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,18 +31,18 @@ pub(crate) struct PolicyConfig {
     /// The system extension services the policy covers.
     #[serde(default)]
     pub(crate) extensions: BTreeSet<ExtensionEntity>,
-    /// The pod features the policy grants.
+    /// The policy features the policy grants.
     #[serde(default)]
-    pub(crate) pod_features: BTreeSet<PodFeatureEntity>,
+    pub(crate) policy_features: BTreeSet<PolicyFeatureEntity>,
 }
 
 impl Default for PolicyConfig {
-    /// A config with every extension service and every pod feature, used
+    /// A config with every extension service and every policy feature, used
     /// when no manifest is given.
     fn default() -> Self {
         PolicyConfig {
             extensions: ExtensionEntity::iter().collect(),
-            pod_features: PodFeatureEntity::iter().collect(),
+            policy_features: PolicyFeatureEntity::iter().collect(),
         }
     }
 }
@@ -65,11 +65,11 @@ impl PolicyConfig {
 mod tests {
     use super::*;
 
-    /// A manifest names extensions and pod features in kebab-case.
+    /// A manifest names extensions and policy features in kebab-case.
     #[test]
     fn parses_manifest() {
         let config: PolicyConfig = serde_norway::from_str(
-            "extensions: [tailscaled, qemu-guest-agent]\npodFeatures: [nvidia-gpu]\n",
+            "extensions: [tailscaled, qemu-guest-agent]\npolicyFeatures: [pod-nvidia-gpu-access]\n",
         )
         .unwrap();
 
@@ -80,7 +80,7 @@ mod tests {
                     ExtensionEntity::Tailscaled,
                     ExtensionEntity::QemuGuestAgent,
                 ]),
-                pod_features: BTreeSet::from([PodFeatureEntity::NvidiaGpu]),
+                policy_features: BTreeSet::from([PolicyFeatureEntity::PodNvidiaGpuAccess]),
             }
         );
     }
@@ -91,14 +91,14 @@ mod tests {
         let config: PolicyConfig = serde_norway::from_str("{}").unwrap();
 
         assert!(config.extensions.is_empty());
-        assert!(config.pod_features.is_empty());
+        assert!(config.policy_features.is_empty());
     }
 
     /// Unknown entries and unknown fields are rejected, not ignored.
     #[test]
     fn rejects_unknown_names() {
         assert!(serde_norway::from_str::<PolicyConfig>("extensions: [nope]").is_err());
-        assert!(serde_norway::from_str::<PolicyConfig>("podFeatures: [nope]").is_err());
+        assert!(serde_norway::from_str::<PolicyConfig>("policyFeatures: [nope]").is_err());
         assert!(serde_norway::from_str::<PolicyConfig>("extension: [tailscaled]").is_err());
     }
 

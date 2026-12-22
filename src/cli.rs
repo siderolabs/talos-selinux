@@ -36,8 +36,8 @@ pub(super) struct GenerateArgs {
     #[arg(short, long)]
     pub(super) compile: bool,
 
-    /// YAML config manifest selecting the extension services and pod features
-    /// the policy includes. Without one, the policy includes all of them.
+    /// YAML config manifest selecting the extension services and policy
+    /// features the policy includes. Without one, the policy includes all of them.
     #[arg(long)]
     pub(super) config: Option<PathBuf>,
 }

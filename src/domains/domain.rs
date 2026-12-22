@@ -310,7 +310,7 @@ pub(crate) enum Domain {
     /// Files of pods' containers: their root filesystems and volumes.
     PodFile,
 
-    // Devices pod features grant pods access to.
+    // Devices policy features grant pods access to.
     /// The NVIDIA GPU device nodes: `/dev/nvidia*` and `/dev/nvidia-caps/*`.
     NvidiaDevice,
     /// The AWS Neuron device nodes: `/dev/neuron*`.

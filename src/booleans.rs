@@ -21,24 +21,25 @@ use self::BooleanDefinition as Def;
 #[allow(clippy::enum_variant_names)]
 pub(crate) enum Boolean {
     /// Pods may do what CNI plugins need to set up the node's networking.
-    /// Conditions the [`Cni`](crate::entities::pod_features::PodFeatureEntity::Cni)
-    /// pod feature.
+    /// Conditions the
+    /// [`PodCni`](crate::entities::policy_features::PolicyFeatureEntity::PodCni)
+    /// policy feature.
     PodCni,
     /// Pods may use the NVIDIA GPU device nodes. Conditions the
-    /// [`NvidiaGpu`](crate::entities::pod_features::PodFeatureEntity::NvidiaGpu)
-    /// pod feature.
+    /// [`PodNvidiaGpuAccess`](crate::entities::policy_features::PolicyFeatureEntity::PodNvidiaGpuAccess)
+    /// policy feature.
     PodNvidiaGpu,
     /// Pods may use the AWS Neuron device nodes. Conditions the
-    /// [`Neuron`](crate::entities::pod_features::PodFeatureEntity::Neuron)
-    /// pod feature.
+    /// [`PodNeuronAccess`](crate::entities::policy_features::PolicyFeatureEntity::PodNeuronAccess)
+    /// policy feature.
     PodNeuron,
     /// Pods may use KVM to run virtual machines. Conditions the
-    /// [`Kvm`](crate::entities::pod_features::PodFeatureEntity::Kvm) pod
-    /// feature.
+    /// [`PodKvmAccess`](crate::entities::policy_features::PolicyFeatureEntity::PodKvmAccess)
+    /// policy feature.
     PodKvm,
     /// Pods may use the node's TPM. Conditions the
-    /// [`Tpm`](crate::entities::pod_features::PodFeatureEntity::Tpm) pod
-    /// feature.
+    /// [`PodTpmAccess`](crate::entities::policy_features::PolicyFeatureEntity::PodTpmAccess)
+    /// policy feature.
     PodTpm,
 }
 
@@ -79,7 +80,7 @@ impl PolicyObject for Boolean {
         let default = match self {
             // On: the CNI has to come up at boot, before anyone could flip it.
             Boolean::PodCni => true,
-            // On: these pod features granted their access unconditionally
+            // On: these policy features granted their access unconditionally
             // before they were behind a boolean.
             Boolean::PodNvidiaGpu | Boolean::PodNeuron => true,
             // Off: new access, and the TPM in particular holds the node's
