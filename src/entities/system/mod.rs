@@ -27,6 +27,7 @@ mod apid;
 mod cri_containerd;
 mod dashboard;
 mod debug_container;
+mod etcd;
 mod installer;
 mod kernel;
 mod kubelet;
@@ -65,8 +66,10 @@ pub(crate) enum SystemEntity {
     Installer,
     /// The `talosctl debug` container.
     DebugContainer,
-    /// The CRI containerd, etcd and the Kubernetes control plane files.
+    /// The CRI containerd and the Kubernetes control plane files.
     Cri,
+    /// etcd.
+    Etcd,
     /// The kubelet.
     Kubelet,
     /// Kubernetes pods.
@@ -115,6 +118,7 @@ impl PolicyObject for SystemEntity {
             SystemEntity::Installer => installer::Installer.policy(),
             SystemEntity::DebugContainer => debug_container::DebugContainer.policy(),
             SystemEntity::Cri => cri_containerd::CriContainerd.policy(),
+            SystemEntity::Etcd => etcd::Etcd.policy(),
             SystemEntity::Kubelet => kubelet::Kubelet.policy(),
             SystemEntity::Pods => pods::Pods.policy(),
             SystemEntity::TalosContainers => talos_containers::TalosContainers.policy(),

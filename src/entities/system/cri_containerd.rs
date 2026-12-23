@@ -2,17 +2,17 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-//! The CRI containerd, etcd and the Kubernetes control plane files.
+//! The CRI containerd and the Kubernetes control plane files.
 
 use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, files::FileAccess, filesystem::FilesystemAccess},
+        policy::{EntityPolicy, exec::Exec, filesystem::FilesystemAccess},
     },
 };
 
-/// The CRI containerd, etcd and the Kubernetes control plane files.
+/// The CRI containerd and the Kubernetes control plane files.
 pub(super) struct CriContainerd;
 
 impl Entity for CriContainerd {
@@ -23,16 +23,10 @@ impl Entity for CriContainerd {
                 // `process setexec` also lets containerd start containers in
                 // the domain they ask for.
                 Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Kubelet),
-                Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Etcd),
-            ],
-            files: vec![
-                FileAccess::read(D::Etcd, D::EtcdPki),
-                FileAccess::manage(D::Etcd, D::EtcdData),
             ],
             filesystem: vec![
-                // etcd's PKI, the control plane's configuration and secrets,
-                // and /var/lock are written to tmpfs.
-                FilesystemAccess::associate(D::EtcdPki, D::Tmpfs),
+                // The control plane's configuration and secrets, and
+                // /var/lock, are written to tmpfs.
                 FilesystemAccess::associate(D::KubeApiserverConfig, D::Tmpfs),
                 FilesystemAccess::associate(D::KubeSchedulerConfig, D::Tmpfs),
                 FilesystemAccess::associate(D::KubeApiserverSecret, D::Tmpfs),
