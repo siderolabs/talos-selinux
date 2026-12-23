@@ -28,6 +28,7 @@ mod cri_containerd;
 mod dashboard;
 mod debug_container;
 mod etcd;
+mod initramfs;
 mod installer;
 mod kernel;
 mod kubelet;
@@ -50,6 +51,8 @@ mod virt;
 pub(crate) enum SystemEntity {
     /// The kernel.
     Kernel,
+    /// The initramfs init, before it switches root.
+    Initramfs,
     /// machined, PID 1.
     Machined,
     /// udevd.
@@ -109,6 +112,7 @@ impl PolicyObject for SystemEntity {
     fn definition(self) -> Def {
         let policy = match self {
             SystemEntity::Kernel => kernel::Kernel.policy(),
+            SystemEntity::Initramfs => initramfs::Initramfs.policy(),
             SystemEntity::Machined => machined::Machined.policy(),
             SystemEntity::Udev => udev::Udev.policy(),
             SystemEntity::SystemContainerd => system_containerd::SystemContainerd.policy(),
