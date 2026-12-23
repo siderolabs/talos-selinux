@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::{
-    booleans::Boolean,
+    booleans::PolicyBoolean,
     cil::{CILStatement, CompileCILRules, Source, Target},
     classes::{
         ObjectClass, Permission, PermissionSet,
@@ -78,7 +78,7 @@ pub(crate) enum EntityStatement {
     /// `false_statements` while it is off. An empty `false_statements` leaves
     /// out the false branch.
     BooleanIf {
-        boolean: Boolean,
+        boolean: PolicyBoolean,
         true_statements: Vec<EntityStatement>,
         false_statements: Vec<EntityStatement>,
     },
@@ -435,7 +435,7 @@ impl EntityStatement {
     /// When `statements` is empty, or holds another boolean conditional: CIL
     /// does not let them nest.
     pub(crate) fn boolean_if(
-        boolean: Boolean,
+        boolean: PolicyBoolean,
         statements: impl IntoIterator<Item = EntityStatement>,
     ) -> EntityStatement {
         let true_statements: Vec<EntityStatement> = statements.into_iter().collect();
@@ -461,7 +461,7 @@ impl EntityStatement {
     /// conditional with no false branch), or holds another boolean
     /// conditional: CIL does not let them nest.
     pub(crate) fn boolean_if_else(
-        boolean: Boolean,
+        boolean: PolicyBoolean,
         true_statements: impl IntoIterator<Item = EntityStatement>,
         false_statements: impl IntoIterator<Item = EntityStatement>,
     ) -> EntityStatement {
@@ -488,7 +488,7 @@ impl EntityStatement {
 
 /// Panics when `statements`, a branch of a conditional on `boolean`, holds
 /// another boolean conditional: CIL does not let them nest.
-fn assert_no_nested_boolean_if(boolean: Boolean, statements: &[EntityStatement]) {
+fn assert_no_nested_boolean_if(boolean: PolicyBoolean, statements: &[EntityStatement]) {
     assert!(
         !statements
             .iter()

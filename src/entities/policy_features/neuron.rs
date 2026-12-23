@@ -9,7 +9,7 @@
 //! boolean is on.
 
 use crate::{
-    booleans::Boolean,
+    booleans::PolicyBoolean,
     classes::permissions::chr_file::ChrFilePermissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
@@ -25,7 +25,7 @@ impl Entity for Neuron {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             conditional: vec![Conditional::when(
-                Boolean::PodNeuron,
+                PolicyBoolean::PodNeuron,
                 EntityPolicy {
                     devices: vec![
                         // The Neuron runtime maps device memory into the

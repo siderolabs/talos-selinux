@@ -366,7 +366,7 @@ mod tests {
         filesystem::FilesystemAccess, kernel::KernelAccess,
     };
     use crate::{
-        booleans::Boolean,
+        booleans::PolicyBoolean,
         cil::{CILStatement, CompileCILRules},
         classes::{
             ObjectClass,
@@ -455,7 +455,7 @@ mod tests {
     fn conditional_wraps_the_whole_policy() {
         let exec = Exec::own(D::Udev, D::UdevExec);
         let conditional = Conditional::when(
-            Boolean::PodKvm,
+            PolicyBoolean::PodKvm,
             EntityPolicy {
                 exec: vec![exec],
                 ..Default::default()
@@ -464,7 +464,7 @@ mod tests {
 
         assert_eq!(
             conditional.statements(),
-            vec![ES::boolean_if(Boolean::PodKvm, exec.statements())]
+            vec![ES::boolean_if(PolicyBoolean::PodKvm, exec.statements())]
         );
     }
 
@@ -472,10 +472,10 @@ mod tests {
     #[should_panic(expected = "nests another conditional")]
     fn nested_conditional_panics() {
         Conditional::when(
-            Boolean::PodKvm,
+            PolicyBoolean::PodKvm,
             EntityPolicy {
                 conditional: vec![Conditional::when(
-                    Boolean::PodTpm,
+                    PolicyBoolean::PodTpm,
                     EntityPolicy {
                         exec: vec![Exec::own(D::Udev, D::UdevExec)],
                         ..Default::default()

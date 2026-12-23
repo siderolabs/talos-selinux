@@ -19,7 +19,7 @@ use self::BooleanDefinition as Def;
 /// A boolean in the Talos SELinux policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 #[allow(clippy::enum_variant_names)]
-pub(crate) enum Boolean {
+pub(crate) enum PolicyBoolean {
     /// Pods may do what CNI plugins need to set up the node's networking.
     /// Conditions the
     /// [`PodCni`](crate::entities::policy_features::PolicyFeatureEntity::PodCni)
@@ -43,21 +43,21 @@ pub(crate) enum Boolean {
     PodTpm,
 }
 
-impl Display for Boolean {
+impl Display for PolicyBoolean {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Boolean::PodCni => write!(f, "pod_cni"),
-            Boolean::PodNvidiaGpu => write!(f, "pod_nvidia_gpu"),
-            Boolean::PodNeuron => write!(f, "pod_neuron"),
-            Boolean::PodKvm => write!(f, "pod_kvm"),
-            Boolean::PodTpm => write!(f, "pod_tpm"),
+            PolicyBoolean::PodCni => write!(f, "pod_cni"),
+            PolicyBoolean::PodNvidiaGpu => write!(f, "pod_nvidia_gpu"),
+            PolicyBoolean::PodNeuron => write!(f, "pod_neuron"),
+            PolicyBoolean::PodKvm => write!(f, "pod_kvm"),
+            PolicyBoolean::PodTpm => write!(f, "pod_tpm"),
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct BooleanDefinition {
-    boolean: Boolean,
+    boolean: PolicyBoolean,
     /// The state a boolean starts in.
     default: bool,
 }
@@ -72,20 +72,20 @@ impl CompileCILRules for BooleanDefinition {
     }
 }
 
-impl PolicyObject for Boolean {
+impl PolicyObject for PolicyBoolean {
     type Definition = BooleanDefinition;
 
     /// The state this boolean starts in.
     fn definition(self) -> Def {
         let default = match self {
             // On: the CNI has to come up at boot, before anyone could flip it.
-            Boolean::PodCni => true,
+            PolicyBoolean::PodCni => true,
             // On: these policy features granted their access unconditionally
             // before they were behind a boolean.
-            Boolean::PodNvidiaGpu | Boolean::PodNeuron => true,
+            PolicyBoolean::PodNvidiaGpu | PolicyBoolean::PodNeuron => true,
             // Off: new access, and the TPM in particular holds the node's
             // identity. Pods get it only once it is switched on.
-            Boolean::PodKvm | Boolean::PodTpm => false,
+            PolicyBoolean::PodKvm | PolicyBoolean::PodTpm => false,
         };
 
         Def {
@@ -104,7 +104,7 @@ mod tests {
     /// Every boolean's definition builds without panicking.
     #[test]
     fn every_boolean_builds() {
-        for boolean in Boolean::iter() {
+        for boolean in PolicyBoolean::iter() {
             boolean.definition();
         }
     }
@@ -112,7 +112,7 @@ mod tests {
     /// Every boolean's definition compiles to CIL without panicking.
     #[test]
     fn every_boolean_compiles() {
-        for boolean in Boolean::iter() {
+        for boolean in PolicyBoolean::iter() {
             boolean.definition().rules();
         }
     }

@@ -9,7 +9,7 @@
 //! boolean is on.
 
 use crate::{
-    booleans::Boolean,
+    booleans::PolicyBoolean,
     cil::Target,
     classes::permissions::{
         capability::CapabilityPermissions,
@@ -31,7 +31,7 @@ impl Entity for Cni {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             conditional: vec![Conditional::when(
-                Boolean::PodCni,
+                PolicyBoolean::PodCni,
                 EntityPolicy {
                     privileges: vec![
                         // The kernel gates every netlink message that changes

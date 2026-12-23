@@ -5,7 +5,7 @@
 //! The conditional bucket: policy in force only while a boolean is on, or
 //! off.
 
-use crate::{booleans::Boolean, entities::statement::EntityStatement};
+use crate::{booleans::PolicyBoolean, entities::statement::EntityStatement};
 
 use super::{EntityPolicy, Rule};
 
@@ -16,7 +16,7 @@ use super::{EntityPolicy, Rule};
 /// false branch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Conditional {
-    boolean: Boolean,
+    boolean: PolicyBoolean,
     on: EntityPolicy,
     off: EntityPolicy,
 }
@@ -28,7 +28,7 @@ impl Conditional {
     ///
     /// When `on` has a conditional of its own: CIL does not let them nest.
     /// Lowering panics when `on` is empty.
-    pub(crate) fn when(boolean: Boolean, on: EntityPolicy) -> Conditional {
+    pub(crate) fn when(boolean: PolicyBoolean, on: EntityPolicy) -> Conditional {
         Conditional::when_else(boolean, on, EntityPolicy::default())
     }
 
@@ -38,7 +38,7 @@ impl Conditional {
     ///
     /// When either has a conditional of its own: CIL does not let them nest.
     /// Lowering panics when `on` is empty.
-    pub(crate) fn when_else(boolean: Boolean, on: EntityPolicy, off: EntityPolicy) -> Conditional {
+    pub(crate) fn when_else(boolean: PolicyBoolean, on: EntityPolicy, off: EntityPolicy) -> Conditional {
         assert!(
             on.conditional.is_empty() && off.conditional.is_empty(),
             "conditional on {boolean} nests another conditional"

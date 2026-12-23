@@ -9,7 +9,7 @@
 //! boolean is on.
 
 use crate::{
-    booleans::Boolean,
+    booleans::PolicyBoolean,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
@@ -25,7 +25,7 @@ impl Entity for Kvm {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             conditional: vec![Conditional::when(
-                Boolean::PodKvm,
+                PolicyBoolean::PodKvm,
                 EntityPolicy {
                     devices: vec![
                         // VMs and vCPUs are created with ioctls on /dev/kvm.

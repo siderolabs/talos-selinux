@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use strum::IntoEnumIterator;
 
 use crate::{
-    booleans::{Boolean, BooleanDefinition},
+    booleans::{PolicyBoolean, BooleanDefinition},
     cil::{CILStatement, CompileCILRules, HandleUnknown},
     classes::ObjectClass,
     config::PolicyConfig,
@@ -87,7 +87,7 @@ impl SELinuxPolicy {
             domains: Domain::iter().map(Domain::definition).collect(),
             filesystems: Filesystem::iter().map(Filesystem::definition).collect(),
             sids: Sid::iter().map(Sid::definition).collect(),
-            booleans: Boolean::iter().map(Boolean::definition).collect(),
+            booleans: PolicyBoolean::iter().map(PolicyBoolean::definition).collect(),
             composite_entities: CompositeEntity::iter()
                 .map(CompositeEntity::definition)
                 .collect(),

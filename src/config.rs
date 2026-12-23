@@ -102,6 +102,16 @@ mod tests {
         assert!(serde_norway::from_str::<PolicyConfig>("extension: [tailscaled]").is_err());
     }
 
+    #[test]
+    fn deduplicates() {
+        assert!(
+            serde_norway::from_str::<PolicyConfig>(
+                "extensions: [qemu-guest-agent, qemu-guest-agent]"
+            )
+            .is_ok()
+        )
+    }
+
     /// Every config survives a round trip through YAML.
     #[test]
     fn round_trips() {

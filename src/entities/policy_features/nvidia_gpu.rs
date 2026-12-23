@@ -9,7 +9,7 @@
 //! [`PodNvidiaGpu`](Boolean::PodNvidiaGpu) boolean is on.
 
 use crate::{
-    booleans::Boolean,
+    booleans::PolicyBoolean,
     classes::permissions::chr_file::ChrFilePermissions,
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
@@ -25,7 +25,7 @@ impl Entity for NvidiaGpu {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             conditional: vec![Conditional::when(
-                Boolean::PodNvidiaGpu,
+                PolicyBoolean::PodNvidiaGpu,
                 EntityPolicy {
                     devices: vec![
                         // CUDA maps GPU memory and the control nodes into the
