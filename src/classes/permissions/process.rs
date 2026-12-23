@@ -118,6 +118,17 @@ impl Display for ProcessPermissions {
     }
 }
 
+impl ProcessPermissions {
+    /// Every permission but `ptrace`: full control of a process, without
+    /// tracing it. The Talos policy's `process_classes (full)`.
+    pub(crate) fn all_but_ptrace() -> std::collections::HashSet<Self> {
+        Self::into_set()
+            .difference(&[Self::Ptrace].into())
+            .copied()
+            .collect()
+    }
+}
+
 impl PermissionSet for ProcessPermissions {
     const CLASS: ObjectClass = ObjectClass::Process;
 }
