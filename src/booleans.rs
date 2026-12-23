@@ -62,6 +62,14 @@ pub(crate) struct BooleanDefinition {
     default: bool,
 }
 
+impl BooleanDefinition {
+    /// The state this boolean starts in.
+    #[allow(unused)]
+    pub(crate) fn default_state(&self) -> bool {
+        self.default
+    }
+}
+
 impl CompileCILRules for BooleanDefinition {
     /// The statement that declares this boolean.
     fn rules(&self) -> Vec<CILStatement> {

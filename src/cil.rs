@@ -116,6 +116,12 @@ impl Display for HandleUnknown {
 
 /// A policy statement.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// The kind of each statement, without its contents, for tests to filter by.
+#[cfg_attr(
+    test,
+    derive(strum::EnumDiscriminants),
+    strum_discriminants(name(CILStatementKind), derive(Hash))
+)]
 pub(crate) enum CILStatement {
     /// Declares `class` with its `permissions`.
     Class {
@@ -225,7 +231,10 @@ pub(crate) enum CILStatement {
     /// Numbers `sids` by position, as the kernel expects them.
     SidOrder { sids: Vec<Sid> },
     /// Declares `boolean`, starting in the `default` state.
-    Boolean { boolean: PolicyBoolean, default: bool },
+    Boolean {
+        boolean: PolicyBoolean,
+        default: bool,
+    },
     /// Puts `true_statements` in force while `boolean` is on, and
     /// `false_statements` while it is off. An empty `false_statements` leaves
     /// out the false branch.

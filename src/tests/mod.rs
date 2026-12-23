@@ -21,4 +21,3 @@
 //! the things it must not allow are what a property can pin down.
 
 mod analysis;
-mod properties;
