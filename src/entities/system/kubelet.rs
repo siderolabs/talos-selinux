@@ -8,7 +8,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, filesystem::FilesystemAccess},
+        policy::{EntityPolicy, files::FileAccess, filesystem::FilesystemAccess},
     },
 };
 
@@ -18,6 +18,11 @@ pub(super) struct Kubelet;
 impl Entity for Kubelet {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
+            files: vec![
+                // Read its configuration, kubeconfigs and static pod
+                // manifests under /etc/kubernetes.
+                FileAccess::read(D::Kubelet, D::K8sConf),
+            ],
             filesystem: vec![
                 // /etc/kubernetes is a tmpfs mounted with context=k8s_conf_t,
                 // which labels its superblock k8s_conf_t too.

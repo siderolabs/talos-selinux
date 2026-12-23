@@ -8,7 +8,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, filesystem::FilesystemAccess},
+        policy::{EntityPolicy, exec::Exec, files::FileAccess, filesystem::FilesystemAccess},
     },
 };
 
@@ -23,6 +23,11 @@ impl Entity for CriContainerd {
                 // `process setexec` also lets containerd start containers in
                 // the domain they ask for.
                 Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Kubelet),
+                Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Etcd),
+            ],
+            files: vec![
+                FileAccess::read(D::Etcd, D::EtcdPki),
+                FileAccess::manage(D::Etcd, D::EtcdData),
             ],
             filesystem: vec![
                 // etcd's PKI, the control plane's configuration and secrets,
