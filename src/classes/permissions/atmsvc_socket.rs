@@ -85,6 +85,17 @@ impl Display for AtmsvcSocketPermissions {
     }
 }
 
+impl AtmsvcSocketPermissions {
+    /// Every permission but `relabelfrom` and `relabelto`: full use of a
+    /// socket, without changing its type.
+    pub(crate) fn all_but_relabel() -> std::collections::HashSet<Self> {
+        Self::into_set()
+            .difference(&[Self::RelabelFrom, Self::RelabelTo].into())
+            .copied()
+            .collect()
+    }
+}
+
 impl PermissionSet for AtmsvcSocketPermissions {
     const CLASS: ObjectClass = ObjectClass::AtmsvcSocket;
 }

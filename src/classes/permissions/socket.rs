@@ -87,6 +87,17 @@ impl Display for SocketPermissions {
     }
 }
 
+impl SocketPermissions {
+    /// Every permission but `relabelfrom` and `relabelto`: full use of a
+    /// socket, without changing its type.
+    pub(crate) fn all_but_relabel() -> std::collections::HashSet<Self> {
+        Self::into_set()
+            .difference(&[Self::RelabelFrom, Self::RelabelTo].into())
+            .copied()
+            .collect()
+    }
+}
+
 impl PermissionSet for SocketPermissions {
     const CLASS: ObjectClass = ObjectClass::Socket;
 }

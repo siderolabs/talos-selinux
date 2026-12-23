@@ -7,6 +7,8 @@ use std::{
     fmt::Display,
 };
 
+use strum::EnumDiscriminants;
+
 use crate::{
     booleans::PolicyBoolean,
     classes::{ObjectClass, Permission, PermissionSet},
@@ -115,13 +117,8 @@ impl Display for HandleUnknown {
 }
 
 /// A policy statement.
-#[derive(Debug, Clone, PartialEq, Eq)]
-// The kind of each statement, without its contents, for tests to filter by.
-#[cfg_attr(
-    test,
-    derive(strum::EnumDiscriminants),
-    strum_discriminants(name(CILStatementKind), derive(Hash))
-)]
+#[derive(Debug, Clone, PartialEq, Eq, EnumDiscriminants)]
+#[strum_discriminants(name(CILStatementKind))]
 pub(crate) enum CILStatement {
     /// Declares `class` with its `permissions`.
     Class {

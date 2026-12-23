@@ -85,6 +85,17 @@ impl Display for RoseSocketPermissions {
     }
 }
 
+impl RoseSocketPermissions {
+    /// Every permission but `relabelfrom` and `relabelto`: full use of a
+    /// socket, without changing its type.
+    pub(crate) fn all_but_relabel() -> std::collections::HashSet<Self> {
+        Self::into_set()
+            .difference(&[Self::RelabelFrom, Self::RelabelTo].into())
+            .copied()
+            .collect()
+    }
+}
+
 impl PermissionSet for RoseSocketPermissions {
     const CLASS: ObjectClass = ObjectClass::RoseSocket;
 }
