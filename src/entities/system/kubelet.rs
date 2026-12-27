@@ -33,6 +33,8 @@ impl Entity for Kubelet {
                 // Run the programs in its image (mount, iptables and the
                 // like) without leaving its domain.
                 Exec::own(D::Kubelet, D::ContainerdState),
+                // And those in its container's own files.
+                Exec::own(D::Kubelet, D::PodFile),
             ],
             processes: vec![
                 // SIGKILL pod processes.

@@ -9,7 +9,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, files::FileAccess, ipc::Ipc},
+        policy::{EntityPolicy, exec::Exec, files::FileAccess, ipc::Ipc},
     },
 };
 
@@ -19,6 +19,12 @@ pub(super) struct TalosContainers;
 impl Entity for TalosContainers {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
+            exec: vec![
+                // Run the programs in the container's own files, without
+                // leaving the container's domain.
+                Exec::own(D::Taloscontainer, D::PodFile),
+                Exec::own(D::TaloscontainerMachined, D::PodFile),
+            ],
             files: vec![
                 // Containers that asked for machined access reach the socket
                 // under /system/run (subset: dir).

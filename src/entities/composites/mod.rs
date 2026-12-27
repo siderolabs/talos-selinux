@@ -20,13 +20,16 @@ use crate::{
 
 use self::CompositeEntityDefinition as Def;
 
+mod all_pods;
 mod all_processes;
 
 /// Rules shared by every domain of a composite domain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
 pub(crate) enum CompositeEntity {
-    /// Every process (`any_p`).
+    /// Every process.
     AllProcesses,
+    /// Every Kubernetes pod.
+    AllPods,
 }
 
 /// The policy a composite entity contributes.
@@ -49,6 +52,7 @@ impl PolicyObject for CompositeEntity {
     fn definition(self) -> Def {
         let policy = match self {
             CompositeEntity::AllProcesses => all_processes::AllProcesses.policy(),
+            CompositeEntity::AllPods => all_pods::AllPods.policy(),
         };
 
         Def {

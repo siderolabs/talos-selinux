@@ -8,7 +8,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, files::FileAccess, filesystem::FilesystemAccess},
+        policy::{EntityPolicy, exec::Exec, files::FileAccess, filesystem::FilesystemAccess},
     },
 };
 
@@ -18,6 +18,11 @@ pub(super) struct Etcd;
 impl Entity for Etcd {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
+            exec: vec![
+                // Run the programs in its container's own files, without
+                // leaving its domain.
+                Exec::own(D::Etcd, D::PodFile),
+            ],
             files: vec![
                 // Read its certificates and keys, and keep its data under
                 // /var/lib/etcd.
