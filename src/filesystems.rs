@@ -470,8 +470,8 @@ impl PolicyObject for Filesystem {
             | Filesystem::Nfs4
             | Filesystem::Panfs
             | Filesystem::Smbfs => Def::genfs(self, D::NetworkFs),
-            // Talos declares both an `fsuse` and a `genfscon` for lustre and
-            // virtiofs. The `fsuse` is the one the kernel goes by.
+            // lustre and virtiofs have both an `fsuse` and a `genfscon`. The
+            // `fsuse` is the one the kernel goes by.
             Filesystem::Lustre => Def::fs_use(self, FsUse::Xattr, D::Fs).path("/", D::NetworkFs),
 
             Filesystem::Vboxsf | Filesystem::Vmblock | Filesystem::Vmhgfs | Filesystem::Xenfs => {

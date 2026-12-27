@@ -4,8 +4,7 @@
 
 //! Rules shared by every pod (`pod_p`).
 //!
-//! The Talos policy's `pod_p` rules are granted to [`CD::Pod`] here. What a
-//! privileged pod gets on top is in the pods system entity.
+//! What a privileged pod gets on top is in the pods system entity.
 
 use strum::IntoEnumIterator;
 
@@ -56,22 +55,18 @@ impl Entity for AllPods {
                 Privilege::allow(CD::Pod, [Capability2Permissions::Syslog]),
             ],
             files: vec![
-                // Container rootfses the CRI labeled (`fs_classes (rw)`,
-                // subset: dir, file).
+                // Container rootfses the CRI labeled.
                 FileAccess::manage(CD::Pod, D::PodFile),
-                // Image files of the CRI containerd (`fs_classes (rw)`,
-                // subset: dir, file).
+                // Image files of the CRI containerd.
                 FileAccess::manage(CD::Pod, D::ContainerdState),
                 // emptyDir volumes, the CNI configuration and /etc/hosts
-                // under /var/lib/kubelet (`fs_classes (rw)`, subset: dir,
-                // file).
+                // under /var/lib/kubelet.
                 FileAccess::manage(CD::Pod, D::KubeletState),
-                // local-path-provisioner volumes on EPHEMERAL
-                // (`fs_classes (rw)`, subset: dir, file).
+                // local-path-provisioner volumes on EPHEMERAL.
                 FileAccess::manage(CD::Pod, D::Ephemeral),
                 // Relabel EPHEMERAL directories to other categories, which
-                // TinK does (subset: dir, file). The type stays ephemeral_t,
-                // which a Relabel rule can't express.
+                // TinK does. The type stays ephemeral_t, which a Relabel rule
+                // can't express.
                 FileAccess::allow(
                     CD::Pod,
                     D::Ephemeral,
@@ -82,16 +77,13 @@ impl Entity for AllPods {
                     D::Ephemeral,
                     [FilePermissions::RelabelFrom, FilePermissions::RelabelTo],
                 ),
-                // The static pods' configuration and secrets
-                // (`kube_secret_f`, `fs_classes (ro)`, subset: dir, file,
-                // lnk_file).
+                // The static pods' configuration and secrets.
                 FileAccess::read(CD::Pod, D::KubeApiserverConfig),
                 FileAccess::read(CD::Pod, D::KubeSchedulerConfig),
                 FileAccess::read(CD::Pod, D::KubeApiserverSecret),
                 FileAccess::read(CD::Pod, D::KubeControllerManagerSecret),
                 FileAccess::read(CD::Pod, D::KubeSchedulerSecret),
-                // Logs, /var/lock and seccomp profiles (`log_f`,
-                // `fs_classes (rw)`, subset: dir, file).
+                // Logs, /var/lock and seccomp profiles.
                 FileAccess::manage(CD::Pod, D::VarLog),
                 FileAccess::manage(CD::Pod, D::AuditLog),
                 FileAccess::manage(CD::Pod, D::ContainersLog),
@@ -100,43 +92,36 @@ impl Entity for AllPods {
                 FileAccess::manage(CD::Pod, D::SeccompProfile),
                 FileAccess::manage(CD::Pod, D::KubeLog),
                 // The CNI configuration under /etc/cni, which flannel
-                // writes (`fs_classes (rw)`, subset: dir, file).
+                // writes.
                 FileAccess::manage(CD::Pod, D::CniConf),
-                // Install CNI plugins, as Calico and most CNIs do
-                // (`fs_classes (rw)`, subset: dir, file).
+                // Install CNI plugins, as Calico and most CNIs do.
                 FileAccess::manage(CD::Pod, D::CniPlugin),
-                // Cgroups, for TinK and Docker in a pod (`fs_classes (rw)`,
-                // subset: dir, file).
+                // Cgroups, for TinK and Docker in a pod.
                 FileAccess::manage(CD::Pod, D::Cgroup),
-                // Pseudo-terminals (`fs_classes (rw)`, subset: dir, file).
+                // Pseudo-terminals.
                 FileAccess::manage(CD::Pod, D::Devpts),
-                // bpffs (`fs_classes (rw)`, subset: dir, file).
+                // bpffs.
                 FileAccess::manage(CD::Pod, D::Bpf),
                 // NFS and CIFS volumes; the filesystem and its mount options
-                // still enforce read-only and Unix access (`fs_classes (rw)`,
-                // subset: dir, file).
+                // still enforce read-only and Unix access.
                 FileAccess::manage(CD::Pod, D::NetworkFs),
-                // Network namespaces (`fs_classes (ro)`, subset: dir, file,
-                // lnk_file).
+                // Network namespaces.
                 FileAccess::read(CD::Pod, D::Nsfs),
-                // Modules, as flannel calls modprobe, and their parameters
-                // (`fs_classes (ro)`, subset: dir, file, lnk_file).
+                // Modules, as flannel calls modprobe, and their parameters.
                 FileAccess::read(CD::Pod, D::Module),
                 FileAccess::read(CD::Pod, D::SysModule),
                 // sandboxd's /proc entries, which nsenter from Cilium's
-                // apply-sysctl-overwrites looks through (`fs_classes (ro)`,
-                // subset: dir, file, lnk_file).
+                // apply-sysctl-overwrites looks through.
                 FileAccess::read(CD::Pod, D::Sandboxd),
-                // Mount over /sys/firmware and /proc/bus (subset: dir,
-                // file).
+                // Mount over /sys/firmware and /proc/bus.
                 FileAccess::allow(CD::Pod, D::Sysfs, [DirPermissions::MountOn]),
                 FileAccess::allow(CD::Pod, D::Sysfs, [FilePermissions::MountOn]),
                 FileAccess::allow(CD::Pod, D::Procfs, [DirPermissions::MountOn]),
                 FileAccess::allow(CD::Pod, D::Procfs, [FilePermissions::MountOn]),
+                // TODO: this should cover every file type but k8s_conf_t,
+                // which needs file attributes.
+                //
                 // Run anything, mainly from EPHEMERAL, without a transition.
-                // Talos grants this on `pod_executable_f`, every file type
-                // but k8s_conf_t; these stand in for it until file
-                // attributes are modelled.
                 FileAccess::allow(
                     CD::Pod,
                     CD::Executable,
@@ -172,7 +157,7 @@ impl Entity for AllPods {
                 ),
             ],
             devices: vec![
-                // Pseudo-terminals (`fs_classes (rw)`, subset: chr_file).
+                // Pseudo-terminals.
                 DeviceAccess::read_write_chr(CD::Pod, D::Devpts),
             ],
             filesystem: vec![

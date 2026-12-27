@@ -27,7 +27,7 @@ impl Entity for TalosContainers {
             ],
             files: vec![
                 // Containers that asked for machined access reach the socket
-                // under /system/run (subset: dir).
+                // under /system/run.
                 FileAccess::allow(
                     D::TaloscontainerMachined,
                     D::SystemRun,

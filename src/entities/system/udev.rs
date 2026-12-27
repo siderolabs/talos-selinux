@@ -52,9 +52,9 @@ impl Entity for Udev {
                 Privilege::allow(D::Udev, [CapUsernsPermissions::SysModule]),
             ],
             files: vec![
-                // ioctl on libraries (subset: file).
+                // ioctl on libraries.
                 FileAccess::allow(D::Udev, D::Lib, [FilePermissions::Ioctl]),
-                // Read the modules (subset: file, dir).
+                // Read the modules.
                 FileAccess::allow(
                     D::Udev,
                     D::Module,
@@ -75,7 +75,7 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                // Read the rules files (subset: file, dir).
+                // Read the rules files.
                 FileAccess::allow(
                     D::Udev,
                     D::UdevRules,
@@ -98,7 +98,7 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                // Rules can set module parameters (subset: file, dir).
+                // Rules can set module parameters.
                 FileAccess::allow(
                     D::Udev,
                     D::SysModule,
@@ -119,7 +119,7 @@ impl Entity for Udev {
                         DirPermissions::Search,
                     ],
                 ),
-                // Manage the runtime files (subset: file, dir, lnk_file).
+                // Manage the runtime files.
                 FileAccess::allow(
                     D::Udev,
                     D::UdevRun,
@@ -158,7 +158,7 @@ impl Entity for Udev {
                         LnkFilePermissions::Unlink,
                     ],
                 ),
-                // Manage the control socket (subset: sock_file).
+                // Manage the control socket.
                 FileAccess::allow(
                     D::Udev,
                     D::UdevSocket,
@@ -205,8 +205,7 @@ impl Entity for Udev {
                         FilePermissions::Unlink,
                     ],
                 ),
-                // Manage device properties from rules (subset: file, dir,
-                // lnk_file).
+                // Manage device properties from rules.
                 FileAccess::allow(
                     D::Udev,
                     D::Sysfs,
@@ -232,8 +231,7 @@ impl Entity for Udev {
                     D::Sysfs,
                     [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
                 ),
-                // Detect containers through machined's /proc/1 entries
-                // (subset: file, dir, lnk_file).
+                // Detect containers through machined's /proc/1 entries.
                 FileAccess::allow(
                     D::Udev,
                     D::Init,
@@ -259,8 +257,7 @@ impl Entity for Udev {
                     D::Init,
                     [LnkFilePermissions::GetAttr, LnkFilePermissions::Read],
                 ),
-                // Manage the cgroups of the commands udev runs (subset: file,
-                // dir).
+                // Manage the cgroups of the commands udev runs.
                 FileAccess::allow(
                     D::Udev,
                     D::Cgroup,
@@ -294,8 +291,7 @@ impl Entity for Udev {
                 // out: the control socket should be udev_socket_t wherever
                 // udev creates it.
                 //
-                // TODO: `(typetransition udev_t not_udev_socket_t sock_file
-                // udev_socket_t)` needs an attribute for every type but
+                // TODO: that transition needs an attribute for every type but
                 // udev_socket_t.
                 Create::auto(
                     D::Udev,

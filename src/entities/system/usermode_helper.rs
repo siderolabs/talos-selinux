@@ -41,7 +41,7 @@ impl Entity for UsermodeHelper {
             ],
             files: vec![
                 // The modprobe helper checks that a kernel thread spawned it,
-                // through /proc/<ppid>/stat (subset: file, dir).
+                // through /proc/<ppid>/stat.
                 FileAccess::allow(
                     D::UsermodeHelper,
                     D::Kernel,

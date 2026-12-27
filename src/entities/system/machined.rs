@@ -93,12 +93,8 @@ impl Entity for Machined {
                         FilePermissions::Unlink,
                     ],
                 ),
-                // Talos grants this through the `any_f` file attribute, which
-                // k8s_conf_t is in. It stands in for it until file attributes
-                // are modelled.
-                //
                 // Write the kubelet's configuration, PKI and static pod
-                // manifests under /etc/kubernetes (subset: dir, file).
+                // manifests under /etc/kubernetes.
                 FileAccess::manage(D::Init, D::K8sConf),
             ],
             // Label the paths machined sets up. Talos does that with
@@ -178,12 +174,8 @@ impl Entity for Machined {
                 DeviceAccess::read_write_chr(D::Init, D::KvmDevice),
             ],
             filesystem: vec![
-                // Talos grants this through the `any_f` file attribute, which
-                // k8s_conf_t is in. It stands in for it until file attributes
-                // are modelled.
-                //
                 // Mount the /etc/kubernetes tmpfs with the k8s_conf_t label,
-                // and unmount it (subset: filesystem).
+                // and unmount it.
                 FilesystemAccess::allow(
                     D::Init,
                     D::K8sConf,

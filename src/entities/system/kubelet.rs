@@ -3,8 +3,6 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 //! The kubelet.
-//!
-//! The Talos policy's `pod_p` is [`CD::CriContainer`] here.
 
 use crate::{
     classes::permissions::{
@@ -58,52 +56,40 @@ impl Entity for Kubelet {
             ],
             files: vec![
                 // Its configuration, kubeconfigs, PKI and static pod
-                // manifests under /etc/kubernetes (`fs_classes (rw)`, subset:
-                // dir, file).
+                // manifests under /etc/kubernetes.
                 FileAccess::manage(D::Kubelet, D::K8sConf),
-                // Its state under /var/lib/kubelet (`fs_classes (rw)`,
-                // subset: dir, file).
+                // Its state under /var/lib/kubelet.
                 FileAccess::manage(D::Kubelet, D::KubeletState),
                 // Connect to the plugin registration and CSI sockets pods
                 // create under /var/lib/kubelet, e.g. Rook-Ceph's
-                // /registration/rook-ceph.cephfs.csi.ceph.com-reg.sock
-                // (subset: sock_file).
+                // /registration/rook-ceph.cephfs.csi.ceph.com-reg.sock.
                 FileAccess::allow(
                     D::Kubelet,
                     D::KubeletState,
                     [SockFilePermissions::GetAttr, SockFilePermissions::Write],
                 ),
-                // Manage pod processes and their cgroups (`fs_classes (rw)`,
-                // subset: dir, file).
+                // Manage pod processes and their cgroups.
                 FileAccess::manage(D::Kubelet, D::Cgroup),
-                // Read every process's /proc entries (`fs_classes (ro)`,
-                // subset: dir, file, lnk_file).
+                // Read every process's /proc entries.
                 FileAccess::read(D::Kubelet, CD::AnyProcessDomain),
-                // Manage system configuration in sysfs (`fs_classes (rw)`,
-                // subset: dir, file).
+                // Manage system configuration in sysfs.
                 FileAccess::manage(D::Kubelet, D::Sysfs),
-                // Read securityfs (`fs_classes (ro)`, subset: dir, file,
-                // lnk_file).
+                // Read securityfs.
                 FileAccess::read(D::Kubelet, D::Securityfs),
-                // Mount points and the xtables lock under /run
-                // (`fs_classes (rw)`, subset: dir, file).
+                // Mount points and the xtables lock under /run.
                 FileAccess::manage(D::Kubelet, D::Run),
-                // local-path-provisioner volumes on EPHEMERAL
-                // (`fs_classes (rw)`, subset: dir, file).
+                // local-path-provisioner volumes on EPHEMERAL.
                 FileAccess::manage(D::Kubelet, D::Ephemeral),
                 // The container SELinux contexts under
-                // /usr/share/containers/selinux (`fs_classes (ro)`, subset:
-                // dir, file, lnk_file).
+                // /usr/share/containers/selinux.
                 FileAccess::read(D::Kubelet, D::Usr),
                 // Write to the pipes machined hands it.
                 FileAccess::allow(D::Kubelet, D::Init, [FifoFilePermissions::Write]),
-                // machined and the CRI containerd set up /var/lib/kubelet
-                // (`fs_classes (rw)`, subset: dir, file).
+                // machined and the CRI containerd set up /var/lib/kubelet.
                 FileAccess::manage(D::Init, D::KubeletState),
                 FileAccess::manage(D::PodCRIContainerd, D::KubeletState),
                 // Pods read the CNI configuration and the /etc/hosts the
-                // kubelet writes (`fs_classes (ro)`, subset: dir, file,
-                // lnk_file).
+                // kubelet writes.
                 FileAccess::read(CD::CriContainer, D::KubeletState),
             ],
             filesystem: vec![

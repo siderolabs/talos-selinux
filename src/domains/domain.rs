@@ -1012,9 +1012,9 @@ impl PolicyObject for Domain {
     }
 }
 
-/// What Talos grants every process today (`common/processes.cil`): every
-/// capability but `sys_boot`, `sys_module`, `mac_override`, `mac_admin` and
-/// `syslog`, in user namespaces too.
+/// What every process gets by default: every capability but `sys_boot`,
+/// `sys_module`, `mac_override`, `mac_admin` and `syslog`, in user namespaces
+/// too.
 fn default_process() -> ProcessFeatures {
     ProcessFeatures {
         capability: HashSet::from([

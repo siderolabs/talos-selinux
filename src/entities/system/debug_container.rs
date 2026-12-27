@@ -25,11 +25,10 @@ use crate::{
 /// The `talosctl debug` container, a system container the system containerd
 /// starts in debug_t from its image under /system/var.
 ///
-/// TODO: Talos also grants debug_t `fs_classes (rw)` on system_var_t (its
-/// own image), log_f, ephemeral_t, devpts_t, cni_conf_t, kubelet_state_t and
-/// cgroup_t, and `fs_classes (ro)` on module_t, nsfs_t, sys_module_t, and
-/// any_p and kernel_t (to navigate procfs and monitor processes). Those wait
-/// on the `fs_classes` classmap, and log_f on file attributes.
+/// TODO: debug_t also needs read-write access to system_var_t (its own
+/// image), the logs, ephemeral_t, devpts_t, cni_conf_t, kubelet_state_t and
+/// cgroup_t, and read access to module_t, nsfs_t, sys_module_t, and any_p and
+/// kernel_t (to navigate procfs and monitor processes).
 pub(super) struct DebugContainer;
 
 impl Entity for DebugContainer {

@@ -70,7 +70,7 @@ impl Entity for AllProcesses {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             files: vec![
-                // Every process may read selinuxfs (subset: file, dir).
+                // Every process may read selinuxfs.
                 FileAccess::allow(
                     CD::AnyProcessDomain,
                     D::Selinuxfs,
@@ -115,15 +115,12 @@ impl Entity for AllProcesses {
                     UnixDgramSocketPermissions::all_but_relabel(),
                 ),
             ],
-            // TODO: ported wholesale from the Talos policy's
-            // `common/network.cil`, to be trimmed.
+            // TODO: trim these to what processes need.
             network: [
                 vec![
                     // Every process may bind to and connect to any port, and
-                    // bind to any node address. `dccp_socket` (`name_connect`
-                    // on `port_t`, `node_bind` on `node_t`) is not ported:
-                    // this policy has no such class, as Linux dropped DCCP in
-                    // 6.16.
+                    // bind to any node address. There is no `dccp_socket`
+                    // class, as Linux dropped DCCP in 6.16.
                     Network::allow(
                         CD::AnyProcessDomain,
                         D::Port,
@@ -273,15 +270,14 @@ impl Entity for AllProcesses {
                 // `any_p`; it belongs with a host composite entity.
                 //
                 // Every process on the host may use the netlink sockets of
-                // every process. The Talos policy grants this to `system_p`,
-                // which holds the same domains as `host_p`.
+                // every process.
                 netlink_full(CD::Host, CD::AnyProcessDomain),
             ]
             .concat(),
             kernel: vec![
-                // TODO: `(neverallow any_p security_t (security (load_policy
-                // setenforce)))` is not ported: the policy is loaded by the
-                // initramfs init and mustn't be modified.
+                // TODO: add a neverallow for `load_policy` and `setenforce`:
+                // the policy is loaded by the initramfs init and mustn't be
+                // modified.
                 //
                 // Every process may query the policy, and validate
                 // transitions against it.
@@ -312,7 +308,7 @@ fn any_p_sockets<P: PermissionSet>(permissions: impl IntoIterator<Item = P>) -> 
 }
 
 /// `source` may use the netlink sockets of `target`, with every permission
-/// but relabeling and `nlmsg`: the Talos policy's `netlink_classes (full)`.
+/// but relabeling and `nlmsg`.
 ///
 /// `nlmsg` is only checked under the `netlink_xperm` policy capability,
 /// which this policy doesn't enable.

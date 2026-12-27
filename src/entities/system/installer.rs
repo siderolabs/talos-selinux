@@ -16,11 +16,10 @@ use crate::{
 /// The Talos installer, a system container the system containerd starts in
 /// installer_t from its image under /system/var.
 ///
-/// TODO: Talos also grants installer_t `fs_classes (rw)` on system_var_t
-/// (its own image), foreign_fs_t and unlabeled_t (/boot and the ESP),
-/// efivarfs_t (efibootmgr, installing in UEFI mode) and sysfs_t (repairing
-/// the ESP range of an MD boot array on upgrade, /sys/block/mdN/md/sync_*).
-/// Those wait on the `fs_classes` classmap.
+/// TODO: installer_t also needs read-write access to system_var_t (its own
+/// image), foreign_fs_t and unlabeled_t (/boot and the ESP), efivarfs_t
+/// (efibootmgr, installing in UEFI mode) and sysfs_t (repairing the ESP range
+/// of an MD boot array on upgrade, /sys/block/mdN/md/sync_*).
 pub(super) struct Installer;
 
 impl Entity for Installer {

@@ -20,7 +20,7 @@ impl Entity for Dashboard {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             files: vec![
-                // The TTY's directory (subset: dir).
+                // The TTY's directory.
                 FileAccess::allow(
                     D::Dashboard,
                     D::Device,
@@ -33,7 +33,7 @@ impl Entity for Dashboard {
                 ),
             ],
             devices: vec![
-                // The TTY (subset: chr_file).
+                // The TTY.
                 DeviceAccess::read_write_chr(D::Dashboard, D::Device),
             ],
             ipc: vec![

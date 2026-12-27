@@ -59,18 +59,17 @@ impl Entity for Initramfs {
             ],
             files: vec![
                 // Find init: walk the rootfs and /usr/bin, and read init
-                // itself (`fs_classes (ro)`, subset: dir, file, lnk_file).
+                // itself.
                 FileAccess::read(D::Initramfs, D::Rootfs),
                 FileAccess::read(D::Initramfs, D::BinExec),
                 FileAccess::read(D::Initramfs, D::InitExec),
-                // /dev, the devtmpfs (`fs_classes (rw)`, subset: dir, file).
+                // /dev, the devtmpfs.
                 FileAccess::manage(D::Initramfs, D::Device),
                 // Move /dev into the new root, and mount on it.
                 FileAccess::allow(D::Initramfs, D::Device, [DirPermissions::MountOn]),
             ],
             devices: vec![
-                // The device nodes in /dev, the console among them
-                // (`fs_classes (rw)`, subset: chr_file, blk_file).
+                // The device nodes in /dev, the console among them.
                 DeviceAccess::read_write_chr(D::Initramfs, D::Device),
                 DeviceAccess::allow(
                     D::Initramfs,
@@ -97,8 +96,7 @@ impl Entity for Initramfs {
                 ),
             ],
             filesystem: vec![
-                // The devtmpfs itself (`fs_classes (rw)`, subset:
-                // filesystem).
+                // The devtmpfs itself.
                 FilesystemAccess::mount(D::Initramfs, D::Device),
                 FilesystemAccess::allow(
                     D::Initramfs,

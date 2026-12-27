@@ -4,9 +4,7 @@
 
 //! The services that ship with Talos.
 //!
-//! Each one's policy is in a module of their own. Where Talos grants a
-//! classmap (`fs_classes`), these grant a subset of its permissions, on the
-//! classes noted, until classmaps are modelled.
+//! Each one's policy is in a module of their own.
 //!
 //! A transition is declared by the service that starts the process, mostly
 //! machined, not by the service entered: its [`exec`](EntityPolicy::exec)

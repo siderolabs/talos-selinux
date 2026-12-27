@@ -30,7 +30,7 @@ impl Entity for Virt {
                 Exec::requested(D::Init, D::Usr, D::Svirt),
                 Exec::requested(D::Init, D::Usr, D::SvirtTcg),
             ],
-            // Talos grants dyntransition alongside transition.
+            // Allow dyntransition alongside transition.
             processes: vec![
                 ProcessAccess::allow(D::Init, D::Svirt, [ProcessPermissions::DynTransition]),
                 ProcessAccess::allow(D::Init, D::SvirtTcg, [ProcessPermissions::DynTransition]),

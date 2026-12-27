@@ -5,8 +5,7 @@
 //! Kubernetes pods.
 //!
 //! What every pod may do is in the `AllPods` composite entity. This holds
-//! the container files, and what a privileged pod (the Talos policy's
-//! `pod_privileged_domain`) gets on top.
+//! the container files, and what a privileged pod gets on top.
 
 use crate::{
     cil::Target,
@@ -28,20 +27,18 @@ impl Entity for Pods {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             files: vec![
-                // TODO: privileged pods read every file type but the
-                // protected ones, system sockets and unlabeled_t
-                // (`privileged_readable_f`), which needs file attributes.
+                // TODO: privileged pods should read every file type but the
+                // protected ones, system sockets and unlabeled_t, which needs
+                // file attributes.
                 //
-                // Privileged pods read every process's /proc entries
-                // (`fs_classes (ro)`, subset: dir, file, lnk_file)...
+                // Privileged pods read every process's /proc entries...
                 FileAccess::read(D::PodPrivileged, CD::AnyProcessDomain),
-                // ...and manage /run (`fs_classes (rw)`, subset: dir, file).
+                // ...and manage /run.
                 FileAccess::manage(D::PodPrivileged, D::Run),
             ],
             create: vec![
                 // /run/cilium and the like, which privileged pods create,
-                // are pod_containerd_run_t. Talos sets the transition up for
-                // every pod domain, but only privileged pods may write to
+                // are pod_containerd_run_t. Only privileged pods may write to
                 // /run.
                 Create::auto(
                     D::PodPrivileged,

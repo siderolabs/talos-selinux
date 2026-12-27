@@ -33,10 +33,8 @@ impl Entity for Sandboxd {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             processes: vec![
-                // TODO: `(allow sandboxd_t service_exec_f (file (execute)))`
-                // and `(allow sandboxd_t service_exec_f (fs_classes (ro)))`,
-                // which let sandboxd execute the service binaries, need the
-                // service_exec_f file attribute.
+                // TODO: let sandboxd read and execute the service binaries,
+                // which needs a file attribute for them.
                 //
                 // Start services in their own domains, and stop them.
                 ProcessAccess::allow(
@@ -54,8 +52,7 @@ impl Entity for Sandboxd {
                     CD::Sandbox,
                     [Process2Permissions::NoSuidTransition],
                 ),
-                // Everything else on a service's process but ptrace
-                // (`process_classes (full)`).
+                // Everything else on a service's process but ptrace.
                 ProcessAccess::allow(
                     D::Sandboxd,
                     CD::Sandbox,
@@ -72,8 +69,7 @@ impl Entity for Sandboxd {
                 ProcessAccess::use_fds(D::Init, D::Sandboxd),
             ],
             files: vec![
-                // The services' /proc entries, e.g. to set their OOM score
-                // (subset: file, dir, lnk_file).
+                // The services' /proc entries, e.g. to set their OOM score.
                 FileAccess::allow(
                     D::Sandboxd,
                     CD::Sandbox,
