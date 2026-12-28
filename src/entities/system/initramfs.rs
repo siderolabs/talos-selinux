@@ -12,10 +12,10 @@ use crate::{
     cil::Target,
     classes::permissions::{
         blk_file::BlkFilePermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
-        filesystem::FilesystemPermissions, process::ProcessPermissions,
+        file::FilePermissions, filesystem::FilesystemPermissions, process::ProcessPermissions,
         process2::Process2Permissions,
     },
-    domains::domain::Domain as D,
+    domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
         policy::{
@@ -67,6 +67,33 @@ impl Entity for Initramfs {
                 FileAccess::manage(D::Initramfs, D::Device),
                 // Move /dev into the new root, and mount on it.
                 FileAccess::allow(D::Initramfs, D::Device, [DirPermissions::MountOn]),
+                // As the mounter of the rootfs overlay, read everything on
+                // the rootfs that anyone reads through it.
+                FileAccess::read(D::Initramfs, D::Usr),
+                FileAccess::read(D::Initramfs, D::Lib),
+                FileAccess::read(D::Initramfs, D::Opt),
+                FileAccess::read(D::Initramfs, D::Module),
+                FileAccess::read(D::Initramfs, D::ModprobeExec),
+                FileAccess::read(D::Initramfs, D::ContainerdExec),
+                FileAccess::read(D::Initramfs, D::UdevExec),
+                FileAccess::read(D::Initramfs, D::UdevRules),
+                FileAccess::read(D::Initramfs, D::UdevHwdb),
+                FileAccess::read(D::Initramfs, D::CniPlugin),
+                FileAccess::read(D::Initramfs, D::ContainerdPlugin),
+                FileAccess::read(D::Initramfs, D::K8sCredentialproviders),
+                // And, for machined's overlays too, execute what anyone
+                // executes through them.
+                FileAccess::allow(
+                    CD::OverlayMounter,
+                    CD::Executable,
+                    [FilePermissions::Execute],
+                ),
+                FileAccess::allow(CD::OverlayMounter, D::Lib, [FilePermissions::Execute]),
+                FileAccess::allow(
+                    CD::OverlayMounter,
+                    D::K8sCredentialproviders,
+                    [FilePermissions::Execute],
+                ),
             ],
             devices: vec![
                 // The device nodes in /dev, the console among them.

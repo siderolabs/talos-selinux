@@ -5,11 +5,14 @@
 //! The console dashboard.
 
 use crate::{
-    classes::permissions::dir::DirPermissions,
+    classes::permissions::{dir::DirPermissions, fifo_file::FifoFilePermissions},
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, devices::DeviceAccess, files::FileAccess, ipc::Ipc},
+        policy::{
+            EntityPolicy, devices::DeviceAccess, files::FileAccess, ipc::Ipc,
+            processes::ProcessAccess,
+        },
     },
 };
 
@@ -19,6 +22,11 @@ pub(super) struct Dashboard;
 impl Entity for Dashboard {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
+            processes: vec![
+                // machined opens the TTY, and hands it over as stdin and
+                // stdout.
+                ProcessAccess::use_fds(D::Dashboard, D::Init),
+            ],
             files: vec![
                 // The TTY's directory.
                 FileAccess::allow(
@@ -29,6 +37,20 @@ impl Entity for Dashboard {
                         DirPermissions::Open,
                         DirPermissions::Read,
                         DirPermissions::Search,
+                    ],
+                ),
+                // The directories of machined's API socket, under
+                // /system/run.
+                FileAccess::allow(D::Dashboard, D::System, [DirPermissions::Search]),
+                FileAccess::allow(D::Dashboard, D::SystemRun, [DirPermissions::Search]),
+                // Its log is a pipe to machined.
+                FileAccess::allow(
+                    D::Dashboard,
+                    D::Init,
+                    [
+                        FifoFilePermissions::Append,
+                        FifoFilePermissions::GetAttr,
+                        FifoFilePermissions::Write,
                     ],
                 ),
             ],

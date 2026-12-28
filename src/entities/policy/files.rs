@@ -88,6 +88,26 @@ impl FileAccess {
         ];
         FileAccess(Grant::new(Bucket::Files, source, target, permissions))
     }
+
+    /// `source` creates, follows, renames and removes symbolic links of
+    /// `target`, and sets their attributes.
+    ///
+    /// This is only the links themselves. To add and remove their entries in
+    /// a directory, use [`manage`](FileAccess::manage) alongside.
+    pub(crate) fn manage_links(source: impl Into<Source>, target: impl Into<Target>) -> FileAccess {
+        FileAccess::allow(
+            source,
+            target,
+            [
+                LnkFilePermissions::Create,
+                LnkFilePermissions::GetAttr,
+                LnkFilePermissions::Read,
+                LnkFilePermissions::Rename,
+                LnkFilePermissions::SetAttr,
+                LnkFilePermissions::Unlink,
+            ],
+        )
+    }
 }
 
 impl Rule for FileAccess {

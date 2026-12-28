@@ -5,10 +5,11 @@
 //! trustd, which issues certificates to other nodes.
 
 use crate::{
+    classes::permissions::dir::DirPermissions,
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, ipc::Ipc},
+        policy::{EntityPolicy, files::FileAccess, ipc::Ipc},
     },
 };
 
@@ -19,6 +20,12 @@ pub(super) struct Trustd;
 impl Entity for Trustd {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
+            files: vec![
+                // Its root directory, /system/libexec/trustd, and the
+                // directory of the runtime socket, under /system/run.
+                FileAccess::allow(D::Trustd, D::System, [DirPermissions::Search]),
+                FileAccess::allow(D::Trustd, D::SystemRun, [DirPermissions::Search]),
+            ],
             ipc: vec![
                 // Talk to machined over the runtime socket it serves its
                 // resource API to trustd on, which machined creates and owns.

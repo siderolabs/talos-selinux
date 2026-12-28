@@ -5,35 +5,36 @@
 //! apid, the Talos API server.
 
 use crate::{
+    classes::permissions::dir::DirPermissions,
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, ipc::Ipc},
+        policy::{EntityPolicy, files::FileAccess, ipc::Ipc},
     },
 };
 
 /// apid, the Talos API server, a system container the system containerd
 /// starts in apid_t from machined's own executable.
 ///
-/// TODO: let apid_t label the sockets it creates under /system and
-/// /system/run (its API socket, and the runtime socket machined serves its
-/// resource API to it on): `sock_file (relabelfrom)` on system_t and
-/// system_run_t, and `sock_file (relabelto)` on apid_socket_t and
-/// apid_runtime_socket_t. [`Relabel`](crate::entities::policy::relabel::Relabel)
-/// covers every filesystem class, so these wait on a relabel limited to
-/// socket files.
-///
-/// TODO: apid_t also needs read-write access to system_t and system_run_t
-/// (to create its sockets), to apid_socket_t and apid_runtime_socket_t (the
-/// sockets themselves), and to machine_socket_t.
+/// It listens on TCP only. Both unix sockets it uses are created and labeled
+/// by machined.
 pub(super) struct Apid;
 
 impl Entity for Apid {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
+            files: vec![
+                // Its root directory, /system/libexec/apid, and the
+                // directories of the sockets, under /system/run.
+                FileAccess::allow(D::Apid, D::System, [DirPermissions::Search]),
+                FileAccess::allow(D::Apid, D::SystemRun, [DirPermissions::Search]),
+            ],
             ipc: vec![
                 // Talk to machined over its API socket.
                 Ipc::connect_stream(D::Apid, D::Init, D::MachineSocket),
+                // And over the runtime socket it serves its resource API to
+                // apid on.
+                Ipc::connect_stream(D::Apid, D::Init, D::ApidRuntimeSocket),
             ],
             ..Default::default()
         }

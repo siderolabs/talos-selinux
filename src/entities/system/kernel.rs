@@ -6,11 +6,17 @@
 
 use crate::{
     cil::Target,
-    classes::permissions::{process2::Process2Permissions, system::SystemPermissions},
+    classes::permissions::{
+        blk_file::BlkFilePermissions, chr_file::ChrFilePermissions, file::FilePermissions,
+        process2::Process2Permissions, system::SystemPermissions,
+    },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, kernel::KernelAccess, processes::ProcessAccess},
+        policy::{
+            EntityPolicy, devices::DeviceAccess, exec::Exec, files::FileAccess,
+            filesystem::FilesystemAccess, kernel::KernelAccess, processes::ProcessAccess,
+        },
     },
 };
 
@@ -47,6 +53,58 @@ impl Entity for Kernel {
                 ),
                 // Signal every process.
                 ProcessAccess::signal(D::Kernel, CD::AnyProcessDomain),
+                // Use the files machined opens for it, such as the backing
+                // files of loop devices.
+                ProcessAccess::use_fds(D::Kernel, D::Init),
+            ],
+            files: vec![
+                // TODO: kernel threads act on files of any type, such as the
+                // backing files of loop devices, which needs file attributes.
+                //
+                // The rootfs image, which backs a loop device.
+                FileAccess::allow(D::Kernel, D::Rootfs, [FilePermissions::Read]),
+                // The directories and links of /dev, which kdevtmpfs keeps in
+                // step with the devices there are.
+                FileAccess::manage(D::Kernel, D::Device),
+            ],
+            devices: vec![
+                // kdevtmpfs creates and removes the device nodes, which start
+                // out as device_t.
+                DeviceAccess::allow(
+                    D::Kernel,
+                    D::Device,
+                    [
+                        ChrFilePermissions::Create,
+                        ChrFilePermissions::GetAttr,
+                        ChrFilePermissions::SetAttr,
+                        ChrFilePermissions::Unlink,
+                    ],
+                ),
+                DeviceAccess::allow(
+                    D::Kernel,
+                    D::Device,
+                    [
+                        BlkFilePermissions::Create,
+                        BlkFilePermissions::GetAttr,
+                        BlkFilePermissions::SetAttr,
+                        BlkFilePermissions::Unlink,
+                    ],
+                ),
+                // By the time it removes a node, udev may have given it a
+                // type of its own.
+                DeviceAccess::allow(
+                    D::Kernel,
+                    CD::DeviceFile,
+                    [
+                        ChrFilePermissions::GetAttr,
+                        ChrFilePermissions::SetAttr,
+                        ChrFilePermissions::Unlink,
+                    ],
+                ),
+            ],
+            filesystem: vec![
+                // The nodes and directories in /dev live on devtmpfs.
+                FilesystemAccess::associate(D::Device, Target::SelfDomain),
             ],
             kernel: vec![
                 // Load modules, and request them.

@@ -15,8 +15,8 @@ use crate::{
         netlink_route_socket::NetlinkRouteSocketPermissions,
         netlink_socket::NetlinkSocketPermissions,
         netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions,
-        netlink_xfrm_socket::NetlinkXfrmSocketPermissions,
-        unix_stream_socket::UnixStreamSocketPermissions,
+        netlink_xfrm_socket::NetlinkXfrmSocketPermissions, process::ProcessPermissions,
+        process2::Process2Permissions, unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
@@ -55,6 +55,14 @@ impl Entity for Machined {
             processes: vec![
                 // Full control of udevd and that modprobe.
                 ProcessAccess::control(D::Init, D::Udev),
+                // Manage the services it starts, short of tracing them.
+                ProcessAccess::allow(D::Init, CD::Service, ProcessPermissions::all_but_ptrace()),
+                // Their executables are on the NOSUID rootfs squashfs.
+                ProcessAccess::allow(
+                    D::Init,
+                    CD::Service,
+                    [Process2Permissions::NoSuidTransition],
+                ),
                 // Signal every process.
                 ProcessAccess::signal(D::Init, CD::AnyProcessDomain),
             ],
