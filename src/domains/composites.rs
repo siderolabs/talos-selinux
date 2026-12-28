@@ -87,6 +87,9 @@ pub(crate) enum CompositeDomain {
     /// Where executables come from: every type a process may be executed
     /// from.
     Executable,
+    /// Types a filesystem may be labeled with, whether by its kind, a
+    /// `context=` mount option or the label of its root.
+    Filesystem,
 }
 
 impl Display for CompositeDomain {
@@ -111,6 +114,7 @@ impl Display for CompositeDomain {
             CD::Hypervisor => write!(f, "hypervisor_p"),
             CD::DeviceFile => write!(f, "device_f"),
             CD::Executable => write!(f, "executable_f"),
+            CD::Filesystem => write!(f, "filesystem_f"),
         }
     }
 }
@@ -400,6 +404,62 @@ impl PolicyObject for CompositeDomain {
                     // Binaries extensions put under /usr/local/bin, such as
                     // QEMU.
                     D::Usr,
+                ],
+            ),
+            CD::Filesystem => Def::new(
+                self,
+                [
+                    // Filesystems that store labels, and the root.
+                    D::Fs,
+                    D::Rootfs,
+                    // Directories that are mounts of their own.
+                    D::System,
+                    D::SystemState,
+                    D::Ephemeral,
+                    D::Run,
+                    D::Opt,
+                    D::CniConf,
+                    D::CniPlugin,
+                    D::ContainerdPlugin,
+                    // Filesystems in memory.
+                    D::Tmpfs,
+                    D::Ramfs,
+                    D::Hugetlbfs,
+                    D::Device,
+                    D::Devpts,
+                    // The kernel's interfaces.
+                    D::Sysfs,
+                    D::SysModule,
+                    D::Bpf,
+                    D::Debugfs,
+                    D::Cgroup,
+                    D::Selinuxfs,
+                    D::Procfs,
+                    D::ProcCmdline,
+                    D::ProcSysctl,
+                    D::Securityfs,
+                    D::Tracefs,
+                    D::Efivarfs,
+                    D::AnonInodefs,
+                    D::BinfmtMisc,
+                    D::Bdev,
+                    D::Configfs,
+                    D::Futexfs,
+                    D::Infinibandeventfs,
+                    D::Inotifyfs,
+                    D::Nfsd,
+                    D::Nsfs,
+                    D::Pstore,
+                    D::RpcPipefs,
+                    D::Usbfs,
+                    // Filesystems that don't store labels.
+                    D::Autofs,
+                    D::FuseFs,
+                    D::ForeignFs,
+                    D::IsoFs,
+                    D::SysvFs,
+                    D::NetworkFs,
+                    D::VmblockFs,
                 ],
             ),
         }
