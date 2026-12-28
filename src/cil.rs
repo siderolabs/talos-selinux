@@ -17,6 +17,7 @@ use crate::{
         domain::{Domain, FileKind},
     },
     filesystems::{Filesystem, FsUse},
+    mcs::Category,
     mls::{Level, LevelRange, Sensitivity},
     policycaps::PolicyCapability,
     rbac::{roles::Role, users::User},
@@ -177,6 +178,10 @@ pub(crate) enum CILStatement {
     Sensitivity { sensitivity: Sensitivity },
     /// Orders `sensitivities` by position, from lowest to highest.
     SensitivityOrder { sensitivities: Vec<Sensitivity> },
+    /// Declares `category`.
+    Category { category: Category },
+    /// Orders `categories` by position.
+    CategoryOrder { categories: Vec<Category> },
     /// Declares `level` as `sensitivity`, with no categories.
     Level {
         level: Level,
@@ -334,6 +339,16 @@ impl Display for CILStatement {
                 sensitivities
                     .iter()
                     .map(|sensitivity| sensitivity.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            ),
+            CILStatement::Category { category } => write!(f, "(category {category})"),
+            CILStatement::CategoryOrder { categories } => write!(
+                f,
+                "(categoryorder ({}))",
+                categories
+                    .iter()
+                    .map(|category| category.to_string())
                     .collect::<Vec<_>>()
                     .join(" ")
             ),

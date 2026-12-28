@@ -24,6 +24,7 @@ use crate::{
         system::{SystemEntity, SystemEntityDefinition},
     },
     filesystems::{Filesystem, FilesystemDefinition},
+    mcs::{Category, CategoryDefinition},
     mls::{Level, LevelDefinition, Sensitivity},
     object::PolicyObject,
     policycaps::PolicyCapability,
@@ -43,6 +44,7 @@ pub(crate) struct SELinuxPolicy {
     /// The policy capabilities this policy enables. The rest stay off.
     policy_capabilities: BTreeSet<PolicyCapability>,
     sensitivities: Vec<Sensitivity>,
+    categories: Vec<CategoryDefinition>,
     levels: Vec<LevelDefinition>,
     users: Vec<UserDefinition>,
     roles: Vec<RoleDefinition>,
@@ -78,6 +80,7 @@ impl SELinuxPolicy {
                 PolicyCapability::BpfTokenPerms,
             ]),
             sensitivities: Sensitivity::iter().collect(),
+            categories: Category::iter().map(Category::definition).collect(),
             levels: Level::iter().map(Level::definition).collect(),
             users: User::iter().map(User::definition).collect(),
             roles: Role::iter().map(Role::definition).collect(),
@@ -147,6 +150,15 @@ impl CompileCILRules for SELinuxPolicy {
         // The order comes from `Sensitivity`'s declaration order.
         rules.push(CILStatement::SensitivityOrder {
             sensitivities: self.sensitivities.clone(),
+        });
+        rules.extend(self.categories.iter().flat_map(CompileCILRules::rules));
+        // The order comes from the categories' numbers.
+        rules.push(CILStatement::CategoryOrder {
+            categories: self
+                .categories
+                .iter()
+                .map(CategoryDefinition::category)
+                .collect(),
         });
         rules.extend(self.levels.iter().flat_map(CompileCILRules::rules));
         rules.extend(self.roles.iter().flat_map(CompileCILRules::rules));

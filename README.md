@@ -56,7 +56,7 @@ These are the rules the codebase tries to keep.
 | `src/domains/composites.rs` | Composite domains (CIL type attributes): named, flat sets of domains. |
 | `src/rbac/` | Roles and users. |
 | `src/entities/` | Entities: the rules the policy allows, bundled by what on the system they are for. |
-| `src/booleans.rs`, `src/mls.rs`, `src/sids.rs`, `src/filesystems.rs`, `src/policycaps.rs` | Booleans, MLS levels, initial SIDs, filesystem labelling and policy capabilities. |
+| `src/booleans.rs`, `src/mls.rs`, `src/mcs.rs`, `src/sids.rs`, `src/filesystems.rs`, `src/policycaps.rs` | Booleans, MLS levels, MCS categories, initial SIDs, filesystem labelling and policy capabilities. |
 | `src/tests/` | Testing infrastructure. |
 
 ### Permissions

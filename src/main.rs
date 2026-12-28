@@ -16,6 +16,7 @@ mod config;
 mod domains;
 mod entities;
 mod filesystems;
+mod mcs;
 mod mls;
 mod object;
 mod policy;
