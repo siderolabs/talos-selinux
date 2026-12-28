@@ -69,14 +69,17 @@ impl PolicyObject for Role {
         match self {
             Role::Object => Def {
                 role: self,
-                // Any type can label an object. CIL, unlike the kernel policy
-                // language, does not associate `object_r` with every type on
-                // its own.
-                domains: D::iter().map(Source::Domain).collect(),
+                domains: D::iter()
+                    .filter(|domain| !domain.definition().is_process())
+                    .map(Source::Domain)
+                    .collect(),
             },
             Role::System => Def {
                 role: self,
-                domains: HashSet::from([Source::CompositeDomain(CD::AnyProcessDomain)]),
+                domains: D::iter()
+                    .filter(|domain| domain.definition().is_process())
+                    .map(Source::Domain)
+                    .collect(),
             },
         }
     }
@@ -85,6 +88,22 @@ impl PolicyObject for Role {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Process domains are bound to the system role alone, and every other
+    /// domain to the object role alone.
+    #[test]
+    fn roles_split_domains_by_process() {
+        let system = Role::System.definition().domains;
+        let object = Role::Object.definition().domains;
+
+        for domain in D::iter() {
+            let is_process = domain.definition().is_process();
+            let domain = Source::Domain(domain);
+
+            assert_eq!(system.contains(&domain), is_process, "{domain}");
+            assert_eq!(object.contains(&domain), !is_process, "{domain}");
+        }
+    }
 
     /// Every role's definition builds without panicking.
     #[test]
