@@ -73,7 +73,7 @@ impl Domains {
     }
 
     /// `domains`, described as `name`.
-    fn named(domains: HashSet<Domain>, name: impl Into<String>) -> Domains {
+    pub(super) fn named(domains: HashSet<Domain>, name: impl Into<String>) -> Domains {
         Domains {
             domains,
             description: Description {
