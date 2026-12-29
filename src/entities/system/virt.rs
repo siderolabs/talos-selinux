@@ -50,11 +50,11 @@ impl Entity for Virt {
             files: vec![
                 // QEMU's data files, such as guest firmware, and the shared
                 // libraries it loads: those of the extensions under
-                // /usr/local/lib, which it may already execute as usr_t, and
-                // the host's.
-                FileAccess::read(CD::Svirt, D::Usr),
-                FileAccess::read(CD::Svirt, D::Lib),
-                FileAccess::allow(CD::Svirt, D::Lib, [FilePermissions::Execute]),
+                // /usr/local/lib, and the host's.
+                FileAccess::lib_read(CD::Svirt, D::Usr),
+                FileAccess::lib_read(CD::Svirt, D::Lib),
+                // The libvirt daemons load the extensions' libraries too.
+                FileAccess::lib_read(D::Init, D::Usr),
                 // QEMU's output goes to virtlogd, through a pipe virtlogd
                 // made.
                 FileAccess::allow(

@@ -5,9 +5,10 @@
 //! machined, PID 1.
 
 use crate::{
+    cil::Target,
     classes::permissions::{
         dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-        netlink_audit_socket::NetlinkAuditSocketPermissions,
+        memfd_file::MemfdFilePermissions, netlink_audit_socket::NetlinkAuditSocketPermissions,
         netlink_fib_lookup_socket::NetlinkFibLookupSocketPermissions,
         netlink_generic_socket::NetlinkGenericSocketPermissions,
         netlink_netfilter_socket::NetlinkNetfilterSocketPermissions,
@@ -16,15 +17,16 @@ use crate::{
         netlink_socket::NetlinkSocketPermissions,
         netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions,
         netlink_xfrm_socket::NetlinkXfrmSocketPermissions, process::ProcessPermissions,
-        process2::Process2Permissions, unix_stream_socket::UnixStreamSocketPermissions,
+        process2::Process2Permissions, system::SystemPermissions,
+        unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
         policy::{
             EntityPolicy, devices::DeviceAccess, exec::Exec, files::FileAccess,
-            filesystem::FilesystemAccess, ipc::Ipc, network::Network, processes::ProcessAccess,
-            relabel::Relabel,
+            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, network::Network,
+            processes::ProcessAccess, relabel::Relabel,
         },
     },
 };
@@ -104,6 +106,30 @@ impl Entity for Machined {
                 // Write the kubelet's configuration, PKI and static pod
                 // manifests under /etc/kubernetes.
                 FileAccess::manage(D::Init, D::K8sConf),
+                // Find and read the kernel modules it loads.
+                FileAccess::read(D::Init, D::Module),
+                // Copy the kernel and initramfs to kexec into memfds, which
+                // have its own type.
+                FileAccess::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    [
+                        MemfdFilePermissions::Create,
+                        MemfdFilePermissions::GetAttr,
+                        MemfdFilePermissions::Map,
+                        MemfdFilePermissions::Open,
+                        MemfdFilePermissions::Read,
+                        MemfdFilePermissions::SetAttr,
+                        MemfdFilePermissions::Write,
+                    ],
+                ),
+                // Reach the containerds' sockets, in /system/run/containerd
+                // and /run/containerd.
+                FileAccess::allow(D::Init, D::System, [DirPermissions::Search]),
+                FileAccess::allow(D::Init, D::SystemRun, [DirPermissions::Search]),
+                FileAccess::allow(D::Init, D::SysContainerdRun, [DirPermissions::Search]),
+                FileAccess::allow(D::Init, D::Run, [DirPermissions::Search]),
+                FileAccess::allow(D::Init, D::PodContainerdRun, [DirPermissions::Search]),
             ],
             // Label the paths machined sets up. Talos does that with
             // lsetxattr (selinux.SetLabel and friends), which the kernel
@@ -200,6 +226,22 @@ impl Entity for Machined {
                 Ipc::allow(D::Init, D::Udev, [UnixStreamSocketPermissions::ConnectTo]),
                 // Connect to the sockets apid listens on.
                 Ipc::allow(D::Init, D::Apid, [UnixStreamSocketPermissions::ConnectTo]),
+                // Run containers, through the API socket of each containerd.
+                Ipc::connect_stream(D::Init, D::SystemContainerd, D::SysContainerdSocket),
+                Ipc::connect_stream(D::Init, D::PodCRIContainerd, D::PodContainerdSocket),
+            ],
+            kernel: vec![
+                // Load kernel modules.
+                KernelAccess::allow(D::Init, D::Module, [SystemPermissions::ModuleLoad]),
+                // Load the kernel and initramfs to kexec, from its memfds.
+                KernelAccess::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    [
+                        SystemPermissions::KexecImageLoad,
+                        SystemPermissions::KexecInitramfsLoad,
+                    ],
+                ),
             ],
             network: vec![
                 // Own audit netlink socket: read audit records, manage the

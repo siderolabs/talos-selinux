@@ -359,6 +359,8 @@ impl Entity for Udev {
                 FilesystemAccess::associate(D::UdevHwdb, D::Tmpfs),
                 FilesystemAccess::associate(D::UdevRun, D::Tmpfs),
                 FilesystemAccess::associate(D::MdadmRun, D::Tmpfs),
+                // It labels /dev/null and /dev/zero in place, on devtmpfs.
+                FilesystemAccess::associate(D::NullDevice, D::Devfs),
             ],
             ..Default::default()
         }

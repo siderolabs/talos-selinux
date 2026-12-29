@@ -59,6 +59,28 @@ impl FileAccess {
         FileAccess(Grant::new(Bucket::Files, source, target, permissions))
     }
 
+    /// `source` finds shared libraries of `target`, and loads them: reads
+    /// them, and maps their code executable.
+    ///
+    /// This does not let `source` run `target` as a program. For that, use
+    /// [`Exec`](super::exec::Exec).
+    pub(crate) fn lib_read(source: impl Into<Source>, target: impl Into<Target>) -> FileAccess {
+        let permissions: Vec<Permission> = vec![
+            DirPermissions::GetAttr.into(),
+            DirPermissions::Open.into(),
+            DirPermissions::Read.into(),
+            DirPermissions::Search.into(),
+            FilePermissions::Execute.into(),
+            FilePermissions::GetAttr.into(),
+            FilePermissions::Map.into(),
+            FilePermissions::Open.into(),
+            FilePermissions::Read.into(),
+            LnkFilePermissions::GetAttr.into(),
+            LnkFilePermissions::Read.into(),
+        ];
+        FileAccess(Grant::new(Bucket::Files, source, target, permissions))
+    }
+
     /// `source` reads and writes directories and files of `target`: adds,
     /// renames and removes their entries, and sets their attributes.
     ///

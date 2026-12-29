@@ -366,8 +366,7 @@ impl PolicyObject for CompositeDomain {
                     D::SvirtTcg,
                 ],
             ),
-            // Not device_t, which nodes are relabelled away from, nor
-            // null_device_t, the initial SID that is no devtmpfs node.
+            // Not device_t, which nodes are relabelled away from.
             CD::DeviceFile => Def::new(
                 self,
                 [

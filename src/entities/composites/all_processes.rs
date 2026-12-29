@@ -16,9 +16,9 @@ use crate::{
         association::AssociationPermissions, atmpvc_socket::AtmpvcSocketPermissions,
         atmsvc_socket::AtmsvcSocketPermissions, ax25_socket::Ax25SocketPermissions,
         bluetooth_socket::BluetoothSocketPermissions, caif_socket::CaifSocketPermissions,
-        can_socket::CanSocketPermissions, decnet_socket::DecnetSocketPermissions,
-        dir::DirPermissions, file::FilePermissions, icmp_socket::IcmpSocketPermissions,
-        ieee802154_socket::Ieee802154SocketPermissions,
+        can_socket::CanSocketPermissions, chr_file::ChrFilePermissions,
+        decnet_socket::DecnetSocketPermissions, dir::DirPermissions, file::FilePermissions,
+        icmp_socket::IcmpSocketPermissions, ieee802154_socket::Ieee802154SocketPermissions,
         infiniband_endport::InfinibandEndportPermissions,
         infiniband_pkey::InfinibandPkeyPermissions, ipx_socket::IpxSocketPermissions,
         irda_socket::IrdaSocketPermissions, isdn_socket::IsdnSocketPermissions,
@@ -44,10 +44,11 @@ use crate::{
         netlink_xfrm_socket::NetlinkXfrmSocketPermissions, netrom_socket::NetromSocketPermissions,
         nfc_socket::NfcSocketPermissions, packet_socket::PacketSocketPermissions,
         phonet_socket::PhonetSocketPermissions, pppox_socket::PppoxSocketPermissions,
-        qipcrtr_socket::QipcrtrSocketPermissions, rawip_socket::RawipSocketPermissions,
-        rds_socket::RdsSocketPermissions, rose_socket::RoseSocketPermissions,
-        rxrpc_socket::RxrpcSocketPermissions, sctp_socket::SctpSocketPermissions,
-        security::SecurityPermissions, smc_socket::SmcSocketPermissions, socket::SocketPermissions,
+        process::ProcessPermissions, qipcrtr_socket::QipcrtrSocketPermissions,
+        rawip_socket::RawipSocketPermissions, rds_socket::RdsSocketPermissions,
+        rose_socket::RoseSocketPermissions, rxrpc_socket::RxrpcSocketPermissions,
+        sctp_socket::SctpSocketPermissions, security::SecurityPermissions,
+        smc_socket::SmcSocketPermissions, socket::SocketPermissions,
         tcp_socket::TcpSocketPermissions, tipc_socket::TipcSocketPermissions,
         tun_socket::TunSocketPermissions, udp_socket::UdpSocketPermissions,
         unix_dgram_socket::UnixDgramSocketPermissions,
@@ -58,7 +59,8 @@ use crate::{
     entities::{
         Entity,
         policy::{
-            EntityPolicy, files::FileAccess, ipc::Ipc, kernel::KernelAccess, network::Network,
+            EntityPolicy, devices::DeviceAccess, files::FileAccess, ipc::Ipc, kernel::KernelAccess,
+            network::Network, processes::ProcessAccess,
         },
     },
 };
@@ -69,6 +71,28 @@ pub(super) struct AllProcesses;
 impl Entity for AllProcesses {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
+            processes: vec![
+                // Every process may start threads and child processes. They
+                // stay in its domain: running a program in another one is
+                // an `Exec` of the domain's own entity.
+                ProcessAccess::allow(
+                    CD::AnyProcessDomain,
+                    Target::SelfDomain,
+                    [ProcessPermissions::Fork],
+                ),
+            ],
+            devices: vec![
+                // Every process may use /dev/null and /dev/zero. Neither
+                // driver has ioctls of its own. `ioctl` is granted so that
+                // the usual isatty() probe gets ENOTTY, not a denial.
+                DeviceAccess::read_write_chr(CD::AnyProcessDomain, D::NullDevice),
+                // Shells open /dev/null to append with `>>`.
+                DeviceAccess::allow(
+                    CD::AnyProcessDomain,
+                    D::NullDevice,
+                    [ChrFilePermissions::Append],
+                ),
+            ],
             files: vec![
                 // Every process may read selinuxfs.
                 FileAccess::allow(
