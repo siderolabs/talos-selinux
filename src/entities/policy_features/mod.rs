@@ -36,6 +36,7 @@ mod tpm;
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, EnumIter, Serialize, Deserialize,
 )]
 #[serde(rename_all = "kebab-case")]
+#[allow(clippy::enum_variant_names)]
 pub(crate) enum PolicyFeatureEntity {
     /// Access to the NVIDIA GPU device nodes.
     PodNvidiaGpuAccess,

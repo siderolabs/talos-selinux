@@ -38,7 +38,11 @@ impl Conditional {
     ///
     /// When either has a conditional of its own: CIL does not let them nest.
     /// Lowering panics when `on` is empty.
-    pub(crate) fn when_else(boolean: PolicyBoolean, on: EntityPolicy, off: EntityPolicy) -> Conditional {
+    pub(crate) fn when_else(
+        boolean: PolicyBoolean,
+        on: EntityPolicy,
+        off: EntityPolicy,
+    ) -> Conditional {
         assert!(
             on.conditional.is_empty() && off.conditional.is_empty(),
             "conditional on {boolean} nests another conditional"
