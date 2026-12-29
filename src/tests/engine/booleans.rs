@@ -42,11 +42,11 @@ impl PolicyBooleanState {
     ///
     /// # Panics
     ///
-    /// When there are more than 63 booleans, too many to count with.
+    /// When there are more than 32 booleans, too many to count with.
     pub(crate) fn every() -> impl Iterator<Item = PolicyBooleanState> {
         let booleans: Vec<PolicyBoolean> = PolicyBoolean::iter().collect();
         let n = booleans.len();
-        assert!(n < 64, "{n} booleans are too many to enumerate");
+        assert!(n < 33, "{n} booleans are too many to enumerate");
 
         (0..1u64 << n).map(move |bits| PolicyBooleanState {
             values: booleans
