@@ -49,12 +49,15 @@ impl FileAccess {
             DirPermissions::Open.into(),
             DirPermissions::Read.into(),
             DirPermissions::Search.into(),
+            DirPermissions::Watch.into(),
             FilePermissions::GetAttr.into(),
             FilePermissions::Map.into(),
             FilePermissions::Open.into(),
             FilePermissions::Read.into(),
+            FilePermissions::Watch.into(),
             LnkFilePermissions::GetAttr.into(),
             LnkFilePermissions::Read.into(),
+            LnkFilePermissions::Watch.into(),
         ];
         FileAccess(Grant::new(Bucket::Files, source, target, permissions))
     }
