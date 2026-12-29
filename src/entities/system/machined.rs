@@ -106,6 +106,10 @@ impl Entity for Machined {
                 // Write the kubelet's configuration, PKI and static pod
                 // manifests under /etc/kubernetes.
                 FileAccess::manage(D::Init, D::K8sConf),
+                // Write the files it manages in /etc, such as hosts and
+                // resolv.conf, and mount the /etc overlay over the rootfs's.
+                FileAccess::manage(D::Init, D::Etc),
+                FileAccess::allow(D::Init, D::Etc, [DirPermissions::MountOn]),
                 // Find and read the kernel modules it loads.
                 FileAccess::read(D::Init, D::Module),
                 // Copy the kernel and initramfs to kexec into memfds, which
@@ -220,6 +224,29 @@ impl Entity for Machined {
                         FilesystemPermissions::RelabelTo,
                     ],
                 ),
+                // Mount the tmpfs that holds the managed /etc files with the
+                // etc_t label, and unmount it.
+                FilesystemAccess::allow(
+                    D::Init,
+                    D::Etc,
+                    [
+                        FilesystemPermissions::Mount,
+                        FilesystemPermissions::Unmount,
+                        FilesystemPermissions::GetAttr,
+                        FilesystemPermissions::RelabelTo,
+                    ],
+                ),
+                // Mounting a tmpfs with `context=` relabels the filesystem
+                // from tmpfs_t.
+                FilesystemAccess::allow(D::Init, D::Tmpfs, [FilesystemPermissions::RelabelFrom]),
+                // etc_t files live on that tmpfs, whose own label is etc_t
+                // too...
+                FilesystemAccess::associate(D::Etc, Target::SelfDomain),
+                // ...on the /etc overlay they are written through...
+                FilesystemAccess::associate(D::Etc, D::Fs),
+                // ...and on the tmpfses of /system/etc and of the pods'
+                // resolv.conf, which are mounted without a label.
+                FilesystemAccess::associate(D::Etc, D::Tmpfs),
             ],
             ipc: vec![
                 // udevadm talks to udevd over its control socket.

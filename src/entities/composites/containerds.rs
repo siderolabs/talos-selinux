@@ -69,6 +69,9 @@ impl Entity for Containerds {
                 ),
                 FileAccess::allow(CD::Containerd, D::PodFile, [DirPermissions::MountOn]),
                 FileAccess::allow(CD::Containerd, D::PodFile, [FilePermissions::MountOn]),
+                // ...over /etc and the files in it...
+                FileAccess::allow(CD::Containerd, D::Etc, [DirPermissions::MountOn]),
+                FileAccess::allow(CD::Containerd, D::Etc, [FilePermissions::MountOn]),
                 // ...and over those of volumes, for volumes nested in others.
                 FileAccess::allow(CD::Containerd, D::KubeletState, [DirPermissions::MountOn]),
                 FileAccess::allow(CD::Containerd, D::KubeletState, [FilePermissions::MountOn]),
