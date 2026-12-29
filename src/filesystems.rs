@@ -414,7 +414,7 @@ impl PolicyObject for Filesystem {
             }
             Filesystem::Ramfs => Def::fs_use(self, FsUse::Trans, D::Ramfs),
             Filesystem::Hugetlbfs => Def::fs_use(self, FsUse::Trans, D::Hugetlbfs),
-            Filesystem::Devtmpfs => Def::fs_use(self, FsUse::Trans, D::Device),
+            Filesystem::Devtmpfs => Def::fs_use(self, FsUse::Trans, D::Devfs),
 
             Filesystem::Rootfs => Def::genfs(self, D::Rootfs),
             Filesystem::Sysfs => Def::genfs(self, D::Sysfs).path("/module", D::SysModule),

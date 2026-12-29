@@ -62,14 +62,14 @@ impl Entity for Installer {
                     ],
                 ),
                 // Find the disk in /dev, by its links too.
-                FileAccess::read(D::Installer, D::Device),
+                FileAccess::read(D::Installer, D::Devfs),
             ],
             devices: vec![
                 // Partition the disk, format the partitions and write to
                 // them.
                 DeviceAccess::allow(
                     D::Installer,
-                    D::Device,
+                    D::Devfs,
                     [
                         BlkFilePermissions::GetAttr,
                         BlkFilePermissions::Ioctl,
@@ -79,7 +79,7 @@ impl Entity for Installer {
                         BlkFilePermissions::Write,
                     ],
                 ),
-                DeviceAccess::read_write_chr(D::Installer, D::Device),
+                DeviceAccess::read_write_chr(D::Installer, D::Devfs),
             ],
             filesystem: vec![
                 // Mount and unmount /boot and the ESP.

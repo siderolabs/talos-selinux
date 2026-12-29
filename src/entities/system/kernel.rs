@@ -65,14 +65,14 @@ impl Entity for Kernel {
                 FileAccess::allow(D::Kernel, D::Rootfs, [FilePermissions::Read]),
                 // The directories and links of /dev, which kdevtmpfs keeps in
                 // step with the devices there are.
-                FileAccess::manage(D::Kernel, D::Device),
+                FileAccess::manage(D::Kernel, D::Devfs),
             ],
             devices: vec![
                 // kdevtmpfs creates and removes the device nodes, which start
                 // out as device_t.
                 DeviceAccess::allow(
                     D::Kernel,
-                    D::Device,
+                    D::Devfs,
                     [
                         ChrFilePermissions::Create,
                         ChrFilePermissions::GetAttr,
@@ -82,7 +82,7 @@ impl Entity for Kernel {
                 ),
                 DeviceAccess::allow(
                     D::Kernel,
-                    D::Device,
+                    D::Devfs,
                     [
                         BlkFilePermissions::Create,
                         BlkFilePermissions::GetAttr,
@@ -104,7 +104,7 @@ impl Entity for Kernel {
             ],
             filesystem: vec![
                 // The nodes and directories in /dev live on devtmpfs.
-                FilesystemAccess::associate(D::Device, Target::SelfDomain),
+                FilesystemAccess::associate(D::Devfs, Target::SelfDomain),
             ],
             kernel: vec![
                 // Load modules, and request them.

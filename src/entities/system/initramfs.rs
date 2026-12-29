@@ -64,9 +64,9 @@ impl Entity for Initramfs {
                 FileAccess::read(D::Initramfs, D::BinExec),
                 FileAccess::read(D::Initramfs, D::InitExec),
                 // /dev, the devtmpfs.
-                FileAccess::manage(D::Initramfs, D::Device),
+                FileAccess::manage(D::Initramfs, D::Devfs),
                 // Move /dev into the new root, and mount on it.
-                FileAccess::allow(D::Initramfs, D::Device, [DirPermissions::MountOn]),
+                FileAccess::allow(D::Initramfs, D::Devfs, [DirPermissions::MountOn]),
                 // As the mounter of the rootfs overlay, read everything on
                 // the rootfs that anyone reads through it.
                 FileAccess::read(D::Initramfs, D::Usr),
@@ -97,10 +97,10 @@ impl Entity for Initramfs {
             ],
             devices: vec![
                 // The device nodes in /dev, the console among them.
-                DeviceAccess::read_write_chr(D::Initramfs, D::Device),
+                DeviceAccess::read_write_chr(D::Initramfs, D::Devfs),
                 DeviceAccess::allow(
                     D::Initramfs,
-                    D::Device,
+                    D::Devfs,
                     [
                         ChrFilePermissions::Create,
                         ChrFilePermissions::Unlink,
@@ -109,7 +109,7 @@ impl Entity for Initramfs {
                 ),
                 DeviceAccess::allow(
                     D::Initramfs,
-                    D::Device,
+                    D::Devfs,
                     [
                         BlkFilePermissions::GetAttr,
                         BlkFilePermissions::Open,
@@ -124,10 +124,10 @@ impl Entity for Initramfs {
             ],
             filesystem: vec![
                 // The devtmpfs itself.
-                FilesystemAccess::mount(D::Initramfs, D::Device),
+                FilesystemAccess::mount(D::Initramfs, D::Devfs),
                 FilesystemAccess::allow(
                     D::Initramfs,
-                    D::Device,
+                    D::Devfs,
                     [
                         FilesystemPermissions::GetAttr,
                         FilesystemPermissions::Associate,

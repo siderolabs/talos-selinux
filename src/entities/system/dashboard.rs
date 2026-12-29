@@ -31,7 +31,7 @@ impl Entity for Dashboard {
                 // The TTY's directory.
                 FileAccess::allow(
                     D::Dashboard,
-                    D::Device,
+                    D::Devfs,
                     [
                         DirPermissions::GetAttr,
                         DirPermissions::Open,
@@ -56,7 +56,7 @@ impl Entity for Dashboard {
             ],
             devices: vec![
                 // The TTY.
-                DeviceAccess::read_write_chr(D::Dashboard, D::Device),
+                DeviceAccess::read_write_chr(D::Dashboard, D::Devfs),
             ],
             ipc: vec![
                 // Talk to machined over its API socket.

@@ -177,7 +177,7 @@ pub(crate) enum Domain {
     /// usbfs, functionfs and gadgetfs.
     Usbfs,
     /// Device nodes on devtmpfs without a type of their own.
-    Device,
+    Devfs,
 
     // Initial SID objects.
     /// The null device that replaces descriptors a process may not inherit.
@@ -462,7 +462,7 @@ impl Display for Domain {
             D::Pstore => write!(f, "pstore_t"),
             D::RpcPipefs => write!(f, "rpc_pipefs_t"),
             D::Usbfs => write!(f, "usbfs_t"),
-            D::Device => write!(f, "device_t"),
+            D::Devfs => write!(f, "device_t"),
             D::NullDevice => write!(f, "null_device_t"),
             D::Unlabeled => write!(f, "unlabeled_t"),
             D::Fs => write!(f, "fs_t"),
@@ -770,7 +770,7 @@ impl PolicyObject for Domain {
             | D::Pstore
             | D::RpcPipefs
             | D::Usbfs
-            | D::Device => Def {
+            | D::Devfs => Def {
                 domain: self,
                 process: None,
                 files: BTreeSet::new(),

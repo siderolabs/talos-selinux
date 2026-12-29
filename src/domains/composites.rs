@@ -425,7 +425,7 @@ impl PolicyObject for CompositeDomain {
                     D::Tmpfs,
                     D::Ramfs,
                     D::Hugetlbfs,
-                    D::Device,
+                    D::Devfs,
                     D::Devpts,
                     // The kernel's interfaces.
                     D::Sysfs,

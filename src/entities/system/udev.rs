@@ -310,7 +310,7 @@ impl Entity for Udev {
             relabel: vec![
                 // Relabel device nodes from the generic device_t to their
                 // specific types.
-                Relabel::between(D::Udev, D::Device, CD::DeviceFile),
+                Relabel::between(D::Udev, D::Devfs, CD::DeviceFile),
             ],
             devices: vec![
                 // Apply the owner, group and mode udev rules give /dev/kvm

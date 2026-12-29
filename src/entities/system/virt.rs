@@ -121,7 +121,7 @@ impl Entity for Virt {
                 // macvtap devices, one for each guest interface attached to a
                 // host link. devtmpfs creates them device_t; virtqemud opens
                 // the device, then relabels it through the descriptor.
-                vec![Relabel::between(D::Init, D::Device, D::TapDevice)],
+                vec![Relabel::between(D::Init, D::Devfs, D::TapDevice)],
             ]
             .concat(),
             devices: vec![
@@ -132,7 +132,7 @@ impl Entity for Virt {
                 // virtqemud opens a macvtap device while it is still
                 // device_t, and keeps using it once relabelled. /dev/net/tun,
                 // which it creates bridged interfaces with, stays device_t.
-                DeviceAccess::read_write_chr(D::Init, D::Device),
+                DeviceAccess::read_write_chr(D::Init, D::Devfs),
                 DeviceAccess::read_write_chr(D::Init, D::TapDevice),
                 // The guest's network traffic goes through the macvtap
                 // descriptor QEMU inherits.
@@ -140,8 +140,8 @@ impl Entity for Virt {
             ],
             filesystem: vec![
                 // Both device nodes are relabelled in place, on devtmpfs.
-                FilesystemAccess::associate(D::KvmDevice, D::Device),
-                FilesystemAccess::associate(D::TapDevice, D::Device),
+                FilesystemAccess::associate(D::KvmDevice, D::Devfs),
+                FilesystemAccess::associate(D::TapDevice, D::Devfs),
                 // When libvirt gives QEMU a private /dev, it creates the node
                 // on tmpfs and copies the label of the host node onto it.
                 FilesystemAccess::associate(D::KvmDevice, D::Tmpfs),

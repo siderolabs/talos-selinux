@@ -113,7 +113,7 @@ impl Entity for Kubelet {
                 FileAccess::read(D::Kubelet, D::CniConf),
                 FileAccess::read(D::Kubelet, D::Module),
                 // Find devices in /dev, by their links too.
-                FileAccess::read(D::Kubelet, D::Device),
+                FileAccess::read(D::Kubelet, D::Devfs),
                 // Check and set the sysctls it relies on, such as
                 // vm.overcommit_memory and kernel.panic.
                 FileAccess::read(D::Kubelet, D::ProcSysctl),
@@ -170,12 +170,12 @@ impl Entity for Kubelet {
             ),
             devices: vec![
                 // Watch /dev/kmsg for OOM kills.
-                DeviceAccess::read_write_chr(D::Kubelet, D::Device),
+                DeviceAccess::read_write_chr(D::Kubelet, D::Devfs),
                 // Check, format and mount the disks of volumes, and attach
                 // block volumes to loop devices.
                 DeviceAccess::allow(
                     D::Kubelet,
-                    D::Device,
+                    D::Devfs,
                     [
                         BlkFilePermissions::GetAttr,
                         BlkFilePermissions::Ioctl,
