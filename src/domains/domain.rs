@@ -259,6 +259,8 @@ pub(crate) enum Domain {
     PodContainerdSocket,
     /// The CRI containerd's runtime files.
     PodContainerdRun,
+    /// Container Device Interface (CDI) specs, under /var/run/cdi.
+    CdiRun,
     /// etcd's certificates and keys.
     EtcdPki,
     /// etcd's data directory, /var/lib/etcd.
@@ -497,6 +499,7 @@ impl Display for Domain {
             D::TrustdRuntimeSocket => write!(f, "trustd_runtime_socket_t"),
             D::PodContainerdSocket => write!(f, "pod_containerd_socket_t"),
             D::PodContainerdRun => write!(f, "pod_containerd_run_t"),
+            D::CdiRun => write!(f, "cdi_run_t"),
             D::EtcdPki => write!(f, "etcd_pki_t"),
             D::EtcdData => write!(f, "etcd_data_t"),
             D::CniConf => write!(f, "cni_conf_t"),
@@ -902,6 +905,7 @@ impl PolicyObject for Domain {
             },
             D::PodContainerdSocket
             | D::PodContainerdRun
+            | D::CdiRun
             | D::EtcdPki
             | D::EtcdData
             | D::ContainerdState

@@ -18,6 +18,7 @@ use crate::{
 
 use self::PolicyFeatureEntityDefinition as Def;
 
+mod cdi;
 mod cni;
 mod kvm;
 mod neuron;
@@ -49,6 +50,8 @@ pub(crate) enum PolicyFeatureEntity {
     PodKvmAccess,
     /// Access to the TPM device nodes.
     PodTpmAccess,
+    /// Writing the node's CDI specs, while the `pod_cdi` boolean is on.
+    PodCdi,
 }
 
 /// The policy a policy feature contributes.
@@ -76,6 +79,7 @@ impl PolicyObject for PolicyFeatureEntity {
             PolicyFeatureEntity::PodCni => cni::Cni.policy(),
             PolicyFeatureEntity::PodKvmAccess => kvm::Kvm.policy(),
             PolicyFeatureEntity::PodTpmAccess => tpm::Tpm.policy(),
+            PolicyFeatureEntity::PodCdi => cdi::Cdi.policy(),
         };
 
         Def {

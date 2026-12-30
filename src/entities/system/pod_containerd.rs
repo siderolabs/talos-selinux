@@ -188,6 +188,9 @@ impl Entity for PodCRIContainerd {
                 // the CNI plugins keep.
                 FileAccess::manage(D::PodCRIContainerd, D::CniConf),
                 FileAccess::manage(D::PodCRIContainerd, D::CniState),
+                // The CDI specs in /var/run/cdi, which describe the devices
+                // containers can ask for. It watches them for changes.
+                FileAccess::read(D::PodCRIContainerd, D::CdiRun),
                 // The pods' logs, which it appends to.
                 FileAccess::manage(D::PodCRIContainerd, D::PodsLog),
                 FileAccess::allow(D::PodCRIContainerd, D::PodsLog, [FilePermissions::Append]),
@@ -236,6 +239,8 @@ impl Entity for PodCRIContainerd {
                 // Its runtime files and sockets live in /run, a tmpfs.
                 FilesystemAccess::associate(D::PodContainerdRun, D::Tmpfs),
                 FilesystemAccess::associate(D::PodContainerdSocket, D::Tmpfs),
+                // So do the CDI specs.
+                FilesystemAccess::associate(D::CdiRun, D::Tmpfs),
                 // runc remounts /etc/kubernetes read-only when it mounts the
                 // kube configuration into containers.
                 FilesystemAccess::allow(

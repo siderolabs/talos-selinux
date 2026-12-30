@@ -200,6 +200,8 @@ impl Entity for Machined {
                     (D::KubeletState, D::SeccompProfile),
                     // /var/run/lock, through the /var/run symlink to /run.
                     (D::Run, D::VarLock),
+                    // /var/run/cdi, likewise.
+                    (D::Run, D::CdiRun),
                     // The /opt overlay, whose upper directory is on
                     // EPHEMERAL.
                     (D::Ephemeral, D::Opt),

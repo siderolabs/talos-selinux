@@ -124,7 +124,7 @@ mod tests {
         let state = PolicyBooleanState::every().next().unwrap();
         assert_eq!(
             state.to_string(),
-            "pod_cni off, pod_nvidia_gpu off, pod_neuron off, pod_kvm off, pod_tpm off"
+            "pod_cni off, pod_nvidia_gpu off, pod_neuron off, pod_kvm off, pod_tpm off, pod_cdi off"
         );
     }
 }

@@ -41,6 +41,10 @@ pub(crate) enum PolicyBoolean {
     /// [`PodTpmAccess`](crate::entities::policy_features::PolicyFeatureEntity::PodTpmAccess)
     /// policy feature.
     PodTpm,
+    /// Pods may write the node's CDI specs. Conditions the
+    /// [`PodCdi`](crate::entities::policy_features::PolicyFeatureEntity::PodCdi)
+    /// policy feature.
+    PodCdi,
 }
 
 impl Display for PolicyBoolean {
@@ -51,6 +55,7 @@ impl Display for PolicyBoolean {
             PolicyBoolean::PodNeuron => write!(f, "pod_neuron"),
             PolicyBoolean::PodKvm => write!(f, "pod_kvm"),
             PolicyBoolean::PodTpm => write!(f, "pod_tpm"),
+            PolicyBoolean::PodCdi => write!(f, "pod_cdi"),
         }
     }
 }
@@ -94,6 +99,9 @@ impl PolicyObject for PolicyBoolean {
             // Off: new access, and the TPM in particular holds the node's
             // identity. Pods get it only once it is switched on.
             PolicyBoolean::PodKvm | PolicyBoolean::PodTpm => false,
+            // Off: a CDI spec can name hooks that the CRI containerd's runc
+            // runs on the host, so writing one amounts to control of the node.
+            PolicyBoolean::PodCdi => false,
         };
 
         Def {
