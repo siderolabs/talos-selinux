@@ -4,7 +4,11 @@
 
 //! Sets of domains a property is stated over.
 
-use std::{collections::HashSet, fmt::Display};
+use std::{
+    collections::{HashMap, HashSet},
+    fmt::Display,
+    sync::LazyLock,
+};
 
 use strum::IntoEnumIterator;
 
@@ -39,6 +43,25 @@ struct Description {
     operation: Option<Operation>,
 }
 
+impl Description {
+    fn new_nop(text: impl Display) -> Self {
+        Self {
+            text: text.to_string(),
+            operation: None,
+        }
+    }
+
+    /// This description as an operand of `operation`: parenthesised when an
+    /// operation built it, unless that operation is `operation` itself, which
+    /// reads the same either way when it is on the left.
+    fn operand(&self, operation: Operation) -> String {
+        match self.operation {
+            Some(built) if built != operation => format!("({})", self.text),
+            _ => self.text.clone(),
+        }
+    }
+}
+
 /// A set operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Operation {
@@ -63,23 +86,18 @@ impl Operation {
 impl Domains {
     /// No domains.
     #[allow(unused)]
-    pub(crate) fn empty() -> Domains {
-        Domains::named(HashSet::new(), "{}")
+    pub(crate) fn empty() -> Self {
+        Self {
+            domains: HashSet::new(),
+            description: Description::new_nop("{}"),
+        }
     }
 
     /// Every domain in the policy, processes and objects alike.
-    pub(crate) fn all() -> Domains {
-        Domains::named(Domain::iter().collect(), "*")
-    }
-
-    /// `domains`, described as `name`.
-    pub(super) fn named(domains: HashSet<Domain>, name: impl Into<String>) -> Domains {
-        Domains {
-            domains,
-            description: Description {
-                text: name.into(),
-                operation: None,
-            },
+    pub(crate) fn all() -> Self {
+        Self {
+            domains: Domain::iter().collect(),
+            description: Description::new_nop("*"),
         }
     }
 
@@ -154,35 +172,59 @@ impl Domains {
     }
 }
 
-impl Description {
-    /// This description as an operand of `operation`: parenthesised when an
-    /// operation built it, unless that operation is `operation` itself, which
-    /// reads the same either way when it is on the left.
-    fn operand(&self, operation: Operation) -> String {
-        match self.operation {
-            Some(built) if built != operation => format!("({})", self.text),
-            _ => self.text.clone(),
-        }
+impl From<Domain> for &'static Domains {
+    fn from(domain: Domain) -> Self {
+        /// The set of each domain alone, built once.
+        static DOMAINS: LazyLock<HashMap<Domain, Domains>> = LazyLock::new(|| {
+            Domain::iter()
+                .map(|domain| {
+                    let domains = Domains {
+                        domains: HashSet::from([domain]),
+                        description: Description::new_nop(domain),
+                    };
+                    (domain, domains)
+                })
+                .collect()
+        });
+
+        &DOMAINS[&domain]
+    }
+}
+
+impl From<CompositeDomain> for &'static Domains {
+    fn from(composite: CompositeDomain) -> Self {
+        /// The set of each composite, built once: any_p goes through the
+        /// definition of every domain to find its own.
+        static COMPOSITES: LazyLock<HashMap<CompositeDomain, Domains>> = LazyLock::new(|| {
+            CompositeDomain::iter()
+                .map(|composite| {
+                    let domains = Domains {
+                        domains: composite.definition().domains().clone(),
+                        description: Description::new_nop(composite),
+                    };
+                    (composite, domains)
+                })
+                .collect()
+        });
+
+        &COMPOSITES[&composite]
     }
 }
 
 impl From<Domain> for Domains {
-    fn from(domain: Domain) -> Domains {
-        Domains::named(HashSet::from([domain]), domain.to_string())
+    fn from(domain: Domain) -> Self {
+        <&Domains>::from(domain).clone()
     }
 }
 
 impl From<CompositeDomain> for Domains {
-    fn from(composite: CompositeDomain) -> Domains {
-        Domains::named(
-            composite.definition().domains().iter().copied().collect(),
-            composite.to_string(),
-        )
+    fn from(composite: CompositeDomain) -> Self {
+        <&Domains>::from(composite).clone()
     }
 }
 
-impl From<Source> for Domains {
-    fn from(source: Source) -> Domains {
+impl From<Source> for &'static Domains {
+    fn from(source: Source) -> Self {
         match source {
             Source::Domain(domain) => domain.into(),
             Source::CompositeDomain(composite) => composite.into(),

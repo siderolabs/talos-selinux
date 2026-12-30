@@ -5,14 +5,14 @@
 //! A policy as who may do what to whom.
 
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{BTreeMap, HashSet},
     fmt::Display,
 };
 
 use crate::{
-    cil::{CILStatement, Source, Target},
+    cil::{CILStatement, Target},
     classes::Permission,
-    domains::{composites::CompositeDomain, domain::Domain},
+    domains::domain::Domain,
     tests::engine::domains::Domains,
 };
 
@@ -21,8 +21,8 @@ use super::resolved_policy::ResolvedPolicy;
 /// Every domain of one set having a permission on every domain of another.
 #[derive(Debug, Clone)]
 pub(crate) struct AllowStatement {
-    source: Domains,
-    target: Domains,
+    source: &'static Domains,
+    target: &'static Domains,
     permission: Permission,
     /// The rule this comes from.
     origin: CILStatement,
@@ -34,7 +34,7 @@ impl AllowStatement {
         self.source.contains(source) && self.target.contains(target)
     }
 
-    /// The rule this comes from, as the policy words it.
+    /// The rule this comes from.
     pub(crate) fn origin(&self) -> &CILStatement {
         &self.origin
     }
@@ -55,10 +55,7 @@ impl Display for AllowStatement {
 
 /// The allow rules of a [`ResolvedPolicy`], between sets of domains.
 ///
-/// - A composite domain is the set of the domains that the policy's own
-///   `typeattributeset` statements put in it, not of those its definition
-///   lists.
-/// - A rule on `self` is a statement for each of its sources, on itself.
+/// A rule on `self` is a statement for each of its sources, on itself.
 ///
 /// The sets are only expanded to pairs of domains for the permissions asked
 /// about: doing so for every rule is far more work than any check.
@@ -121,17 +118,6 @@ impl AccessPolicy {
 
 impl From<&ResolvedPolicy> for AccessPolicy {
     fn from(policy: &ResolvedPolicy) -> AccessPolicy {
-        let mut members: HashMap<CompositeDomain, HashSet<Domain>> = HashMap::new();
-        for statement in policy.statements() {
-            if let CILStatement::TypeAttributeSet { attribute, domains } = statement {
-                members.entry(*attribute).or_default().extend(domains);
-            }
-        }
-        let composite = |composite: CompositeDomain| {
-            let members = members.get(&composite).cloned().unwrap_or_default();
-            Domains::named(members, composite.to_string())
-        };
-
         let mut statements: BTreeMap<Permission, Vec<AllowStatement>> = BTreeMap::new();
         for origin in policy.statements() {
             let CILStatement::Allow {
@@ -144,13 +130,10 @@ impl From<&ResolvedPolicy> for AccessPolicy {
                 continue;
             };
 
-            let source = match *source {
-                Source::Domain(domain) => domain.into(),
-                Source::CompositeDomain(source) => composite(source),
-            };
-            let between: Vec<(Domains, Domains)> = match *target {
-                Target::Domain(domain) => vec![(source, domain.into())],
-                Target::CompositeDomain(target) => vec![(source, composite(target))],
+            let source: &'static Domains = (*source).into();
+            let between: Vec<(&'static Domains, &'static Domains)> = match *target {
+                Target::Domain(target) => vec![(source, target.into())],
+                Target::CompositeDomain(target) => vec![(source, target.into())],
                 // Not the set on itself: that would let each of the sources
                 // act on the others.
                 Target::SelfDomain => source
@@ -164,9 +147,9 @@ impl From<&ResolvedPolicy> for AccessPolicy {
                 statements
                     .entry(permission)
                     .or_default()
-                    .extend(between.iter().map(|(source, target)| AllowStatement {
-                        source: source.clone(),
-                        target: target.clone(),
+                    .extend(between.iter().map(|&(source, target)| AllowStatement {
+                        source,
+                        target,
                         permission,
                         origin: origin.clone(),
                     }));
@@ -200,25 +183,10 @@ pub(crate) mod tests {
         },
     };
 
-    /// The access `rules` give, with pod_p holding `pods`: a small policy to
-    /// test with.
-    fn access_with_pods(
-        rules: impl IntoIterator<Item = ES>,
-        pods: impl IntoIterator<Item = Domain>,
-    ) -> AccessPolicy {
-        let statements = rules.into_iter().flat_map(|rule| rule.rules()).chain([
-            CILStatement::TypeAttributeSet {
-                attribute: CD::Pod,
-                domains: pods.into_iter().collect(),
-            },
-        ]);
-        AccessPolicy::from(&AbstractPolicy::new(statements).resolve(&PolicyBooleanState::default()))
-    }
-
-    /// The access `rules` give, with pod_p as defined and every other
-    /// composite empty: a small policy to test with.
+    /// The access `rules` give: a small policy to test with.
     pub(crate) fn access(rules: impl IntoIterator<Item = ES>) -> AccessPolicy {
-        access_with_pods(rules, [D::Pod, D::PodPrivileged])
+        let statements = rules.into_iter().flat_map(|rule| rule.rules());
+        AccessPolicy::from(&AbstractPolicy::new(statements).resolve(&PolicyBooleanState::default()))
     }
 
     #[test]
@@ -236,21 +204,6 @@ pub(crate) mod tests {
         );
         assert!(!access.allows(D::Pod, D::Init, Process::Ptrace));
         assert!(!access.allows(D::Pod, D::Pod, Process::Fork));
-    }
-
-    /// Members come from the policy, even where that is not what the
-    /// composite's definition says.
-    #[test]
-    fn members_are_the_ones_the_policy_lists() {
-        let access = access_with_pods(
-            [ES::allow(CD::Pod, D::Init, [Process::Ptrace])],
-            [D::Pod, D::Etcd],
-        );
-
-        assert_eq!(
-            access.pairs(Process::Ptrace),
-            [(D::Etcd, D::Init), (D::Pod, D::Init)]
-        );
     }
 
     #[test]
