@@ -11,7 +11,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, policy::EntityPolicy},
+    entities::{Entity, conditional::Conditional, policy::EntityPolicy},
     object::PolicyObject,
 };
 
@@ -126,12 +126,15 @@ pub(crate) enum ExtensionEntity {
 pub(crate) struct ExtensionEntityDefinition {
     entity: ExtensionEntity,
     policy: EntityPolicy,
+    conditionals: Vec<Conditional>,
 }
 
 impl CompileCILRules for ExtensionEntityDefinition {
     /// The statements this extension service contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.policy.rules()
+        let mut rules = self.policy.rules();
+        rules.extend(self.conditionals.iter().flat_map(CompileCILRules::rules));
+        rules
     }
 }
 
@@ -140,44 +143,43 @@ impl PolicyObject for ExtensionEntity {
 
     /// The statements this extension service contributes.
     fn definition(self) -> Def {
-        let policy = match self {
-            ExtensionEntity::Tailscaled => tailscaled::Tailscaled.policy(),
-            ExtensionEntity::Cloudflared => cloudflared::Cloudflared.policy(),
-            ExtensionEntity::Nebula => nebula::Nebula.policy(),
-            ExtensionEntity::Zerotier => zerotier::Zerotier.policy(),
-            ExtensionEntity::Netbird => netbird::Netbird.policy(),
-            ExtensionEntity::Newt => newt::Newt.policy(),
-            ExtensionEntity::Bird => bird::Bird.policy(),
-            ExtensionEntity::Lldpd => lldpd::Lldpd.policy(),
-            ExtensionEntity::QemuGuestAgent => qemu_guest_agent::QemuGuestAgent.policy(),
-            ExtensionEntity::Vmtoolsd => vmtoolsd::Vmtoolsd.policy(),
-            ExtensionEntity::MetalAgent => metal_agent::MetalAgent.policy(),
-            ExtensionEntity::XenGuestAgent => xen_guest_agent::XenGuestAgent.policy(),
-            ExtensionEntity::HypervKvp => hyperv_kvp::HypervKvp.policy(),
-            ExtensionEntity::HypervVss => hyperv_vss::HypervVss.policy(),
-            ExtensionEntity::Upsmon => upsmon::Upsmon.policy(),
-            ExtensionEntity::Iscsid => iscsid::Iscsid.policy(),
-            ExtensionEntity::Multipathd => multipathd::Multipathd.policy(),
-            ExtensionEntity::Rpcbind => rpcbind::Rpcbind.policy(),
-            ExtensionEntity::RpcStatd => rpc_statd::RpcStatd.policy(),
-            ExtensionEntity::Cachefilesd => cachefilesd::Cachefilesd.policy(),
-            ExtensionEntity::ZfsService => zfs_service::ZfsService.policy(),
-            ExtensionEntity::NvidiaPersistenced => nvidia_persistenced::NvidiaPersistenced.policy(),
-            ExtensionEntity::NvidiaFabricmanager => {
-                nvidia_fabricmanager::NvidiaFabricmanager.policy()
-            }
-            ExtensionEntity::SociSnapshotter => soci_snapshotter::SociSnapshotter.policy(),
-            ExtensionEntity::StargzSnapshotter => stargz_snapshotter::StargzSnapshotter.policy(),
-            ExtensionEntity::Virtlogd => virtlogd::Virtlogd.policy(),
-            ExtensionEntity::Virtlockd => virtlockd::Virtlockd.policy(),
-            ExtensionEntity::Virtqemud => virtqemud::Virtqemud.policy(),
-            ExtensionEntity::Virtstoraged => virtstoraged::Virtstoraged.policy(),
-            ExtensionEntity::NfsServer => nfs_server::NfsServer.policy(),
+        let entity: &dyn Entity = match self {
+            ExtensionEntity::Tailscaled => &tailscaled::Tailscaled,
+            ExtensionEntity::Cloudflared => &cloudflared::Cloudflared,
+            ExtensionEntity::Nebula => &nebula::Nebula,
+            ExtensionEntity::Zerotier => &zerotier::Zerotier,
+            ExtensionEntity::Netbird => &netbird::Netbird,
+            ExtensionEntity::Newt => &newt::Newt,
+            ExtensionEntity::Bird => &bird::Bird,
+            ExtensionEntity::Lldpd => &lldpd::Lldpd,
+            ExtensionEntity::QemuGuestAgent => &qemu_guest_agent::QemuGuestAgent,
+            ExtensionEntity::Vmtoolsd => &vmtoolsd::Vmtoolsd,
+            ExtensionEntity::MetalAgent => &metal_agent::MetalAgent,
+            ExtensionEntity::XenGuestAgent => &xen_guest_agent::XenGuestAgent,
+            ExtensionEntity::HypervKvp => &hyperv_kvp::HypervKvp,
+            ExtensionEntity::HypervVss => &hyperv_vss::HypervVss,
+            ExtensionEntity::Upsmon => &upsmon::Upsmon,
+            ExtensionEntity::Iscsid => &iscsid::Iscsid,
+            ExtensionEntity::Multipathd => &multipathd::Multipathd,
+            ExtensionEntity::Rpcbind => &rpcbind::Rpcbind,
+            ExtensionEntity::RpcStatd => &rpc_statd::RpcStatd,
+            ExtensionEntity::Cachefilesd => &cachefilesd::Cachefilesd,
+            ExtensionEntity::ZfsService => &zfs_service::ZfsService,
+            ExtensionEntity::NvidiaPersistenced => &nvidia_persistenced::NvidiaPersistenced,
+            ExtensionEntity::NvidiaFabricmanager => &nvidia_fabricmanager::NvidiaFabricmanager,
+            ExtensionEntity::SociSnapshotter => &soci_snapshotter::SociSnapshotter,
+            ExtensionEntity::StargzSnapshotter => &stargz_snapshotter::StargzSnapshotter,
+            ExtensionEntity::Virtlogd => &virtlogd::Virtlogd,
+            ExtensionEntity::Virtlockd => &virtlockd::Virtlockd,
+            ExtensionEntity::Virtqemud => &virtqemud::Virtqemud,
+            ExtensionEntity::Virtstoraged => &virtstoraged::Virtstoraged,
+            ExtensionEntity::NfsServer => &nfs_server::NfsServer,
         };
 
         Def {
             entity: self,
-            policy,
+            policy: entity.policy(),
+            conditionals: entity.conditionals(),
         }
     }
 }

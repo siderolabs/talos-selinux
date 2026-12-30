@@ -14,7 +14,8 @@ use crate::{
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, conditional::Conditional, files::FileAccess},
+        conditional::Conditional,
+        policy::{EntityPolicy, files::FileAccess},
     },
 };
 
@@ -24,25 +25,26 @@ pub(super) struct Cdi;
 
 impl Entity for Cdi {
     fn policy(&self) -> EntityPolicy {
-        EntityPolicy {
-            conditional: vec![Conditional::when(
-                PolicyBoolean::PodCdi,
-                EntityPolicy {
-                    files: vec![
-                        // Write specs, to a temporary file renamed into
-                        // place, and remove them.
-                        FileAccess::manage(CD::Pod, D::CdiRun),
-                        // The CDI library also watches the directory, to
-                        // keep its cache of the specs fresh.
-                        FileAccess::read(CD::Pod, D::CdiRun),
-                        // The kubelet checks the type of the hostPath volume
-                        // these pods mount /var/run/cdi through.
-                        FileAccess::read(D::Kubelet, D::CdiRun),
-                    ],
-                    ..Default::default()
-                },
-            )],
-            ..Default::default()
-        }
+        EntityPolicy::default()
+    }
+
+    fn conditionals(&self) -> Vec<Conditional> {
+        vec![Conditional::when(
+            PolicyBoolean::PodCdi,
+            EntityPolicy {
+                files: vec![
+                    // Write specs, to a temporary file renamed into
+                    // place, and remove them.
+                    FileAccess::manage(CD::Pod, D::CdiRun),
+                    // The CDI library also watches the directory, to
+                    // keep its cache of the specs fresh.
+                    FileAccess::read(CD::Pod, D::CdiRun),
+                    // The kubelet checks the type of the hostPath volume
+                    // these pods mount /var/run/cdi through.
+                    FileAccess::read(D::Kubelet, D::CdiRun),
+                ],
+                ..Default::default()
+            },
+        )]
     }
 }

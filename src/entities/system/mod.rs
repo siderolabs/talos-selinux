@@ -15,7 +15,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, policy::EntityPolicy},
+    entities::{Entity, conditional::Conditional, policy::EntityPolicy},
     object::PolicyObject,
 };
 
@@ -94,12 +94,15 @@ pub(crate) enum SystemEntity {
 pub(crate) struct SystemEntityDefinition {
     entity: SystemEntity,
     policy: EntityPolicy,
+    conditionals: Vec<Conditional>,
 }
 
 impl CompileCILRules for SystemEntityDefinition {
     /// The statements this service contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.policy.rules()
+        let mut rules = self.policy.rules();
+        rules.extend(self.conditionals.iter().flat_map(CompileCILRules::rules));
+        rules
     }
 }
 
@@ -108,32 +111,33 @@ impl PolicyObject for SystemEntity {
 
     /// The policy this service contributes.
     fn definition(self) -> Def {
-        let policy = match self {
-            SystemEntity::Kernel => kernel::Kernel.policy(),
-            SystemEntity::Initramfs => initramfs::Initramfs.policy(),
-            SystemEntity::Machined => machined::Machined.policy(),
-            SystemEntity::Udev => udev::Udev.policy(),
-            SystemEntity::SystemContainerd => system_containerd::SystemContainerd.policy(),
-            SystemEntity::PodCRIContainerd => pod_containerd::PodCRIContainerd.policy(),
-            SystemEntity::Apid => apid::Apid.policy(),
-            SystemEntity::Trustd => trustd::Trustd.policy(),
-            SystemEntity::Installer => installer::Installer.policy(),
-            SystemEntity::DebugContainer => debug_container::DebugContainer.policy(),
-            SystemEntity::Cri => cri_containerd::CriContainerd.policy(),
-            SystemEntity::Etcd => etcd::Etcd.policy(),
-            SystemEntity::Kubelet => kubelet::Kubelet.policy(),
-            SystemEntity::Pods => pods::Pods.policy(),
-            SystemEntity::TalosContainers => talos_containers::TalosContainers.policy(),
-            SystemEntity::Dashboard => dashboard::Dashboard.policy(),
-            SystemEntity::Sandboxd => sandboxd::Sandboxd.policy(),
-            SystemEntity::UsermodeHelper => usermode_helper::UsermodeHelper.policy(),
-            SystemEntity::Virt => virt::Virt.policy(),
-            SystemEntity::Selinux => selinux::Selinux.policy(),
+        let entity: &dyn Entity = match self {
+            SystemEntity::Kernel => &kernel::Kernel,
+            SystemEntity::Initramfs => &initramfs::Initramfs,
+            SystemEntity::Machined => &machined::Machined,
+            SystemEntity::Udev => &udev::Udev,
+            SystemEntity::SystemContainerd => &system_containerd::SystemContainerd,
+            SystemEntity::PodCRIContainerd => &pod_containerd::PodCRIContainerd,
+            SystemEntity::Apid => &apid::Apid,
+            SystemEntity::Trustd => &trustd::Trustd,
+            SystemEntity::Installer => &installer::Installer,
+            SystemEntity::DebugContainer => &debug_container::DebugContainer,
+            SystemEntity::Cri => &cri_containerd::CriContainerd,
+            SystemEntity::Etcd => &etcd::Etcd,
+            SystemEntity::Kubelet => &kubelet::Kubelet,
+            SystemEntity::Pods => &pods::Pods,
+            SystemEntity::TalosContainers => &talos_containers::TalosContainers,
+            SystemEntity::Dashboard => &dashboard::Dashboard,
+            SystemEntity::Sandboxd => &sandboxd::Sandboxd,
+            SystemEntity::UsermodeHelper => &usermode_helper::UsermodeHelper,
+            SystemEntity::Virt => &virt::Virt,
+            SystemEntity::Selinux => &selinux::Selinux,
         };
 
         Def {
             entity: self,
-            policy,
+            policy: entity.policy(),
+            conditionals: entity.conditionals(),
         }
     }
 }

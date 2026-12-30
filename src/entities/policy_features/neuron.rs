@@ -14,7 +14,8 @@ use crate::{
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, conditional::Conditional, devices::DeviceAccess},
+        conditional::Conditional,
+        policy::{EntityPolicy, devices::DeviceAccess},
     },
 };
 
@@ -23,30 +24,31 @@ pub(super) struct Neuron;
 
 impl Entity for Neuron {
     fn policy(&self) -> EntityPolicy {
-        EntityPolicy {
-            conditional: vec![Conditional::when(
-                PolicyBoolean::PodNeuron,
-                EntityPolicy {
-                    devices: vec![
-                        // The Neuron runtime maps device memory into the
-                        // process.
-                        DeviceAccess::allow(
-                            CD::Pod,
-                            D::NeuronDevice,
-                            [
-                                ChrFilePermissions::GetAttr,
-                                ChrFilePermissions::Open,
-                                ChrFilePermissions::Read,
-                                ChrFilePermissions::Write,
-                                ChrFilePermissions::Ioctl,
-                                ChrFilePermissions::Map,
-                            ],
-                        ),
-                    ],
-                    ..Default::default()
-                },
-            )],
-            ..Default::default()
-        }
+        EntityPolicy::default()
+    }
+
+    fn conditionals(&self) -> Vec<Conditional> {
+        vec![Conditional::when(
+            PolicyBoolean::PodNeuron,
+            EntityPolicy {
+                devices: vec![
+                    // The Neuron runtime maps device memory into the
+                    // process.
+                    DeviceAccess::allow(
+                        CD::Pod,
+                        D::NeuronDevice,
+                        [
+                            ChrFilePermissions::GetAttr,
+                            ChrFilePermissions::Open,
+                            ChrFilePermissions::Read,
+                            ChrFilePermissions::Write,
+                            ChrFilePermissions::Ioctl,
+                            ChrFilePermissions::Map,
+                        ],
+                    ),
+                ],
+                ..Default::default()
+            },
+        )]
     }
 }

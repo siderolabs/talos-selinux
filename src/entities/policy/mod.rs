@@ -20,12 +20,11 @@ use crate::{
 };
 
 use self::{
-    conditional::Conditional, create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
+    create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
     filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, network::Network,
     privileges::Privilege, processes::ProcessAccess, relabel::Relabel,
 };
 
-pub(crate) mod conditional;
 pub(crate) mod create;
 pub(crate) mod devices;
 pub(crate) mod exec;
@@ -52,6 +51,9 @@ impl Rule for EntityStatement {
 }
 
 /// The statements an entity contributes, by what they let it do.
+///
+/// It holds no conditionals: an entity contributes those separately, through
+/// [`Entity::conditionals`](super::Entity::conditionals).
 ///
 /// Fill in the buckets the entity needs, and leave the rest to
 /// [`Default`]:
@@ -89,8 +91,6 @@ pub(crate) struct EntityPolicy {
     /// What it asks of the kernel itself: modules, the security server,
     /// keys, BPF.
     pub(crate) kernel: Vec<KernelAccess>,
-    /// Policy in force only while a boolean is on (or off).
-    pub(crate) conditional: Vec<Conditional>,
     /// Statements that fit no bucket. Keep this rare: things that end up
     /// here probably mean a new bucket is needed.
     pub(crate) other: Vec<EntityStatement>,
@@ -104,21 +104,6 @@ impl CompileCILRules for EntityPolicy {
     /// setexec` for each `Requested` exec of an entity that starts several
     /// domains. Those are kept.
     fn rules(&self) -> Vec<CILStatement> {
-        self.entity_statements()
-            .iter()
-            .flat_map(CompileCILRules::rules)
-            .collect()
-    }
-}
-
-impl EntityPolicy {
-    /// Every statement of the policy, bucket by bucket, in the order the
-    /// buckets are declared.
-    ///
-    /// Private to the policy module: a [`Conditional`] builds its boolean
-    /// conditional out of these. Everything else compiles a policy through
-    /// [`CompileCILRules`].
-    fn entity_statements(&self) -> Vec<EntityStatement> {
         // No `..`: a new bucket has to be added here too.
         let EntityPolicy {
             exec,
@@ -132,13 +117,16 @@ impl EntityPolicy {
             ipc,
             network,
             kernel,
-            conditional,
             other,
         } = self;
 
-        /// The statements of each of `rules`, in order.
-        fn lower<R: Rule>(rules: &[R]) -> Vec<EntityStatement> {
-            rules.iter().flat_map(Rule::statements).collect()
+        /// The CIL statements of each of `rules`, in order.
+        fn lower<R: Rule>(rules: &[R]) -> Vec<CILStatement> {
+            rules
+                .iter()
+                .flat_map(Rule::statements)
+                .flat_map(|statement| statement.rules())
+                .collect()
         }
 
         [
@@ -153,7 +141,6 @@ impl EntityPolicy {
             lower(ipc),
             lower(network),
             lower(kernel),
-            lower(conditional),
             lower(other),
         ]
         .concat()
@@ -362,11 +349,10 @@ impl Rule for Grant {
 #[cfg(test)]
 mod tests {
     use super::{
-        EntityPolicy, Rule, conditional::Conditional, exec::Exec, files::FileAccess,
-        filesystem::FilesystemAccess, kernel::KernelAccess,
+        EntityPolicy, Rule, exec::Exec, files::FileAccess, filesystem::FilesystemAccess,
+        kernel::KernelAccess,
     };
     use crate::{
-        booleans::PolicyBoolean,
         cil::{CILStatement, CompileCILRules},
         classes::{
             ObjectClass,
@@ -448,41 +434,6 @@ mod tests {
                 class: ObjectClass::Filesystem,
                 permissions: [FilesystemPermissions::Associate.into()].into(),
             }]
-        );
-    }
-
-    #[test]
-    fn conditional_wraps_the_whole_policy() {
-        let exec = Exec::own(D::Udev, D::UdevExec);
-        let conditional = Conditional::when(
-            PolicyBoolean::PodKvm,
-            EntityPolicy {
-                exec: vec![exec],
-                ..Default::default()
-            },
-        );
-
-        assert_eq!(
-            conditional.statements(),
-            vec![ES::boolean_if(PolicyBoolean::PodKvm, exec.statements())]
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "nests another conditional")]
-    fn nested_conditional_panics() {
-        Conditional::when(
-            PolicyBoolean::PodKvm,
-            EntityPolicy {
-                conditional: vec![Conditional::when(
-                    PolicyBoolean::PodTpm,
-                    EntityPolicy {
-                        exec: vec![Exec::own(D::Udev, D::UdevExec)],
-                        ..Default::default()
-                    },
-                )],
-                ..Default::default()
-            },
         );
     }
 }

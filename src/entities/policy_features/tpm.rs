@@ -14,7 +14,8 @@ use crate::{
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, conditional::Conditional, devices::DeviceAccess},
+        conditional::Conditional,
+        policy::{EntityPolicy, devices::DeviceAccess},
     },
 };
 
@@ -24,29 +25,30 @@ pub(super) struct Tpm;
 
 impl Entity for Tpm {
     fn policy(&self) -> EntityPolicy {
-        EntityPolicy {
-            conditional: vec![Conditional::when(
-                PolicyBoolean::PodTpm,
-                EntityPolicy {
-                    devices: vec![
-                        // TPM commands are written to the node and responses
-                        // read back, on either the raw device (tpm*) or the
-                        // kernel's resource manager (tpmrm*).
-                        DeviceAccess::allow(
-                            CD::Pod,
-                            D::TpmDevice,
-                            [
-                                ChrFilePermissions::GetAttr,
-                                ChrFilePermissions::Open,
-                                ChrFilePermissions::Read,
-                                ChrFilePermissions::Write,
-                            ],
-                        ),
-                    ],
-                    ..Default::default()
-                },
-            )],
-            ..Default::default()
-        }
+        EntityPolicy::default()
+    }
+
+    fn conditionals(&self) -> Vec<Conditional> {
+        vec![Conditional::when(
+            PolicyBoolean::PodTpm,
+            EntityPolicy {
+                devices: vec![
+                    // TPM commands are written to the node and responses
+                    // read back, on either the raw device (tpm*) or the
+                    // kernel's resource manager (tpmrm*).
+                    DeviceAccess::allow(
+                        CD::Pod,
+                        D::TpmDevice,
+                        [
+                            ChrFilePermissions::GetAttr,
+                            ChrFilePermissions::Open,
+                            ChrFilePermissions::Read,
+                            ChrFilePermissions::Write,
+                        ],
+                    ),
+                ],
+                ..Default::default()
+            },
+        )]
     }
 }

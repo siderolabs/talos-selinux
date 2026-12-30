@@ -13,7 +13,8 @@ use crate::{
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, conditional::Conditional, devices::DeviceAccess},
+        conditional::Conditional,
+        policy::{EntityPolicy, devices::DeviceAccess},
     },
 };
 
@@ -23,20 +24,21 @@ pub(super) struct Kvm;
 
 impl Entity for Kvm {
     fn policy(&self) -> EntityPolicy {
-        EntityPolicy {
-            conditional: vec![Conditional::when(
-                PolicyBoolean::PodKvm,
-                EntityPolicy {
-                    devices: vec![
-                        // VMs and vCPUs are created with ioctls on /dev/kvm.
-                        // The VM and vCPU file descriptors those return are
-                        // anonymous inodes, not this node.
-                        DeviceAccess::read_write_chr(CD::Pod, D::KvmDevice),
-                    ],
-                    ..Default::default()
-                },
-            )],
-            ..Default::default()
-        }
+        EntityPolicy::default()
+    }
+
+    fn conditionals(&self) -> Vec<Conditional> {
+        vec![Conditional::when(
+            PolicyBoolean::PodKvm,
+            EntityPolicy {
+                devices: vec![
+                    // VMs and vCPUs are created with ioctls on /dev/kvm.
+                    // The VM and vCPU file descriptors those return are
+                    // anonymous inodes, not this node.
+                    DeviceAccess::read_write_chr(CD::Pod, D::KvmDevice),
+                ],
+                ..Default::default()
+            },
+        )]
     }
 }

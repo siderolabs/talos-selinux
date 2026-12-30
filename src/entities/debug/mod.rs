@@ -6,8 +6,7 @@
 //!
 //! Debug entities are only in the policy of a development build (the
 //! `development` feature), and every statement they contribute is in force
-//! only while the [`Debug`](Boolean::Debug) boolean is on. Their statements
-//! may not hold boolean conditionals of their own: CIL does not let them nest.
+//! only while the [`Debug`](Boolean::Debug) boolean is on.
 //!
 //! Each one's statements are in a module of their own.
 

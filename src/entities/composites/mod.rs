@@ -14,7 +14,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, policy::EntityPolicy},
+    entities::{Entity, conditional::Conditional, policy::EntityPolicy},
     object::PolicyObject,
 };
 
@@ -43,11 +43,14 @@ pub(crate) enum CompositeEntity {
 pub(crate) struct CompositeEntityDefinition {
     entity: CompositeEntity,
     policy: EntityPolicy,
+    conditionals: Vec<Conditional>,
 }
 
 impl CompileCILRules for CompositeEntityDefinition {
     fn rules(&self) -> Vec<CILStatement> {
-        self.policy.rules()
+        let mut rules = self.policy.rules();
+        rules.extend(self.conditionals.iter().flat_map(CompileCILRules::rules));
+        rules
     }
 }
 
@@ -56,16 +59,17 @@ impl PolicyObject for CompositeEntity {
 
     /// The policy this composite entity contributes.
     fn definition(self) -> Def {
-        let policy = match self {
-            CompositeEntity::AllProcesses => all_processes::AllProcesses.policy(),
-            CompositeEntity::Host => host::Host.policy(),
-            CompositeEntity::Containerds => containerds::Containerds.policy(),
-            CompositeEntity::AllPods => all_pods::AllPods.policy(),
+        let entity: &dyn Entity = match self {
+            CompositeEntity::AllProcesses => &all_processes::AllProcesses,
+            CompositeEntity::Host => &host::Host,
+            CompositeEntity::Containerds => &containerds::Containerds,
+            CompositeEntity::AllPods => &all_pods::AllPods,
         };
 
         Def {
             entity: self,
-            policy,
+            policy: entity.policy(),
+            conditionals: entity.conditionals(),
         }
     }
 }

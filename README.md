@@ -94,11 +94,15 @@ An entity is typically a single process, but can be a class of processes, such a
 | `src/entities/extension/` | Services shipped by system extensions, included when the manifest selects them. |
 | `src/entities/policy_features/` | Opt-in access beyond the base policy, such as Kubernetes pods' access to devices, each behind a boolean, included when the manifest selects them. |
 | `src/entities/debug/` | Permissive access for testing on development builds. |
-| `src/entities/policy/` | `EntityPolicy`, the fixed buckets every entity sorts its rules into: exec, processes, privileges, files, create, relabel, devices, ipc, network, kernel and conditional. |
+| `src/entities/policy/` | `EntityPolicy`, the fixed buckets every entity sorts its rules into: exec, processes, privileges, files, create, relabel, devices, filesystem, ipc, network and kernel. |
+| `src/entities/conditional.rs` | `Conditional`, an `EntityPolicy` in force only while a boolean is on (or off). |
 | `src/entities/statement.rs` | `EntityStatement`, the subset of CIL the buckets lower to. |
 
 Each entity declares its policy as an `EntityPolicy`, filling only the buckets it needs.
 Each bucket holds rules of its own type, and a rule whose permissions belong in another bucket panics as it is built, so a reader can find everything an entity does to, say, files in one place.
+
+Policy that depends on a boolean is declared separately, as the entity's `conditionals`.
+Each `Conditional` holds an `EntityPolicy` of its own, which cannot hold another conditional: CIL does not let them nest.
 
 ### Adding an extension service
 

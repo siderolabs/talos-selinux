@@ -14,7 +14,8 @@ use crate::{
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, conditional::Conditional, devices::DeviceAccess},
+        conditional::Conditional,
+        policy::{EntityPolicy, devices::DeviceAccess},
     },
 };
 
@@ -23,30 +24,31 @@ pub(super) struct NvidiaGpu;
 
 impl Entity for NvidiaGpu {
     fn policy(&self) -> EntityPolicy {
-        EntityPolicy {
-            conditional: vec![Conditional::when(
-                PolicyBoolean::PodNvidiaGpu,
-                EntityPolicy {
-                    devices: vec![
-                        // CUDA maps GPU memory and the control nodes into the
-                        // process.
-                        DeviceAccess::allow(
-                            CD::Pod,
-                            D::NvidiaDevice,
-                            [
-                                ChrFilePermissions::GetAttr,
-                                ChrFilePermissions::Open,
-                                ChrFilePermissions::Read,
-                                ChrFilePermissions::Write,
-                                ChrFilePermissions::Ioctl,
-                                ChrFilePermissions::Map,
-                            ],
-                        ),
-                    ],
-                    ..Default::default()
-                },
-            )],
-            ..Default::default()
-        }
+        EntityPolicy::default()
+    }
+
+    fn conditionals(&self) -> Vec<Conditional> {
+        vec![Conditional::when(
+            PolicyBoolean::PodNvidiaGpu,
+            EntityPolicy {
+                devices: vec![
+                    // CUDA maps GPU memory and the control nodes into the
+                    // process.
+                    DeviceAccess::allow(
+                        CD::Pod,
+                        D::NvidiaDevice,
+                        [
+                            ChrFilePermissions::GetAttr,
+                            ChrFilePermissions::Open,
+                            ChrFilePermissions::Read,
+                            ChrFilePermissions::Write,
+                            ChrFilePermissions::Ioctl,
+                            ChrFilePermissions::Map,
+                        ],
+                    ),
+                ],
+                ..Default::default()
+            },
+        )]
     }
 }

@@ -12,7 +12,7 @@ use strum::EnumIter;
 
 use crate::{
     cil::{CILStatement, CompileCILRules},
-    entities::{Entity, policy::EntityPolicy},
+    entities::{Entity, conditional::Conditional, policy::EntityPolicy},
     object::PolicyObject,
 };
 
@@ -59,12 +59,15 @@ pub(crate) enum PolicyFeatureEntity {
 pub(crate) struct PolicyFeatureEntityDefinition {
     entity: PolicyFeatureEntity,
     policy: EntityPolicy,
+    conditionals: Vec<Conditional>,
 }
 
 impl CompileCILRules for PolicyFeatureEntityDefinition {
     /// The statements this policy feature contributes.
     fn rules(&self) -> Vec<CILStatement> {
-        self.policy.rules()
+        let mut rules = self.policy.rules();
+        rules.extend(self.conditionals.iter().flat_map(CompileCILRules::rules));
+        rules
     }
 }
 
@@ -73,18 +76,19 @@ impl PolicyObject for PolicyFeatureEntity {
 
     /// The statements this policy feature contributes.
     fn definition(self) -> Def {
-        let policy = match self {
-            PolicyFeatureEntity::PodNvidiaGpuAccess => nvidia_gpu::NvidiaGpu.policy(),
-            PolicyFeatureEntity::PodNeuronAccess => neuron::Neuron.policy(),
-            PolicyFeatureEntity::PodCni => cni::Cni.policy(),
-            PolicyFeatureEntity::PodKvmAccess => kvm::Kvm.policy(),
-            PolicyFeatureEntity::PodTpmAccess => tpm::Tpm.policy(),
-            PolicyFeatureEntity::PodCdi => cdi::Cdi.policy(),
+        let entity: &dyn Entity = match self {
+            PolicyFeatureEntity::PodNvidiaGpuAccess => &nvidia_gpu::NvidiaGpu,
+            PolicyFeatureEntity::PodNeuronAccess => &neuron::Neuron,
+            PolicyFeatureEntity::PodCni => &cni::Cni,
+            PolicyFeatureEntity::PodKvmAccess => &kvm::Kvm,
+            PolicyFeatureEntity::PodTpmAccess => &tpm::Tpm,
+            PolicyFeatureEntity::PodCdi => &cdi::Cdi,
         };
 
         Def {
             entity: self,
-            policy,
+            policy: entity.policy(),
+            conditionals: entity.conditionals(),
         }
     }
 }
