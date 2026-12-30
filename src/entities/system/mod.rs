@@ -29,6 +29,9 @@ mod etcd;
 mod initramfs;
 mod installer;
 mod kernel;
+mod kube_apiserver;
+mod kube_controller_manager;
+mod kube_scheduler;
 mod kubelet;
 mod machined;
 mod pod_containerd;
@@ -67,12 +70,18 @@ pub(crate) enum SystemEntity {
     Installer,
     /// The `talosctl debug` container.
     DebugContainer,
-    /// The CRI containerd and the Kubernetes control plane files.
+    /// The CRI containerd, and what it needs to start the kubelet.
     Cri,
     /// etcd.
     Etcd,
     /// The kubelet.
     Kubelet,
+    /// kube-apiserver.
+    KubeApiserver,
+    /// kube-controller-manager.
+    KubeControllerManager,
+    /// kube-scheduler.
+    KubeScheduler,
     /// Kubernetes pods.
     Pods,
     /// `ContainerConfig` containers.
@@ -125,6 +134,9 @@ impl PolicyObject for SystemEntity {
             SystemEntity::Cri => &cri_containerd::CriContainerd,
             SystemEntity::Etcd => &etcd::Etcd,
             SystemEntity::Kubelet => &kubelet::Kubelet,
+            SystemEntity::KubeApiserver => &kube_apiserver::KubeApiserver,
+            SystemEntity::KubeControllerManager => &kube_controller_manager::KubeControllerManager,
+            SystemEntity::KubeScheduler => &kube_scheduler::KubeScheduler,
             SystemEntity::Pods => &pods::Pods,
             SystemEntity::TalosContainers => &talos_containers::TalosContainers,
             SystemEntity::Dashboard => &dashboard::Dashboard,

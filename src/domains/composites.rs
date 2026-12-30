@@ -19,6 +19,7 @@
 //!     │   └── svirt_p         virtual machines
 //!     └── cri_container_p     started by the CRI containerd
 //!         ├── pod_p           Kubernetes pods
+//!         ├── kube_control_plane_p    the control plane's static pods
 //!         └── cri_system_container_p  everything but pods
 //!             ├── talos_cri_p         etcd and the kubelet
 //!             └── taloscontainer_p    `ContainerConfig` containers
@@ -65,8 +66,14 @@ pub(crate) enum CompositeDomain {
     CriSystemContainer,
     /// The Talos services run by the CRI containerd: etcd and the kubelet.
     TalosCri,
-    /// Kubernetes pods, which the kubelet asks the CRI containerd for.
+    /// Kubernetes pods, which the kubelet asks the CRI containerd for, other
+    /// than those of the control plane.
     Pod,
+    /// The Kubernetes control plane's static pods: kube-apiserver,
+    /// kube-controller-manager and kube-scheduler. They are not in
+    /// [`Pod`](CompositeDomain::Pod), as they need much less than any pod may
+    /// do.
+    KubeControlPlane,
     /// `ContainerConfig` containers, run by the CRI containerd.
     Taloscontainer,
 
@@ -107,6 +114,7 @@ impl Display for CompositeDomain {
             CD::CriSystemContainer => write!(f, "cri_system_container_p"),
             CD::TalosCri => write!(f, "talos_cri_p"),
             CD::Pod => write!(f, "pod_p"),
+            CD::KubeControlPlane => write!(f, "kube_control_plane_p"),
             CD::Taloscontainer => write!(f, "taloscontainer_p"),
             CD::Containerd => write!(f, "containerd_p"),
             CD::OverlayMounter => write!(f, "overlay_mounter_p"),
@@ -242,6 +250,9 @@ impl PolicyObject for CompositeDomain {
                     D::SvirtTcg,
                     D::Etcd,
                     D::Kubelet,
+                    D::KubeApiserver,
+                    D::KubeControllerManager,
+                    D::KubeScheduler,
                     D::Pod,
                     D::PodPrivileged,
                     D::Taloscontainer,
@@ -331,6 +342,9 @@ impl PolicyObject for CompositeDomain {
                 [
                     D::Etcd,
                     D::Kubelet,
+                    D::KubeApiserver,
+                    D::KubeControllerManager,
+                    D::KubeScheduler,
                     D::Pod,
                     D::PodPrivileged,
                     D::Taloscontainer,
@@ -348,6 +362,10 @@ impl PolicyObject for CompositeDomain {
             ),
             CD::TalosCri => Def::new(self, [D::Etcd, D::Kubelet]),
             CD::Pod => Def::new(self, [D::Pod, D::PodPrivileged]),
+            CD::KubeControlPlane => Def::new(
+                self,
+                [D::KubeApiserver, D::KubeControllerManager, D::KubeScheduler],
+            ),
             CD::Taloscontainer => Def::new(self, [D::Taloscontainer, D::TaloscontainerMachined]),
             CD::Containerd => Def::new(self, [D::SystemContainerd, D::PodCRIContainerd]),
             CD::OverlayMounter => Def::new(self, [D::Initramfs, D::Init]),
@@ -482,16 +500,22 @@ mod tests {
         );
     }
 
-    /// Every CRI container is a pod or a CRI system container, and none is
-    /// both.
+    /// Every CRI container is a pod, part of the control plane or a CRI
+    /// system container, and none is more than one of them.
     #[test]
-    fn pod_and_cri_system_container_split_cri_container_p() {
+    fn pod_control_plane_and_cri_system_container_split_cri_container_p() {
         let pod = CD::Pod.definition().domains;
+        let control_plane = CD::KubeControlPlane.definition().domains;
         let system = CD::CriSystemContainer.definition().domains;
 
+        assert!(pod.is_disjoint(&control_plane));
         assert!(pod.is_disjoint(&system));
+        assert!(control_plane.is_disjoint(&system));
         assert_eq!(
-            pod.union(&system).copied().collect::<HashSet<_>>(),
+            pod.into_iter()
+                .chain(control_plane)
+                .chain(system)
+                .collect::<HashSet<_>>(),
             CD::CriContainer.definition().domains
         );
     }

@@ -106,6 +106,11 @@ impl Entity for Machined {
                 // Write the kubelet's configuration, PKI and static pod
                 // manifests under /etc/kubernetes.
                 FileAccess::manage(D::Init, D::K8sConf),
+                // Write the control plane's configuration and secrets, under
+                // /system/config and /system/secrets.
+                FileAccess::manage(D::Init, D::KubeApiserverConfig),
+                FileAccess::manage(D::Init, D::KubeControllerManagerConfig),
+                FileAccess::manage(D::Init, D::KubeSchedulerConfig),
                 // Write the files it manages in /etc, such as hosts and
                 // resolv.conf, and mount the /etc overlay over the rootfs's.
                 FileAccess::manage(D::Init, D::Etc),
@@ -162,10 +167,8 @@ impl Entity for Machined {
                     // etcd's PKI, and the secrets and configuration of the
                     // static pods, under /system/secrets and /system/config.
                     (D::System, D::EtcdPki),
-                    (D::System, D::KubeApiserverSecret),
-                    (D::System, D::KubeControllerManagerSecret),
-                    (D::System, D::KubeSchedulerSecret),
                     (D::System, D::KubeApiserverConfig),
+                    (D::System, D::KubeControllerManagerConfig),
                     (D::System, D::KubeSchedulerConfig),
                     // The sockets machined listens on: its API, the runtime
                     // sockets of apid and trustd, and the D-Bus sockets of

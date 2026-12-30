@@ -110,6 +110,7 @@ impl FileAccess {
             FilePermissions::SetAttr.into(),
             FilePermissions::Unlink.into(),
             FilePermissions::Write.into(),
+            FilePermissions::Append.into(),
         ];
         FileAccess(Grant::new(Bucket::Files, source, target, permissions))
     }

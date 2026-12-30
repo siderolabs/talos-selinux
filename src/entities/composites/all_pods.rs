@@ -77,12 +77,6 @@ impl Entity for AllPods {
                     D::Ephemeral,
                     [FilePermissions::RelabelFrom, FilePermissions::RelabelTo],
                 ),
-                // The static pods' configuration and secrets.
-                FileAccess::read(CD::Pod, D::KubeApiserverConfig),
-                FileAccess::read(CD::Pod, D::KubeSchedulerConfig),
-                FileAccess::read(CD::Pod, D::KubeApiserverSecret),
-                FileAccess::read(CD::Pod, D::KubeControllerManagerSecret),
-                FileAccess::read(CD::Pod, D::KubeSchedulerSecret),
                 // Logs, /var/lock and seccomp profiles.
                 FileAccess::manage(CD::Pod, D::VarLog),
                 FileAccess::manage(CD::Pod, D::AuditLog),

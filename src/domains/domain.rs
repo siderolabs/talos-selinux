@@ -70,6 +70,12 @@ pub(crate) enum Domain {
     Etcd,
     /// The kubelet.
     Kubelet,
+    /// kube-apiserver, a static pod.
+    KubeApiserver,
+    /// kube-controller-manager, a static pod.
+    KubeControllerManager,
+    /// kube-scheduler, a static pod.
+    KubeScheduler,
     /// A regular Kubernetes pod.
     Pod,
     /// A privileged Kubernetes pod.
@@ -273,16 +279,14 @@ pub(crate) enum Domain {
     ContainerdPlugin,
     /// The CRI containerd's persistent state, /var/lib/containerd.
     ContainerdState,
-    /// kube-apiserver's configuration, e.g. its audit and encryption policies.
+    /// kube-apiserver's configuration, e.g. its audit and encryption policies,
+    /// and its secrets: certificates and keys.
     KubeApiserverConfig,
-    /// kube-scheduler's configuration.
+    /// kube-controller-manager's configuration and secrets: its kubeconfig,
+    /// certificates and keys.
+    KubeControllerManagerConfig,
+    /// kube-scheduler's configuration and secrets, such as its kubeconfig.
     KubeSchedulerConfig,
-    /// kube-apiserver's certificates and keys.
-    KubeApiserverSecret,
-    /// kube-controller-manager's certificates and keys.
-    KubeControllerManagerSecret,
-    /// kube-scheduler's certificates and keys.
-    KubeSchedulerSecret,
     /// /var/log, where nothing more specific applies.
     VarLog,
     /// The kube-apiserver audit log.
@@ -413,6 +417,9 @@ impl Display for Domain {
             D::SvirtTcg => write!(f, "svirt_tcg_t"),
             D::Etcd => write!(f, "etcd_t"),
             D::Kubelet => write!(f, "kubelet_t"),
+            D::KubeApiserver => write!(f, "kube_apiserver_t"),
+            D::KubeControllerManager => write!(f, "kube_controller_manager_t"),
+            D::KubeScheduler => write!(f, "kube_scheduler_t"),
             D::Pod => write!(f, "pod_t"),
             D::PodPrivileged => write!(f, "pod_privileged_t"),
             D::Taloscontainer => write!(f, "taloscontainer_t"),
@@ -507,10 +514,8 @@ impl Display for Domain {
             D::ContainerdPlugin => write!(f, "containerd_plugin_t"),
             D::ContainerdState => write!(f, "containerd_state_t"),
             D::KubeApiserverConfig => write!(f, "kube_apiserver_config_t"),
+            D::KubeControllerManagerConfig => write!(f, "kube_controller_manager_config_t"),
             D::KubeSchedulerConfig => write!(f, "kube_scheduler_config_t"),
-            D::KubeApiserverSecret => write!(f, "kube_apiserver_secret_t"),
-            D::KubeControllerManagerSecret => write!(f, "kube_controller_manager_secret_t"),
-            D::KubeSchedulerSecret => write!(f, "kube_scheduler_secret_t"),
             D::VarLog => write!(f, "var_log_t"),
             D::AuditLog => write!(f, "audit_log_t"),
             D::ContainersLog => write!(f, "containers_log_t"),
@@ -673,6 +678,21 @@ impl PolicyObject for Domain {
                 files: BTreeSet::new(),
             },
             D::Kubelet => Def {
+                domain: self,
+                process: Some(default_process()),
+                files: BTreeSet::new(),
+            },
+            D::KubeApiserver => Def {
+                domain: self,
+                process: Some(default_process()),
+                files: BTreeSet::new(),
+            },
+            D::KubeControllerManager => Def {
+                domain: self,
+                process: Some(default_process()),
+                files: BTreeSet::new(),
+            },
+            D::KubeScheduler => Def {
                 domain: self,
                 process: Some(default_process()),
                 files: BTreeSet::new(),
@@ -910,10 +930,8 @@ impl PolicyObject for Domain {
             | D::EtcdData
             | D::ContainerdState
             | D::KubeApiserverConfig
+            | D::KubeControllerManagerConfig
             | D::KubeSchedulerConfig
-            | D::KubeApiserverSecret
-            | D::KubeControllerManagerSecret
-            | D::KubeSchedulerSecret
             | D::VarLog
             | D::AuditLog
             | D::ContainersLog

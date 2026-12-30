@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-//! The CRI containerd and the Kubernetes control plane files.
+//! The CRI containerd, and what it needs to start the kubelet.
 
 use crate::{
     domains::domain::Domain as D,
@@ -12,7 +12,7 @@ use crate::{
     },
 };
 
-/// The CRI containerd and the Kubernetes control plane files.
+/// The CRI containerd, and what it needs to start the kubelet.
 pub(super) struct CriContainerd;
 
 impl Entity for CriContainerd {
@@ -25,13 +25,7 @@ impl Entity for CriContainerd {
                 Exec::requested(D::PodCRIContainerd, D::ContainerdState, D::Kubelet),
             ],
             filesystem: vec![
-                // The control plane's configuration and secrets, and
-                // /var/lock, are written to tmpfs.
-                FilesystemAccess::associate(D::KubeApiserverConfig, D::Tmpfs),
-                FilesystemAccess::associate(D::KubeSchedulerConfig, D::Tmpfs),
-                FilesystemAccess::associate(D::KubeApiserverSecret, D::Tmpfs),
-                FilesystemAccess::associate(D::KubeControllerManagerSecret, D::Tmpfs),
-                FilesystemAccess::associate(D::KubeSchedulerSecret, D::Tmpfs),
+                // /var/lock is on tmpfs.
                 FilesystemAccess::associate(D::VarLock, D::Tmpfs),
                 // /etc/cni is a tmpfs mounted with context=cni_conf_t, which
                 // labels its superblock cni_conf_t too.
