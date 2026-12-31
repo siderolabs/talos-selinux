@@ -6,19 +6,22 @@
 
 use crate::{
     cil::Target,
-    classes::permissions::{
-        dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-        memfd_file::MemfdFilePermissions, netlink_audit_socket::NetlinkAuditSocketPermissions,
-        netlink_fib_lookup_socket::NetlinkFibLookupSocketPermissions,
-        netlink_generic_socket::NetlinkGenericSocketPermissions,
-        netlink_netfilter_socket::NetlinkNetfilterSocketPermissions,
-        netlink_nflog_socket::NetlinkNflogSocketPermissions,
-        netlink_route_socket::NetlinkRouteSocketPermissions,
-        netlink_socket::NetlinkSocketPermissions,
-        netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions,
-        netlink_xfrm_socket::NetlinkXfrmSocketPermissions, process::ProcessPermissions,
-        process2::Process2Permissions, system::SystemPermissions,
-        unix_stream_socket::UnixStreamSocketPermissions,
+    classes::{
+        PermissionSet,
+        permissions::{
+            dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
+            memfd_file::MemfdFilePermissions, netlink_audit_socket::NetlinkAuditSocketPermissions,
+            netlink_fib_lookup_socket::NetlinkFibLookupSocketPermissions,
+            netlink_generic_socket::NetlinkGenericSocketPermissions,
+            netlink_netfilter_socket::NetlinkNetfilterSocketPermissions,
+            netlink_nflog_socket::NetlinkNflogSocketPermissions,
+            netlink_route_socket::NetlinkRouteSocketPermissions,
+            netlink_socket::NetlinkSocketPermissions,
+            netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions,
+            netlink_xfrm_socket::NetlinkXfrmSocketPermissions, process::ProcessPermissions,
+            process2::Process2Permissions, system::SystemPermissions,
+            unix_stream_socket::UnixStreamSocketPermissions,
+        },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
@@ -58,7 +61,13 @@ impl Entity for Machined {
                 // Full control of udevd and that modprobe.
                 ProcessAccess::control(D::Init, D::Udev),
                 // Manage the services it starts, short of tracing them.
-                ProcessAccess::allow(D::Init, CD::Service, ProcessPermissions::all_but_ptrace()),
+                ProcessAccess::allow(
+                    D::Init,
+                    CD::Service,
+                    ProcessPermissions::into_set()
+                        .difference(&[ProcessPermissions::Ptrace].into())
+                        .copied(),
+                ),
                 // Their executables are on the NOSUID rootfs squashfs.
                 ProcessAccess::allow(
                     D::Init,

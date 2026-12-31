@@ -9,7 +9,6 @@
 //! access through the mount (most often `execute`), on top of the caller.
 
 use crate::{
-    cil::Target,
     classes::permissions::{
         blk_file::BlkFilePermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
         file::FilePermissions, filesystem::FilesystemPermissions, process::ProcessPermissions,
@@ -37,20 +36,14 @@ impl Entity for Initramfs {
                 Exec::auto(D::Initramfs, D::InitExec, D::Init),
             ],
             processes: vec![
-                // Its own processes.
-                ProcessAccess::allow(
-                    D::Initramfs,
-                    Target::SelfDomain,
-                    ProcessPermissions::all_but_ptrace(),
-                ),
-                // machined, which it becomes.
-                ProcessAccess::allow(D::Initramfs, D::Init, ProcessPermissions::all_but_ptrace()),
                 // init_exec_t is on the NOSUID rootfs squashfs.
                 ProcessAccess::allow(
                     D::Initramfs,
                     D::Init,
                     [Process2Permissions::NoSuidTransition],
                 ),
+                // Start machined without secure-exec mode.
+                ProcessAccess::allow(D::Initramfs, D::Init, [ProcessPermissions::NoAtSecure]),
                 // machined keeps the descriptors the initramfs init opened,
                 // such as the console.
                 ProcessAccess::use_fds(D::Init, D::Initramfs),

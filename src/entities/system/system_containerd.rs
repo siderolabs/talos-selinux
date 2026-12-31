@@ -9,7 +9,7 @@
 
 use crate::{
     classes::{
-        ObjectClass,
+        ObjectClass, PermissionSet,
         permissions::{
             dir::DirPermissions, fifo_file::FifoFilePermissions, file::FilePermissions,
             key::KeyPermissions, lnk_file::LnkFilePermissions, process::ProcessPermissions,
@@ -62,7 +62,9 @@ impl Entity for SystemContainerd {
                 ProcessAccess::allow(
                     D::SystemContainerd,
                     CD::SystemContainer,
-                    ProcessPermissions::all_but_ptrace(),
+                    ProcessPermissions::into_set()
+                        .difference(&[ProcessPermissions::Ptrace].into())
+                        .copied(),
                 ),
                 // They inherit its file descriptors.
                 ProcessAccess::use_fds(CD::SystemContainer, D::SystemContainerd),

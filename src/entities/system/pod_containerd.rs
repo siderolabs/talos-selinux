@@ -11,7 +11,7 @@
 use crate::{
     cil::Target,
     classes::{
-        ObjectClass,
+        ObjectClass, PermissionSet,
         permissions::{
             dir::DirPermissions, fifo_file::FifoFilePermissions, file::FilePermissions,
             filesystem::FilesystemPermissions, key::KeyPermissions, lnk_file::LnkFilePermissions,
@@ -82,7 +82,9 @@ impl Entity for PodCRIContainerd {
                 ProcessAccess::allow(
                     D::PodCRIContainerd,
                     CD::CriContainer,
-                    ProcessPermissions::all_but_ptrace(),
+                    ProcessPermissions::into_set()
+                        .difference(&[ProcessPermissions::Ptrace].into())
+                        .copied(),
                 ),
                 // Set up user namespaces for pods: containerd starts a child
                 // stopped under ptrace, to hold the namespace open.

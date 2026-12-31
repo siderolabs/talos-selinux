@@ -4,13 +4,14 @@
 
 //! The sandbox namespace launcher.
 
-use strum::IntoEnumIterator;
-
 use crate::{
-    classes::permissions::{
-        dir::DirPermissions, file::FilePermissions, key::KeyPermissions,
-        lnk_file::LnkFilePermissions, process::ProcessPermissions, process2::Process2Permissions,
-        unix_stream_socket::UnixStreamSocketPermissions,
+    classes::{
+        PermissionSet,
+        permissions::{
+            dir::DirPermissions, file::FilePermissions, key::KeyPermissions,
+            lnk_file::LnkFilePermissions, process::ProcessPermissions,
+            process2::Process2Permissions, unix_stream_socket::UnixStreamSocketPermissions,
+        },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
@@ -52,12 +53,13 @@ impl Entity for Sandboxd {
                     CD::Sandbox,
                     [Process2Permissions::NoSuidTransition],
                 ),
-                // Everything else on a service's process but ptrace.
+                // Everything else on a service's process, short of tracing it.
                 ProcessAccess::allow(
                     D::Sandboxd,
                     CD::Sandbox,
-                    ProcessPermissions::iter()
-                        .filter(|permission| *permission != ProcessPermissions::Ptrace),
+                    ProcessPermissions::into_set()
+                        .difference(&[ProcessPermissions::Ptrace].into())
+                        .copied(),
                 ),
                 // A launched service inherits sandboxd's file descriptors
                 // across execve.
