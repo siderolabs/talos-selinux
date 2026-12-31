@@ -349,19 +349,22 @@ impl Rule for Grant {
 #[cfg(test)]
 mod tests {
     use super::{
-        EntityPolicy, Rule, exec::Exec, files::FileAccess, filesystem::FilesystemAccess,
-        kernel::KernelAccess,
+        EntityPolicy, Rule, exec::Exec, files::FileAccess, filesystem::FilesystemAccess, ipc::Ipc,
+        kernel::KernelAccess, network::Network,
     };
     use crate::{
-        cil::{CILStatement, CompileCILRules},
+        cil::{CILStatement, CompileCILRules, Target},
         classes::{
-            ObjectClass,
+            ObjectClass, Permission,
             permissions::{
                 chr_file::ChrFilePermissions, file::FilePermissions,
-                filesystem::FilesystemPermissions,
+                filesystem::FilesystemPermissions, sock_file::SockFilePermissions,
+                tcp_socket::TcpSocketPermissions, udp_socket::UdpSocketPermissions,
+                unix_dgram_socket::UnixDgramSocketPermissions,
+                unix_stream_socket::UnixStreamSocketPermissions,
             },
         },
-        domains::domain::Domain as D,
+        domains::{composites::CompositeDomain as CD, domain::Domain as D},
         entities::statement::{EntityStatement as ES, ExecInto},
     };
 
@@ -422,6 +425,112 @@ mod tests {
     #[should_panic(expected = "belongs under Filesystem")]
     fn filesystem_permissions_belong_in_their_own_bucket() {
         KernelAccess::allow(D::Init, D::Fs, [FilesystemPermissions::Mount]);
+    }
+
+    /// Whether `rule` grants `permission` on `target`.
+    fn grants(
+        rule: &Network,
+        target: impl Into<Target>,
+        permission: impl Into<Permission>,
+    ) -> bool {
+        let (wanted, permission) = (target.into(), permission.into());
+        rule.statements().iter().any(|statement| {
+            matches!(statement, ES::Allow { target, permissions, .. }
+                if *target == wanted && permissions.contains(&permission))
+        })
+    }
+
+    /// The socket rules are only about the source's own sockets, and the
+    /// ports and addresses they use.
+    #[test]
+    fn sockets_are_the_sources_own() {
+        for rule in [
+            Network::open_tcp_socket(CD::Pod),
+            Network::open_tcp_listener(CD::Pod),
+            Network::open_udp_socket(CD::Pod),
+            Network::open_udp_listener(CD::Pod),
+            Network::open_icmp_socket(CD::Pod),
+            Network::open_raw_socket(CD::Pod),
+            Network::open_sctp_socket(CD::Pod),
+        ] {
+            for statement in rule.statements() {
+                let ES::Allow { source, target, .. } = &statement else {
+                    panic!("expected an allow rule, got {statement:?}");
+                };
+                assert_eq!(*source, CD::Pod.into());
+                assert!(
+                    [Target::SelfDomain, D::Port.into(), D::Node.into()].contains(target),
+                    "{rule:?} grants access to {target}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn tcp_sockets_connect_and_tcp_listeners_listen() {
+        let socket = Network::open_tcp_socket(D::Etcd);
+        assert!(grants(&socket, D::Port, TcpSocketPermissions::NameConnect));
+        assert!(!grants(&socket, D::Port, TcpSocketPermissions::NameBind));
+        assert!(!grants(
+            &socket,
+            Target::SelfDomain,
+            TcpSocketPermissions::Listen
+        ));
+
+        let listener = Network::open_tcp_listener(D::Etcd);
+        assert!(grants(&listener, D::Port, TcpSocketPermissions::NameBind));
+        assert!(!grants(
+            &listener,
+            D::Port,
+            TcpSocketPermissions::NameConnect
+        ));
+        assert!(!grants(
+            &listener,
+            Target::SelfDomain,
+            TcpSocketPermissions::Connect
+        ));
+    }
+
+    #[test]
+    fn only_udp_listeners_pick_their_port() {
+        let socket = Network::open_udp_socket(D::Etcd);
+        assert!(grants(
+            &socket,
+            Target::SelfDomain,
+            UdpSocketPermissions::Bind
+        ));
+        assert!(!grants(&socket, D::Port, UdpSocketPermissions::NameBind));
+
+        let listener = Network::open_udp_listener(D::Etcd);
+        assert!(grants(&listener, D::Port, UdpSocketPermissions::NameBind));
+    }
+
+    /// Listening on a unix socket and connecting to it are separate: only the
+    /// client gets `connectto` or `sendto`, and `write` on the socket file.
+    #[test]
+    fn unix_listeners_do_not_connect() {
+        let connects = |rule: &Ipc| {
+            rule.statements().iter().any(|statement| {
+                matches!(statement, ES::Allow { permissions, .. }
+                    if permissions.contains(&UnixStreamSocketPermissions::ConnectTo.into())
+                        || permissions.contains(&UnixDgramSocketPermissions::SendTo.into())
+                        || permissions.contains(&SockFilePermissions::Write.into()))
+            })
+        };
+
+        assert!(connects(&Ipc::connect_stream(
+            D::Apid,
+            D::Init,
+            D::MachineSocket
+        )));
+        assert!(!connects(&Ipc::listen_stream(D::Init, D::MachineSocket)));
+
+        assert!(connects(&Ipc::connect_dgram(
+            D::Apid,
+            D::Init,
+            D::MachineSocket
+        )));
+        assert!(!connects(&Ipc::listen_dgram(D::Init, D::MachineSocket)));
     }
 
     #[test]

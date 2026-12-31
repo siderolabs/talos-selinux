@@ -13,8 +13,13 @@ use crate::{
         composites::CompositePermission,
         permissions::{
             blk_file::BlkFilePermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
-            fifo_file::FifoFilePermissions, file::FilePermissions, lnk_file::LnkFilePermissions,
-            process::ProcessPermissions, sock_file::SockFilePermissions,
+            fifo_file::FifoFilePermissions, file::FilePermissions,
+            icmp_socket::IcmpSocketPermissions, lnk_file::LnkFilePermissions,
+            process::ProcessPermissions, rawip_socket::RawipSocketPermissions,
+            sctp_socket::SctpSocketPermissions, sock_file::SockFilePermissions,
+            tcp_socket::TcpSocketPermissions, udp_socket::UdpSocketPermissions,
+            unix_dgram_socket::UnixDgramSocketPermissions,
+            unix_stream_socket::UnixStreamSocketPermissions,
         },
     },
     domains::domain::Domain,
@@ -421,6 +426,396 @@ impl EntityStatement {
                 ]
             })
             .collect()
+    }
+
+    /// The rules that let `client` connect to a unix stream socket that
+    /// `server` listens on, through a socket file of `socket_file`.
+    ///
+    /// The client's end is its own, so using it is checked against `self`.
+    /// To connect it, the kernel checks `sock_file write` on the socket file,
+    /// then `unix_stream_socket connectto` on the listening process's domain.
+    /// The client also gets `sock_file getattr`, to stat the socket before it
+    /// connects.
+    ///
+    /// Reaching the socket file (`search` on the directories above it) is
+    /// still granted separately.
+    pub(crate) fn open_unix_socket(
+        client: impl Into<Source>,
+        server: impl Into<Target>,
+        socket_file: impl Into<Target>,
+    ) -> Vec<EntityStatement> {
+        let client = client.into();
+        vec![
+            EntityStatement::allow(
+                client,
+                Target::SelfDomain,
+                [
+                    UnixStreamSocketPermissions::Connect,
+                    UnixStreamSocketPermissions::Create,
+                    UnixStreamSocketPermissions::GetAttr,
+                    UnixStreamSocketPermissions::GetOpt,
+                    UnixStreamSocketPermissions::Ioctl,
+                    UnixStreamSocketPermissions::Read,
+                    UnixStreamSocketPermissions::SetOpt,
+                    UnixStreamSocketPermissions::Shutdown,
+                    UnixStreamSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(
+                client,
+                socket_file,
+                [SockFilePermissions::GetAttr, SockFilePermissions::Write],
+            ),
+            EntityStatement::allow(client, server, [UnixStreamSocketPermissions::ConnectTo]),
+        ]
+    }
+
+    /// The rules that let `server` listen on a unix stream socket, through a
+    /// socket file of `socket_file`, and serve the connections to it.
+    ///
+    /// The listening socket and the connections it accepts are `server`'s
+    /// own, so using them is checked against `self`. Binding creates the
+    /// socket file. The server also gets to set its mode and owner, and to
+    /// remove it, as servers do with one left from an earlier run.
+    ///
+    /// The directory it is in, and the type transition when `socket_file` is
+    /// not that directory's type, are [`create`](EntityStatement::create)'s.
+    ///
+    /// This lets no one connect, not even `server` itself: that is
+    /// [`open_unix_socket`](EntityStatement::open_unix_socket).
+    pub(crate) fn open_unix_listener(
+        server: impl Into<Source>,
+        socket_file: impl Into<Target>,
+    ) -> Vec<EntityStatement> {
+        let server = server.into();
+        vec![
+            EntityStatement::allow(
+                server,
+                Target::SelfDomain,
+                [
+                    UnixStreamSocketPermissions::Accept,
+                    UnixStreamSocketPermissions::Bind,
+                    UnixStreamSocketPermissions::Create,
+                    UnixStreamSocketPermissions::GetAttr,
+                    UnixStreamSocketPermissions::GetOpt,
+                    UnixStreamSocketPermissions::Ioctl,
+                    UnixStreamSocketPermissions::Listen,
+                    UnixStreamSocketPermissions::Read,
+                    UnixStreamSocketPermissions::SetOpt,
+                    UnixStreamSocketPermissions::Shutdown,
+                    UnixStreamSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(
+                server,
+                socket_file,
+                [
+                    SockFilePermissions::Create,
+                    SockFilePermissions::GetAttr,
+                    SockFilePermissions::SetAttr,
+                    SockFilePermissions::Unlink,
+                ],
+            ),
+        ]
+    }
+
+    /// The rules that let `sender` send datagrams to a unix socket that
+    /// `receiver` has bound, through a socket file of `socket_file`.
+    ///
+    /// The sender's end is its own, so using it is checked against `self`.
+    /// Whether it connects first or names the socket with each datagram, the
+    /// kernel checks `sock_file write` on the socket file, then
+    /// `unix_dgram_socket sendto` on the receiving process's domain. The
+    /// sender also gets `sock_file getattr`, to stat the socket first.
+    ///
+    /// This goes one way. For `receiver` to reply, it needs the same rules
+    /// towards `sender`, which has to bind a socket file of its own.
+    ///
+    /// Reaching the socket file (`search` on the directories above it) is
+    /// still granted separately.
+    pub(crate) fn open_unix_dgram_socket(
+        sender: impl Into<Source>,
+        receiver: impl Into<Target>,
+        socket_file: impl Into<Target>,
+    ) -> Vec<EntityStatement> {
+        let sender = sender.into();
+        vec![
+            EntityStatement::allow(
+                sender,
+                Target::SelfDomain,
+                [
+                    UnixDgramSocketPermissions::Connect,
+                    UnixDgramSocketPermissions::Create,
+                    UnixDgramSocketPermissions::GetAttr,
+                    UnixDgramSocketPermissions::GetOpt,
+                    UnixDgramSocketPermissions::Ioctl,
+                    UnixDgramSocketPermissions::SetOpt,
+                    UnixDgramSocketPermissions::Shutdown,
+                    UnixDgramSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(
+                sender,
+                socket_file,
+                [SockFilePermissions::GetAttr, SockFilePermissions::Write],
+            ),
+            EntityStatement::allow(sender, receiver, [UnixDgramSocketPermissions::SendTo]),
+        ]
+    }
+
+    /// The rules that let `receiver` bind a unix datagram socket, through a
+    /// socket file of `socket_file`, and receive what is sent to it.
+    ///
+    /// The socket is `receiver`'s own, so using it is checked against `self`.
+    /// Datagram sockets have no connections, so there is no `listen` or
+    /// `accept`. Binding creates the socket file. The receiver also gets to
+    /// set its mode and owner, and to remove it, as servers do with one left
+    /// from an earlier run.
+    ///
+    /// The directory it is in, and the type transition when `socket_file` is
+    /// not that directory's type, are [`create`](EntityStatement::create)'s.
+    ///
+    /// This lets no one send to it: that is
+    /// [`open_unix_dgram_socket`](EntityStatement::open_unix_dgram_socket).
+    pub(crate) fn open_unix_dgram_listener(
+        receiver: impl Into<Source>,
+        socket_file: impl Into<Target>,
+    ) -> Vec<EntityStatement> {
+        let receiver = receiver.into();
+        vec![
+            EntityStatement::allow(
+                receiver,
+                Target::SelfDomain,
+                [
+                    UnixDgramSocketPermissions::Bind,
+                    UnixDgramSocketPermissions::Create,
+                    UnixDgramSocketPermissions::GetAttr,
+                    UnixDgramSocketPermissions::GetOpt,
+                    UnixDgramSocketPermissions::Ioctl,
+                    UnixDgramSocketPermissions::Read,
+                    UnixDgramSocketPermissions::SetOpt,
+                    UnixDgramSocketPermissions::Shutdown,
+                ],
+            ),
+            EntityStatement::allow(
+                receiver,
+                socket_file,
+                [
+                    SockFilePermissions::Create,
+                    SockFilePermissions::GetAttr,
+                    SockFilePermissions::SetAttr,
+                    SockFilePermissions::Unlink,
+                ],
+            ),
+        ]
+    }
+
+    /// The rules that let `source` open TCP connections, to any port of any
+    /// host.
+    ///
+    /// The socket is `source`'s own, so using it is checked against `self`.
+    /// Connecting it is also checked against the type of the remote port
+    /// (`name_connect`), which is `port_t` for all of them.
+    ///
+    /// Looking up the host's name first takes
+    /// [`open_udp_socket`](EntityStatement::open_udp_socket).
+    pub(crate) fn open_tcp_socket(source: impl Into<Source>) -> Vec<EntityStatement> {
+        let source = source.into();
+        vec![
+            EntityStatement::allow(
+                source,
+                Target::SelfDomain,
+                [
+                    TcpSocketPermissions::Connect,
+                    TcpSocketPermissions::Create,
+                    TcpSocketPermissions::GetAttr,
+                    TcpSocketPermissions::GetOpt,
+                    TcpSocketPermissions::Ioctl,
+                    TcpSocketPermissions::Read,
+                    TcpSocketPermissions::SetOpt,
+                    TcpSocketPermissions::Shutdown,
+                    TcpSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(source, Domain::Port, [TcpSocketPermissions::NameConnect]),
+        ]
+    }
+
+    /// The rules that let `source` listen for TCP connections, on any port
+    /// and address, and serve them.
+    ///
+    /// The listening socket and the connections it accepts are `source`'s
+    /// own, so using them is checked against `self`. Binding is also checked
+    /// against the type of the port (`name_bind`) and of the address
+    /// (`node_bind`), which are `port_t` and `node_t` for all of them.
+    ///
+    /// This does not let `source` connect out: that is
+    /// [`open_tcp_socket`](EntityStatement::open_tcp_socket).
+    pub(crate) fn open_tcp_listener(source: impl Into<Source>) -> Vec<EntityStatement> {
+        let source = source.into();
+        vec![
+            EntityStatement::allow(
+                source,
+                Target::SelfDomain,
+                [
+                    TcpSocketPermissions::Accept,
+                    TcpSocketPermissions::Bind,
+                    TcpSocketPermissions::Create,
+                    TcpSocketPermissions::GetAttr,
+                    TcpSocketPermissions::GetOpt,
+                    TcpSocketPermissions::Ioctl,
+                    TcpSocketPermissions::Listen,
+                    TcpSocketPermissions::Read,
+                    TcpSocketPermissions::SetOpt,
+                    TcpSocketPermissions::Shutdown,
+                    TcpSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(source, Domain::Port, [TcpSocketPermissions::NameBind]),
+            EntityStatement::allow(source, Domain::Node, [TcpSocketPermissions::NodeBind]),
+        ]
+    }
+
+    /// The rules that let `source` send UDP datagrams to any host and receive
+    /// the replies, such as to look up names.
+    ///
+    /// Some clients bind the socket before they send, so this grants `bind`,
+    /// and `node_bind` on the address. It leaves out `name_bind`, which the
+    /// kernel checks for ports outside the range it picks from itself. To
+    /// serve one of those, use
+    /// [`open_udp_listener`](EntityStatement::open_udp_listener).
+    pub(crate) fn open_udp_socket(source: impl Into<Source>) -> Vec<EntityStatement> {
+        let source = source.into();
+        vec![
+            EntityStatement::allow(
+                source,
+                Target::SelfDomain,
+                [
+                    UdpSocketPermissions::Bind,
+                    UdpSocketPermissions::Connect,
+                    UdpSocketPermissions::Create,
+                    UdpSocketPermissions::GetAttr,
+                    UdpSocketPermissions::GetOpt,
+                    UdpSocketPermissions::Ioctl,
+                    UdpSocketPermissions::Read,
+                    UdpSocketPermissions::SetOpt,
+                    UdpSocketPermissions::Shutdown,
+                    UdpSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(source, Domain::Node, [UdpSocketPermissions::NodeBind]),
+        ]
+    }
+
+    /// The rules that let `source` serve UDP on any port: those of
+    /// [`open_udp_socket`](EntityStatement::open_udp_socket), and `name_bind`
+    /// on the port.
+    ///
+    /// UDP has no connections to accept, so a server can also send to any
+    /// host.
+    pub(crate) fn open_udp_listener(source: impl Into<Source>) -> Vec<EntityStatement> {
+        let source = source.into();
+        let mut statements = EntityStatement::open_udp_socket(source);
+        statements.push(EntityStatement::allow(
+            source,
+            Domain::Port,
+            [UdpSocketPermissions::NameBind],
+        ));
+        statements
+    }
+
+    /// The rules that let `source` ping hosts, through ICMP echo sockets
+    /// (`SOCK_DGRAM` with `IPPROTO_ICMP`).
+    ///
+    /// Programs that ping through a raw socket, or use the rest of ICMP, need
+    /// [`open_raw_socket`](EntityStatement::open_raw_socket) instead.
+    pub(crate) fn open_icmp_socket(source: impl Into<Source>) -> Vec<EntityStatement> {
+        let source = source.into();
+        vec![
+            EntityStatement::allow(
+                source,
+                Target::SelfDomain,
+                [
+                    IcmpSocketPermissions::Bind,
+                    IcmpSocketPermissions::Connect,
+                    IcmpSocketPermissions::Create,
+                    IcmpSocketPermissions::GetAttr,
+                    IcmpSocketPermissions::GetOpt,
+                    IcmpSocketPermissions::Ioctl,
+                    IcmpSocketPermissions::Read,
+                    IcmpSocketPermissions::SetOpt,
+                    IcmpSocketPermissions::Shutdown,
+                    IcmpSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(source, Domain::Node, [IcmpSocketPermissions::NodeBind]),
+        ]
+    }
+
+    /// The rules that let `source` send and receive raw IP packets, for
+    /// protocols without a socket class of their own, such as ICMP and OSPF.
+    ///
+    /// iptables needs these too: it reads and replaces its tables through
+    /// options of a raw socket.
+    pub(crate) fn open_raw_socket(source: impl Into<Source>) -> Vec<EntityStatement> {
+        let source = source.into();
+        vec![
+            EntityStatement::allow(
+                source,
+                Target::SelfDomain,
+                [
+                    RawipSocketPermissions::Bind,
+                    RawipSocketPermissions::Connect,
+                    RawipSocketPermissions::Create,
+                    RawipSocketPermissions::GetAttr,
+                    RawipSocketPermissions::GetOpt,
+                    RawipSocketPermissions::Ioctl,
+                    RawipSocketPermissions::Read,
+                    RawipSocketPermissions::SetOpt,
+                    RawipSocketPermissions::Shutdown,
+                    RawipSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(source, Domain::Node, [RawipSocketPermissions::NodeBind]),
+        ]
+    }
+
+    /// The rules that let `source` connect to and serve SCTP, on any port and
+    /// address.
+    ///
+    /// Both directions are one helper, unlike TCP: only workloads that run
+    /// arbitrary programs use SCTP, and those need both.
+    pub(crate) fn open_sctp_socket(source: impl Into<Source>) -> Vec<EntityStatement> {
+        let source = source.into();
+        vec![
+            EntityStatement::allow(
+                source,
+                Target::SelfDomain,
+                [
+                    SctpSocketPermissions::Accept,
+                    SctpSocketPermissions::Bind,
+                    SctpSocketPermissions::Connect,
+                    SctpSocketPermissions::Create,
+                    SctpSocketPermissions::GetAttr,
+                    SctpSocketPermissions::GetOpt,
+                    SctpSocketPermissions::Ioctl,
+                    SctpSocketPermissions::Listen,
+                    SctpSocketPermissions::Read,
+                    SctpSocketPermissions::SetOpt,
+                    SctpSocketPermissions::Shutdown,
+                    SctpSocketPermissions::Write,
+                ],
+            ),
+            EntityStatement::allow(
+                source,
+                Domain::Port,
+                [
+                    SctpSocketPermissions::NameBind,
+                    SctpSocketPermissions::NameConnect,
+                ],
+            ),
+            EntityStatement::allow(source, Domain::Node, [SctpSocketPermissions::NodeBind]),
+        ]
     }
 }
 
