@@ -10,10 +10,7 @@
 //! | [`AbstractPolicy`](abstract_policy::AbstractPolicy) | CIL, its booleans still switches | nothing |
 //! | [`ResolvedPolicy`](resolved_policy::ResolvedPolicy) | the CIL in force in one state of the booleans | what is not in force |
 //! | [`AccessPolicy`](access_policy::AccessPolicy) | who may do what to whom | everything but allow rules |
-//!
-//! The first two keep their CIL in a [`normal_form`].
 
 pub(crate) mod abstract_policy;
 pub(crate) mod access_policy;
-mod normal_form;
 pub(crate) mod resolved_policy;

@@ -13,10 +13,7 @@ use crate::{
     tests::engine::booleans::PolicyBooleanState,
 };
 
-use super::{
-    normal_form::{normalize, write_lines},
-    resolved_policy::ResolvedPolicy,
-};
+use super::resolved_policy::ResolvedPolicy;
 
 /// A policy, its booleans still switches.
 ///
@@ -30,7 +27,7 @@ impl AbstractPolicy {
     /// The policy `statements` make up.
     pub(crate) fn new(statements: impl IntoIterator<Item = CILStatement>) -> AbstractPolicy {
         AbstractPolicy {
-            statements: normalize(statements),
+            statements: statements.into_iter().collect(),
         }
     }
 
@@ -39,41 +36,24 @@ impl AbstractPolicy {
         AbstractPolicy::from(&PolicyConfig::default())
     }
 
-    /// The statements, in normal form.
+    /// The statements, as generated.
     pub(crate) fn statements(&self) -> &[CILStatement] {
         &self.statements
     }
 
-    /// The policy in force while the booleans are as `state` says: each
-    /// conditional replaced by the statement of its branch in force, if
-    /// that branch is the one it is in, and the declarations of the
-    /// booleans, now fixed, left out.
-    pub(crate) fn resolve(&self, state: &PolicyBooleanState) -> ResolvedPolicy {
-        let in_force = self
-            .statements
-            .iter()
-            .flat_map(|statement| match statement {
-                CILStatement::BooleanIf {
-                    boolean,
-                    true_statements,
-                    false_statements,
-                } => {
-                    if state.get(*boolean) {
-                        true_statements.clone()
-                    } else {
-                        false_statements.clone()
-                    }
-                }
-                CILStatement::Boolean { .. } => vec![],
-                statement => vec![statement.clone()],
-            });
+    /// The statements, as generated, without cloning them.
+    pub(super) fn into_statements(self) -> Vec<CILStatement> {
+        self.statements
+    }
 
-        ResolvedPolicy::new(state.clone(), in_force)
+    /// The policy in force while the booleans are as `state` says.
+    pub(crate) fn resolve(self, state: &PolicyBooleanState) -> ResolvedPolicy {
+        ResolvedPolicy::new(self, state)
     }
 
     /// The policy resolved in each state of its booleans.
     pub(crate) fn resolutions(&self) -> impl Iterator<Item = ResolvedPolicy> + '_ {
-        PolicyBooleanState::every().map(|state| self.resolve(&state))
+        PolicyBooleanState::every().map(|state| self.clone().resolve(&state))
     }
 }
 
@@ -86,7 +66,10 @@ impl From<&PolicyConfig> for AbstractPolicy {
 
 impl Display for AbstractPolicy {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write_lines(f, &self.statements)
+        for statement in &self.statements {
+            writeln!(f, "{statement}")?;
+        }
+        Ok(())
     }
 }
 
@@ -135,7 +118,9 @@ pub(super) mod tests {
         let policy = AbstractPolicy::new(conditional());
         let state = PolicyBooleanState::default();
 
-        let on = policy.resolve(&state.clone().with(PolicyBoolean::PodKvm, true));
+        let on = policy
+            .clone()
+            .resolve(&state.clone().with(PolicyBoolean::PodKvm, true));
         assert_eq!(
             on.statements(),
             [allow(D::Pod, D::KvmDevice, [FilePermissions::Read])]

@@ -132,7 +132,7 @@ mod tests {
                     ES::allow(D::Pod, D::Udev, [Process::Ptrace]),
                 ]
             ),
-            ["pod_t has process ptrace on init_t: (allow pod_t init_t (process (ptrace)))"]
+            ["pod_t has process ptrace on init_t: (allow pod_t init_t (process (sigchld ptrace)))"]
         );
     }
 

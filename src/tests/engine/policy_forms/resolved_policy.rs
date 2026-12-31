@@ -11,7 +11,7 @@ use crate::{
     tests::engine::booleans::PolicyBooleanState,
 };
 
-use super::normal_form::{normalize, write_lines};
+use super::abstract_policy::AbstractPolicy;
 
 /// A policy in one state of its booleans: the statements in force, with no
 /// conditionals.
@@ -22,18 +22,35 @@ pub(crate) struct ResolvedPolicy {
 }
 
 impl ResolvedPolicy {
-    /// The policy with `statements` in force, which it has while the booleans
-    /// are as `state` says.
+    /// What of `policy` is in force while the booleans are as `state` says:
+    /// each conditional replaced by the statements of its branch in force, and
+    /// the declarations of the booleans, now fixed, left out.
     ///
-    /// For [`AbstractPolicy::resolve`](super::abstract_policy::AbstractPolicy::resolve),
-    /// which leaves no conditionals in `statements`.
-    pub(super) fn new(
-        state: PolicyBooleanState,
-        statements: impl IntoIterator<Item = CILStatement>,
-    ) -> ResolvedPolicy {
+    /// This is the only way to make one, so none holds a conditional.
+    pub(super) fn new(policy: AbstractPolicy, state: &PolicyBooleanState) -> ResolvedPolicy {
+        let statements = policy
+            .into_statements()
+            .into_iter()
+            .flat_map(|statement| match statement {
+                CILStatement::BooleanIf {
+                    boolean,
+                    true_statements,
+                    false_statements,
+                } => {
+                    if state.get(boolean) {
+                        true_statements
+                    } else {
+                        false_statements
+                    }
+                }
+                CILStatement::Boolean { .. } => vec![],
+                statement => vec![statement],
+            })
+            .collect();
+
         ResolvedPolicy {
-            state,
-            statements: normalize(statements),
+            state: state.clone(),
+            statements,
         }
     }
 
@@ -42,15 +59,12 @@ impl ResolvedPolicy {
         &self.state
     }
 
-    /// The statements in force, in normal form.
+    /// The statements in force, as generated.
     pub(crate) fn statements(&self) -> &[CILStatement] {
         &self.statements
     }
 
     /// The statements `keep` says to keep.
-    ///
-    /// Dropping statements keeps the rest sorted and each once, so the
-    /// policy stays in normal form.
     pub(crate) fn filter(mut self, keep: impl Fn(&CILStatement) -> bool) -> ResolvedPolicy {
         self.statements.retain(keep);
         self
@@ -75,7 +89,10 @@ impl ResolvedPolicy {
 impl Display for ResolvedPolicy {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, ";; with {}", self.state)?;
-        write_lines(f, &self.statements)
+        for statement in &self.statements {
+            writeln!(f, "{statement}")?;
+        }
+        Ok(())
     }
 }
 
@@ -89,13 +106,11 @@ mod tests {
 
     #[test]
     fn only_and_without_split_by_kind() {
-        let resolved = ResolvedPolicy::new(
-            PolicyBooleanState::default(),
-            [
-                allow(D::Pod, D::KvmDevice, [FilePermissions::Read]),
-                CILStatement::Type { domain: D::Pod },
-            ],
-        );
+        let resolved = AbstractPolicy::new([
+            allow(D::Pod, D::KvmDevice, [FilePermissions::Read]),
+            CILStatement::Type { domain: D::Pod },
+        ])
+        .resolve(&PolicyBooleanState::default());
 
         assert_eq!(
             resolved.clone().only([CILStatementKind::Type]).statements(),
