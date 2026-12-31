@@ -13,7 +13,9 @@ use crate::{
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, files::FileAccess, processes::ProcessAccess},
+        policy::{
+            EntityPolicy, exec::Exec, files::FileAccess, network::Network, processes::ProcessAccess,
+        },
     },
 };
 
@@ -70,6 +72,14 @@ impl Entity for KubeControlPlane {
                         FifoFilePermissions::Write,
                     ],
                 ),
+            ],
+            network: vec![
+                // Serve their APIs, health checks and metrics.
+                Network::open_tcp_listener(CD::KubeControlPlane),
+                // Connect to each other, etcd, webhooks and the kubelets,
+                // and look up their names.
+                Network::open_tcp_socket(CD::KubeControlPlane),
+                Network::open_udp_socket(CD::KubeControlPlane),
             ],
             ..Default::default()
         }

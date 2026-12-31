@@ -8,7 +8,10 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, exec::Exec, files::FileAccess, filesystem::FilesystemAccess},
+        policy::{
+            EntityPolicy, exec::Exec, files::FileAccess, filesystem::FilesystemAccess,
+            network::Network,
+        },
     },
 };
 
@@ -32,6 +35,13 @@ impl Entity for Etcd {
             filesystem: vec![
                 // Its PKI is written to tmpfs.
                 FilesystemAccess::associate(D::EtcdPki, D::Tmpfs),
+            ],
+            network: vec![
+                // Serve clients and the other members.
+                Network::open_tcp_listener(D::Etcd),
+                // Connect to the other members, and look up their names.
+                Network::open_tcp_socket(D::Etcd),
+                Network::open_udp_socket(D::Etcd),
             ],
             ..Default::default()
         }

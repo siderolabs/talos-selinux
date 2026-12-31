@@ -9,7 +9,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, files::FileAccess, ipc::Ipc},
+        policy::{EntityPolicy, files::FileAccess, ipc::Ipc, network::Network},
     },
 };
 
@@ -35,6 +35,14 @@ impl Entity for Apid {
                 // And over the runtime socket it serves its resource API to
                 // apid on.
                 Ipc::connect_stream(D::Apid, D::Init, D::ApidRuntimeSocket),
+            ],
+            network: vec![
+                // Serve the Talos API.
+                Network::open_tcp_listener(D::Apid),
+                // Forward requests to the apid of other nodes, and look up
+                // their names.
+                Network::open_tcp_socket(D::Apid),
+                Network::open_udp_socket(D::Apid),
             ],
             ..Default::default()
         }

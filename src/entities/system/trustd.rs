@@ -9,7 +9,7 @@ use crate::{
     domains::domain::Domain as D,
     entities::{
         Entity,
-        policy::{EntityPolicy, files::FileAccess, ipc::Ipc},
+        policy::{EntityPolicy, files::FileAccess, ipc::Ipc, network::Network},
     },
 };
 
@@ -30,6 +30,11 @@ impl Entity for Trustd {
                 // Talk to machined over the runtime socket it serves its
                 // resource API to trustd on, which machined creates and owns.
                 Ipc::connect_stream(D::Trustd, D::Init, D::TrustdRuntimeSocket),
+            ],
+            network: vec![
+                // Serve certificate requests from other nodes. It connects
+                // to nothing itself.
+                Network::open_tcp_listener(D::Trustd),
             ],
             ..Default::default()
         }

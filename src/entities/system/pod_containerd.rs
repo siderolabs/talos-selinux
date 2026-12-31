@@ -15,8 +15,9 @@ use crate::{
         permissions::{
             dir::DirPermissions, fifo_file::FifoFilePermissions, file::FilePermissions,
             filesystem::FilesystemPermissions, key::KeyPermissions, lnk_file::LnkFilePermissions,
-            process::ProcessPermissions, process2::Process2Permissions,
-            sock_file::SockFilePermissions, user_namespace::UserNamespacePermissions,
+            packet_socket::PacketSocketPermissions, process::ProcessPermissions,
+            process2::Process2Permissions, sock_file::SockFilePermissions,
+            tun_socket::TunSocketPermissions, user_namespace::UserNamespacePermissions,
         },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
@@ -24,8 +25,8 @@ use crate::{
         Entity,
         policy::{
             EntityPolicy, create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
-            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, privileges::Privilege,
-            processes::ProcessAccess,
+            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, network::Network,
+            privileges::Privilege, processes::ProcessAccess,
         },
     },
 };
@@ -257,6 +258,40 @@ impl Entity for PodCRIContainerd {
                 // Connect to the sockets containers serve in /run: cilium-cni,
                 // which it runs, talks to the agent's /run/cilium/cilium.sock.
                 Ipc::connect_stream(D::PodCRIContainerd, CD::CriContainer, D::PodContainerdRun),
+            ],
+            network: vec![
+                // Pull images, and look up the registries.
+                Network::open_tcp_socket(D::PodCRIContainerd),
+                Network::open_udp_socket(D::PodCRIContainerd),
+                // Serve `kubectl exec`, `attach` and `port-forward`.
+                Network::open_tcp_listener(D::PodCRIContainerd),
+                // The CNI plugins run in its domain. They set up iptables
+                // rules, through a raw socket's options...
+                Network::open_raw_socket(D::PodCRIContainerd),
+                // ...send ARP announcements and DHCP requests...
+                Network::allow(
+                    D::PodCRIContainerd,
+                    Target::SelfDomain,
+                    [
+                        PacketSocketPermissions::Bind,
+                        PacketSocketPermissions::Create,
+                        PacketSocketPermissions::GetAttr,
+                        PacketSocketPermissions::GetOpt,
+                        PacketSocketPermissions::Ioctl,
+                        PacketSocketPermissions::Read,
+                        PacketSocketPermissions::SetOpt,
+                        PacketSocketPermissions::Write,
+                    ],
+                ),
+                // ...and create TAP devices.
+                Network::allow(
+                    D::PodCRIContainerd,
+                    Target::SelfDomain,
+                    [
+                        TunSocketPermissions::AttachQueue,
+                        TunSocketPermissions::Create,
+                    ],
+                ),
             ],
             kernel: vec![
                 // Manage the containers' keyrings.

@@ -9,8 +9,9 @@ use crate::{
     classes::{
         PermissionSet,
         permissions::{
-            dir::DirPermissions, file::FilePermissions, filesystem::FilesystemPermissions,
-            memfd_file::MemfdFilePermissions, netlink_audit_socket::NetlinkAuditSocketPermissions,
+            alg_socket::AlgSocketPermissions, dir::DirPermissions, file::FilePermissions,
+            filesystem::FilesystemPermissions, memfd_file::MemfdFilePermissions,
+            netlink_audit_socket::NetlinkAuditSocketPermissions,
             netlink_fib_lookup_socket::NetlinkFibLookupSocketPermissions,
             netlink_generic_socket::NetlinkGenericSocketPermissions,
             netlink_netfilter_socket::NetlinkNetfilterSocketPermissions,
@@ -18,9 +19,10 @@ use crate::{
             netlink_route_socket::NetlinkRouteSocketPermissions,
             netlink_socket::NetlinkSocketPermissions,
             netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions,
-            netlink_xfrm_socket::NetlinkXfrmSocketPermissions, process::ProcessPermissions,
+            netlink_xfrm_socket::NetlinkXfrmSocketPermissions,
+            packet_socket::PacketSocketPermissions, process::ProcessPermissions,
             process2::Process2Permissions, system::SystemPermissions,
-            unix_stream_socket::UnixStreamSocketPermissions,
+            tun_socket::TunSocketPermissions, unix_stream_socket::UnixStreamSocketPermissions,
         },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
@@ -308,6 +310,60 @@ impl Entity for Machined {
                 Network::own_sockets::<NetlinkNflogSocketPermissions>(D::Init),
                 // Netlink protocols without a class of their own.
                 Network::own_sockets::<NetlinkSocketPermissions>(D::Init),
+                // Pull images, fetch the machine config, and check on the
+                // Kubernetes API and etcd.
+                Network::open_tcp_socket(D::Init),
+                Network::open_udp_socket(D::Init),
+                // Serve static pods to the kubelet, and DNS to the node and
+                // its pods, over TCP and UDP. The UDP rules also cover
+                // looking up names, NTP and DHCP.
+                Network::open_tcp_listener(D::Init),
+                Network::open_udp_listener(D::Init),
+                // Neighbor discovery and router advertisements, over ICMPv6.
+                Network::open_raw_socket(D::Init),
+                // DHCP before there is an address, ARP announcements, LLDP,
+                // and packet captures, which read from a mapped ring buffer.
+                Network::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    [
+                        PacketSocketPermissions::Bind,
+                        PacketSocketPermissions::Create,
+                        PacketSocketPermissions::GetAttr,
+                        PacketSocketPermissions::GetOpt,
+                        PacketSocketPermissions::Ioctl,
+                        PacketSocketPermissions::Map,
+                        PacketSocketPermissions::Read,
+                        PacketSocketPermissions::SetOpt,
+                        PacketSocketPermissions::Shutdown,
+                        PacketSocketPermissions::Write,
+                    ],
+                ),
+                // The libvirt daemons run in its domain, and create the TAP
+                // devices of bridged guests.
+                Network::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    [
+                        TunSocketPermissions::AttachQueue,
+                        TunSocketPermissions::Create,
+                    ],
+                ),
+                // So does cryptsetup, which encrypts key slots with the
+                // kernel's ciphers when its own library lacks them.
+                Network::allow(
+                    D::Init,
+                    Target::SelfDomain,
+                    [
+                        AlgSocketPermissions::Accept,
+                        AlgSocketPermissions::Bind,
+                        AlgSocketPermissions::Create,
+                        AlgSocketPermissions::GetAttr,
+                        AlgSocketPermissions::Read,
+                        AlgSocketPermissions::SetOpt,
+                        AlgSocketPermissions::Write,
+                    ],
+                ),
             ],
             ..Default::default()
         }

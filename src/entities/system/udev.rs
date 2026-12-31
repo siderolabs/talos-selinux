@@ -7,6 +7,7 @@
 use strum::IntoEnumIterator;
 
 use crate::{
+    cil::Target,
     classes::{
         ObjectClass,
         permissions::{
@@ -14,6 +15,7 @@ use crate::{
             chr_file::ChrFilePermissions, dir::DirPermissions, file::FilePermissions,
             key::KeyPermissions, lnk_file::LnkFilePermissions, sem::SemPermissions,
             sock_file::SockFilePermissions, system::SystemPermissions,
+            udp_socket::UdpSocketPermissions,
         },
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
@@ -21,8 +23,8 @@ use crate::{
         Entity,
         policy::{
             EntityPolicy, create::Create, devices::DeviceAccess, exec::Exec, files::FileAccess,
-            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, privileges::Privilege,
-            processes::ProcessAccess, relabel::Relabel,
+            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, network::Network,
+            privileges::Privilege, processes::ProcessAccess, relabel::Relabel,
         },
     },
 };
@@ -325,6 +327,15 @@ impl Entity for Udev {
                 // dmsetup synchronises over semaphores, including ones other
                 // processes created.
                 Ipc::allow(D::Udev, CD::AnyProcessDomain, SemPermissions::iter()),
+            ],
+            network: vec![
+                // Query and configure network interfaces with ioctls, which
+                // take a socket. It never sends anything over it.
+                Network::allow(
+                    D::Udev,
+                    Target::SelfDomain,
+                    [UdpSocketPermissions::Create, UdpSocketPermissions::Ioctl],
+                ),
             ],
             kernel: vec![
                 // Load the modules, and request them.

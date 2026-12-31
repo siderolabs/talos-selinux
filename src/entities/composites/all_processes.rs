@@ -10,21 +10,10 @@ use strum::IntoEnumIterator;
 
 use crate::{
     cil::{Source, Target},
-    classes::PermissionSet,
     classes::permissions::{
-        alg_socket::AlgSocketPermissions, appletalk_socket::AppletalkSocketPermissions,
-        association::AssociationPermissions, atmpvc_socket::AtmpvcSocketPermissions,
-        atmsvc_socket::AtmsvcSocketPermissions, ax25_socket::Ax25SocketPermissions,
-        bluetooth_socket::BluetoothSocketPermissions, caif_socket::CaifSocketPermissions,
-        can_socket::CanSocketPermissions, chr_file::ChrFilePermissions,
-        decnet_socket::DecnetSocketPermissions, dir::DirPermissions, file::FilePermissions,
-        icmp_socket::IcmpSocketPermissions, ieee802154_socket::Ieee802154SocketPermissions,
-        infiniband_endport::InfinibandEndportPermissions,
-        infiniband_pkey::InfinibandPkeyPermissions, ipx_socket::IpxSocketPermissions,
-        irda_socket::IrdaSocketPermissions, isdn_socket::IsdnSocketPermissions,
-        iucv_socket::IucvSocketPermissions, kcm_socket::KcmSocketPermissions,
-        key_socket::KeySocketPermissions, llc_socket::LlcSocketPermissions,
-        mctp_socket::MctpSocketPermissions, netif::NetifPermissions,
+        association::AssociationPermissions, chr_file::ChrFilePermissions, dir::DirPermissions,
+        file::FilePermissions, infiniband_endport::InfinibandEndportPermissions,
+        infiniband_pkey::InfinibandPkeyPermissions, netif::NetifPermissions,
         netlink_audit_socket::NetlinkAuditSocketPermissions,
         netlink_connector_socket::NetlinkConnectorSocketPermissions,
         netlink_crypto_socket::NetlinkCryptoSocketPermissions,
@@ -41,19 +30,9 @@ use crate::{
         netlink_selinux_socket::NetlinkSelinuxSocketPermissions,
         netlink_socket::NetlinkSocketPermissions,
         netlink_tcpdiag_socket::NetlinkTcpdiagSocketPermissions,
-        netlink_xfrm_socket::NetlinkXfrmSocketPermissions, netrom_socket::NetromSocketPermissions,
-        nfc_socket::NfcSocketPermissions, packet_socket::PacketSocketPermissions,
-        phonet_socket::PhonetSocketPermissions, pppox_socket::PppoxSocketPermissions,
-        process::ProcessPermissions, qipcrtr_socket::QipcrtrSocketPermissions,
-        rawip_socket::RawipSocketPermissions, rds_socket::RdsSocketPermissions,
-        rose_socket::RoseSocketPermissions, rxrpc_socket::RxrpcSocketPermissions,
-        sctp_socket::SctpSocketPermissions, security::SecurityPermissions,
-        smc_socket::SmcSocketPermissions, socket::SocketPermissions,
-        tcp_socket::TcpSocketPermissions, tipc_socket::TipcSocketPermissions,
-        tun_socket::TunSocketPermissions, udp_socket::UdpSocketPermissions,
-        unix_dgram_socket::UnixDgramSocketPermissions,
-        unix_stream_socket::UnixStreamSocketPermissions, vsock_socket::VsockSocketPermissions,
-        x25_socket::X25SocketPermissions, xdp_socket::XdpSocketPermissions,
+        netlink_xfrm_socket::NetlinkXfrmSocketPermissions, process::ProcessPermissions,
+        security::SecurityPermissions, unix_dgram_socket::UnixDgramSocketPermissions,
+        unix_stream_socket::UnixStreamSocketPermissions,
     },
     domains::{composites::CompositeDomain as CD, domain::Domain as D},
     entities::{
@@ -142,131 +121,14 @@ impl Entity for AllProcesses {
             // TODO: trim these to what processes need.
             network: [
                 vec![
-                    // Every process may bind to and connect to any port, and
-                    // bind to any node address. There is no `dccp_socket`
-                    // class, as Linux dropped DCCP in 6.16.
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Port,
-                        [
-                            SctpSocketPermissions::NameBind,
-                            SctpSocketPermissions::NameConnect,
-                        ],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Port,
-                        [
-                            TcpSocketPermissions::NameBind,
-                            TcpSocketPermissions::NameConnect,
-                        ],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Port,
-                        [UdpSocketPermissions::NameBind],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Port,
-                        [RawipSocketPermissions::NameBind],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Node,
-                        [TcpSocketPermissions::NodeBind],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Node,
-                        [UdpSocketPermissions::NodeBind],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Node,
-                        [RawipSocketPermissions::NodeBind],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Node,
-                        [SctpSocketPermissions::NodeBind],
-                    ),
-                    Network::allow(
-                        CD::AnyProcessDomain,
-                        D::Node,
-                        [IcmpSocketPermissions::NodeBind],
-                    ),
-                    // Every process may send and receive on any interface.
+                    // No process gets network sockets here: each entity
+                    // opens the ones it needs. Those that have one may send
+                    // and receive on any interface.
                     Network::allow(
                         CD::AnyProcessDomain,
                         D::Netif,
                         [NetifPermissions::Egress, NetifPermissions::Ingress],
                     ),
-                    // Every process may use the sockets of every process,
-                    // short of relabeling them. `name_connect` and
-                    // `node_bind` are left to the `port_t` and `node_t`
-                    // rules above, and SCTP `association` is not granted.
-                    any_p_sockets(SocketPermissions::all_but_relabel()),
-                    any_p_sockets(
-                        &TcpSocketPermissions::all_but_relabel()
-                            - &HashSet::from([
-                                TcpSocketPermissions::NameConnect,
-                                TcpSocketPermissions::NodeBind,
-                            ]),
-                    ),
-                    any_p_sockets(
-                        &UdpSocketPermissions::all_but_relabel()
-                            - &HashSet::from([UdpSocketPermissions::NodeBind]),
-                    ),
-                    any_p_sockets(
-                        &RawipSocketPermissions::all_but_relabel()
-                            - &HashSet::from([RawipSocketPermissions::NodeBind]),
-                    ),
-                    any_p_sockets(PacketSocketPermissions::all_but_relabel()),
-                    any_p_sockets(KeySocketPermissions::all_but_relabel()),
-                    any_p_sockets(AppletalkSocketPermissions::all_but_relabel()),
-                    any_p_sockets(TunSocketPermissions::all_but_relabel()),
-                    any_p_sockets(
-                        &SctpSocketPermissions::all_but_relabel()
-                            - &HashSet::from([
-                                SctpSocketPermissions::NameConnect,
-                                SctpSocketPermissions::NodeBind,
-                                SctpSocketPermissions::Association,
-                            ]),
-                    ),
-                    any_p_sockets(
-                        &IcmpSocketPermissions::all_but_relabel()
-                            - &HashSet::from([IcmpSocketPermissions::NodeBind]),
-                    ),
-                    any_p_sockets(Ax25SocketPermissions::all_but_relabel()),
-                    any_p_sockets(IpxSocketPermissions::all_but_relabel()),
-                    any_p_sockets(NetromSocketPermissions::all_but_relabel()),
-                    any_p_sockets(AtmpvcSocketPermissions::all_but_relabel()),
-                    any_p_sockets(X25SocketPermissions::all_but_relabel()),
-                    any_p_sockets(RoseSocketPermissions::all_but_relabel()),
-                    any_p_sockets(DecnetSocketPermissions::all_but_relabel()),
-                    any_p_sockets(AtmsvcSocketPermissions::all_but_relabel()),
-                    any_p_sockets(RdsSocketPermissions::all_but_relabel()),
-                    any_p_sockets(IrdaSocketPermissions::all_but_relabel()),
-                    any_p_sockets(PppoxSocketPermissions::all_but_relabel()),
-                    any_p_sockets(LlcSocketPermissions::all_but_relabel()),
-                    any_p_sockets(CanSocketPermissions::all_but_relabel()),
-                    any_p_sockets(TipcSocketPermissions::all_but_relabel()),
-                    any_p_sockets(BluetoothSocketPermissions::all_but_relabel()),
-                    any_p_sockets(IucvSocketPermissions::all_but_relabel()),
-                    any_p_sockets(RxrpcSocketPermissions::all_but_relabel()),
-                    any_p_sockets(IsdnSocketPermissions::all_but_relabel()),
-                    any_p_sockets(PhonetSocketPermissions::all_but_relabel()),
-                    any_p_sockets(Ieee802154SocketPermissions::all_but_relabel()),
-                    any_p_sockets(CaifSocketPermissions::all_but_relabel()),
-                    any_p_sockets(AlgSocketPermissions::all_but_relabel()),
-                    any_p_sockets(NfcSocketPermissions::all_but_relabel()),
-                    any_p_sockets(VsockSocketPermissions::all_but_relabel()),
-                    any_p_sockets(KcmSocketPermissions::all_but_relabel()),
-                    any_p_sockets(QipcrtrSocketPermissions::all_but_relabel()),
-                    any_p_sockets(SmcSocketPermissions::all_but_relabel()),
-                    any_p_sockets(XdpSocketPermissions::all_but_relabel()),
-                    any_p_sockets(MctpSocketPermissions::all_but_relabel()),
                     // IPsec: every process may use security associations of
                     // its own, and unlabeled ones.
                     Network::own_sockets::<AssociationPermissions>(CD::AnyProcessDomain),
@@ -324,11 +186,6 @@ impl Entity for AllProcesses {
             ..Default::default()
         }
     }
-}
-
-/// Every process may use the sockets of every process, with `permissions`.
-fn any_p_sockets<P: PermissionSet>(permissions: impl IntoIterator<Item = P>) -> Network {
-    Network::allow(CD::AnyProcessDomain, CD::AnyProcessDomain, permissions)
 }
 
 /// `source` may use the netlink sockets of `target`, with every permission

@@ -25,6 +25,7 @@ mod all_processes;
 mod containerds;
 mod host;
 mod kube_control_plane;
+mod workloads;
 
 /// Rules shared by every domain of a composite domain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter)]
@@ -39,6 +40,8 @@ pub(crate) enum CompositeEntity {
     AllPods,
     /// The Kubernetes control plane's static pods.
     KubeControlPlane,
+    /// Every container that runs arbitrary programs.
+    Workloads,
 }
 
 /// The policy a composite entity contributes.
@@ -68,6 +71,7 @@ impl PolicyObject for CompositeEntity {
             CompositeEntity::Containerds => &containerds::Containerds,
             CompositeEntity::AllPods => &all_pods::AllPods,
             CompositeEntity::KubeControlPlane => &kube_control_plane::KubeControlPlane,
+            CompositeEntity::Workloads => &workloads::Workloads,
         };
 
         Def {

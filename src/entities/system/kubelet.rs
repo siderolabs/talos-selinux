@@ -16,8 +16,8 @@ use crate::{
         Entity,
         policy::{
             EntityPolicy, devices::DeviceAccess, exec::Exec, files::FileAccess,
-            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, privileges::Privilege,
-            processes::ProcessAccess, relabel::Relabel,
+            filesystem::FilesystemAccess, ipc::Ipc, kernel::KernelAccess, network::Network,
+            privileges::Privilege, processes::ProcessAccess, relabel::Relabel,
         },
     },
 };
@@ -234,6 +234,16 @@ impl Entity for Kubelet {
             kernel: vec![
                 // Read the kernel log.
                 KernelAccess::allow(D::Kubelet, D::Kernel, [SystemPermissions::SyslogRead]),
+            ],
+            network: vec![
+                // Serve its API and health checks.
+                Network::open_tcp_listener(D::Kubelet),
+                // Connect to the API server, probe pods and mount network
+                // volumes, and look up names.
+                Network::open_tcp_socket(D::Kubelet),
+                Network::open_udp_socket(D::Kubelet),
+                // Keep its iptables chains, through a raw socket's options.
+                Network::open_raw_socket(D::Kubelet),
             ],
             ..Default::default()
         }

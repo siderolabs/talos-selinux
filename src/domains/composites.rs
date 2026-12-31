@@ -86,6 +86,10 @@ pub(crate) enum CompositeDomain {
     McsExempt,
     /// libvirt's daemons and the virtual machines they run.
     Hypervisor,
+    /// Containers that run programs Talos doesn't ship, or that it can't
+    /// know the needs of: pods, `ContainerConfig` containers, extension
+    /// services and the debug container.
+    Workload,
 
     // Objects.
     /// Device nodes with a type of their own, which udev relabels them to
@@ -120,6 +124,7 @@ impl Display for CompositeDomain {
             CD::OverlayMounter => write!(f, "overlay_mounter_p"),
             CD::McsExempt => write!(f, "mcs_exempt_p"),
             CD::Hypervisor => write!(f, "hypervisor_p"),
+            CD::Workload => write!(f, "workload_p"),
             CD::DeviceFile => write!(f, "device_f"),
             CD::Executable => write!(f, "executable_f"),
             CD::Filesystem => write!(f, "filesystem_f"),
@@ -382,6 +387,49 @@ impl PolicyObject for CompositeDomain {
                     D::Virtstoraged,
                     D::Svirt,
                     D::SvirtTcg,
+                ],
+            ),
+            CD::Workload => Def::new(
+                self,
+                [
+                    D::Pod,
+                    D::PodPrivileged,
+                    D::Taloscontainer,
+                    D::TaloscontainerMachined,
+                    D::Debug,
+                    // Extension services without a domain of their own.
+                    D::UnconfinedContainer,
+                    // Those with one.
+                    D::Tailscaled,
+                    D::Cloudflared,
+                    D::Nebula,
+                    D::Zerotier,
+                    D::Netbird,
+                    D::Newt,
+                    D::Bird,
+                    D::Lldpd,
+                    D::QemuGuestAgent,
+                    D::Vmtoolsd,
+                    D::MetalAgent,
+                    D::XenGuestAgent,
+                    D::HypervKvp,
+                    D::HypervVss,
+                    D::Upsmon,
+                    D::Iscsid,
+                    D::Multipathd,
+                    D::Rpcbind,
+                    D::RpcStatd,
+                    D::Cachefilesd,
+                    D::ZfsService,
+                    D::NvidiaPersistenced,
+                    D::NvidiaFabricmanager,
+                    D::SociSnapshotter,
+                    D::StargzSnapshotter,
+                    D::Virtlogd,
+                    D::Virtlockd,
+                    D::Virtqemud,
+                    D::Virtstoraged,
+                    D::NfsServer,
                 ],
             ),
             // Not device_t, which nodes are relabelled away from.
