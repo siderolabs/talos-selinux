@@ -149,11 +149,15 @@ pub(super) fn invariants() -> Vec<Box<dyn Invariant>> {
             [SockFile::Write],
         ),
         Never::allow(
-            "pods have no access at all to etcd's keys and data, or to /etc/kubernetes",
+            "pods have no access at all to sensitive system state.",
             CD::Pod,
             Domains::from(D::EtcdPki)
                 .union(D::EtcdData)
-                .union(D::K8sConf),
+                .union(D::K8sConf)
+                .union(CD::KubeControlPlane)
+                .union(D::KubeApiserverConfig)
+                .union(D::KubeControllerManagerConfig)
+                .union(D::KubeSchedulerConfig),
             [
                 ObjectClass::File,
                 ObjectClass::Dir,
@@ -167,12 +171,37 @@ pub(super) fn invariants() -> Vec<Box<dyn Invariant>> {
             .flat_map(Vec::<Permission>::from),
         ),
         Never::allow(
-            "libvirt and its virtual machines have no access at all to etcd's keys and data, \
-             or to /etc/kubernetes",
+            "libvirt and its virtual machines have no access at all to sensitive system state",
             CD::Hypervisor,
             Domains::from(D::EtcdPki)
                 .union(D::EtcdData)
-                .union(D::K8sConf),
+                .union(D::K8sConf)
+                .union(CD::KubeControlPlane)
+                .union(D::KubeApiserverConfig)
+                .union(D::KubeControllerManagerConfig)
+                .union(D::KubeSchedulerConfig),
+            [
+                ObjectClass::File,
+                ObjectClass::Dir,
+                ObjectClass::LnkFile,
+                ObjectClass::ChrFile,
+                ObjectClass::BlkFile,
+                ObjectClass::SockFile,
+                ObjectClass::FifoFile,
+            ]
+            .into_iter()
+            .flat_map(Vec::<Permission>::from),
+        ),
+        Never::allow(
+            "Talos containers have no access at all to to sensitive system state",
+            CD::Taloscontainer,
+            Domains::from(D::EtcdPki)
+                .union(D::EtcdData)
+                .union(D::K8sConf)
+                .union(CD::KubeControlPlane)
+                .union(D::KubeApiserverConfig)
+                .union(D::KubeControllerManagerConfig)
+                .union(D::KubeSchedulerConfig),
             [
                 ObjectClass::File,
                 ObjectClass::Dir,

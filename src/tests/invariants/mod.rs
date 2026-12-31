@@ -111,10 +111,9 @@ mod tests {
                 for (violation, found_in) in violations {
                     writeln!(
                         report,
-                        "    {violation}\n      in {} of {} variants, such as the {}",
+                        "    {violation}\n      in {} of {} variants",
                         found_in.len(),
                         variants.len(),
-                        found_in[0]
                     )
                     .unwrap();
                 }
