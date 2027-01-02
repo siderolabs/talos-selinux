@@ -86,34 +86,9 @@ impl Entity for Machined {
                 //
                 // mdmonitor manages /run/mdadm, and the map, lock and
                 // temporary files in it.
-                FileAccess::allow(
-                    D::Init,
-                    D::MdadmRun,
-                    [
-                        DirPermissions::Create,
-                        DirPermissions::GetAttr,
-                        DirPermissions::Search,
-                        DirPermissions::Open,
-                        DirPermissions::Read,
-                        DirPermissions::Write,
-                        DirPermissions::AddName,
-                        DirPermissions::RemoveName,
-                    ],
-                ),
-                FileAccess::allow(
-                    D::Init,
-                    D::MdadmRun,
-                    [
-                        FilePermissions::Create,
-                        FilePermissions::Read,
-                        FilePermissions::Write,
-                        FilePermissions::Open,
-                        FilePermissions::GetAttr,
-                        FilePermissions::Lock,
-                        FilePermissions::Rename,
-                        FilePermissions::Unlink,
-                    ],
-                ),
+                FileAccess::manage(D::Init, D::MdadmRun),
+                // machined sets up /var/lib/kubelet.
+                FileAccess::manage(D::Init, D::KubeletState),
                 // Write the kubelet's configuration, PKI and static pod
                 // manifests under /etc/kubernetes.
                 FileAccess::manage(D::Init, D::K8sConf),

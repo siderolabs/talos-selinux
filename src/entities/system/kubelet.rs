@@ -149,12 +149,6 @@ impl Entity for Kubelet {
                         FifoFilePermissions::Write,
                     ],
                 ),
-                // machined and the CRI containerd set up /var/lib/kubelet.
-                FileAccess::manage(D::Init, D::KubeletState),
-                FileAccess::manage(D::PodCRIContainerd, D::KubeletState),
-                // Pods read the CNI configuration and the /etc/hosts the
-                // kubelet writes.
-                FileAccess::read(CD::CriContainer, D::KubeletState),
             ],
             // Label volumes and plugin directories for the pods that use
             // them. Having both directions between ephemeral_t and pod_file_t
@@ -171,20 +165,6 @@ impl Entity for Kubelet {
             devices: vec![
                 // Watch /dev/kmsg for OOM kills.
                 DeviceAccess::read_write_chr(D::Kubelet, D::Devfs),
-                // Check, format and mount the disks of volumes, and attach
-                // block volumes to loop devices.
-                DeviceAccess::allow(
-                    D::Kubelet,
-                    D::Devfs,
-                    [
-                        BlkFilePermissions::GetAttr,
-                        BlkFilePermissions::Ioctl,
-                        BlkFilePermissions::Lock,
-                        BlkFilePermissions::Open,
-                        BlkFilePermissions::Read,
-                        BlkFilePermissions::Write,
-                    ],
-                ),
             ],
             filesystem: vec![
                 // /etc/kubernetes is a tmpfs mounted with context=k8s_conf_t,

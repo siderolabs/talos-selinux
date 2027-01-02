@@ -93,11 +93,11 @@ impl FileAccess {
     pub(crate) fn manage(source: impl Into<Source>, target: impl Into<Target>) -> FileAccess {
         let permissions: Vec<Permission> = vec![
             DirPermissions::AddName.into(),
+            DirPermissions::RemoveName.into(),
             DirPermissions::Create.into(),
             DirPermissions::GetAttr.into(),
             DirPermissions::Open.into(),
             DirPermissions::Read.into(),
-            DirPermissions::RemoveName.into(),
             DirPermissions::Rmdir.into(),
             DirPermissions::Search.into(),
             DirPermissions::SetAttr.into(),
@@ -111,6 +111,17 @@ impl FileAccess {
             FilePermissions::Unlink.into(),
             FilePermissions::Write.into(),
             FilePermissions::Append.into(),
+            FilePermissions::Lock.into(),
+            LnkFilePermissions::Create.into(),
+            LnkFilePermissions::GetAttr.into(),
+            LnkFilePermissions::Open.into(),
+            LnkFilePermissions::Read.into(),
+            LnkFilePermissions::Rename.into(),
+            LnkFilePermissions::SetAttr.into(),
+            LnkFilePermissions::Unlink.into(),
+            LnkFilePermissions::Write.into(),
+            LnkFilePermissions::Append.into(),
+            LnkFilePermissions::Lock.into(),
         ];
         FileAccess(Grant::new(Bucket::Files, source, target, permissions))
     }
