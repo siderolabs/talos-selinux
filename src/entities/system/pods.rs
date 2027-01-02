@@ -10,7 +10,7 @@
 use crate::{
     cil::Target,
     classes::{ObjectClass, permissions::system::SystemPermissions},
-    domains::{composites::CompositeDomain as CD, domain::Domain as D},
+    domains::domain::Domain as D,
     entities::{
         Entity,
         policy::{
@@ -27,12 +27,7 @@ impl Entity for Pods {
     fn policy(&self) -> EntityPolicy {
         EntityPolicy {
             files: vec![
-                // TODO: privileged pods should read every file type but the
-                // protected ones, system sockets and unlabeled_t, which needs
-                // file attributes.
-                //
-                // Privileged pods read every process's /proc entries...
-                FileAccess::read(D::PodPrivileged, CD::AnyProcessDomain),
+                // TODO: privileged pods should read every file type but protected ones.
                 // ...and manage /run.
                 FileAccess::manage(D::PodPrivileged, D::Run),
             ],

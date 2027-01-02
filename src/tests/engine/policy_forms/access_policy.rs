@@ -7,6 +7,7 @@
 use std::{
     collections::{BTreeMap, HashSet},
     fmt::Display,
+    rc::Rc,
 };
 
 use crate::{
@@ -24,8 +25,8 @@ pub(crate) struct AllowStatement {
     source: &'static Domains,
     target: &'static Domains,
     permission: Permission,
-    /// The rule this comes from.
-    origin: CILStatement,
+    /// The rule this comes from, shared with the others that do.
+    origin: Rc<CILStatement>,
 }
 
 impl AllowStatement {
@@ -143,6 +144,7 @@ impl From<&ResolvedPolicy> for AccessPolicy {
                     .collect(),
             };
 
+            let origin = Rc::new(origin.clone());
             for &permission in permissions {
                 statements
                     .entry(permission)
@@ -151,7 +153,7 @@ impl From<&ResolvedPolicy> for AccessPolicy {
                         source,
                         target,
                         permission,
-                        origin: origin.clone(),
+                        origin: Rc::clone(&origin),
                     }));
             }
         }
